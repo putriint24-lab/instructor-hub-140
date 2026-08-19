@@ -7,6 +7,7 @@ import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
 import Jadwal from "@/pages/Jadwal";
 import Kalender from "@/pages/Kalender";
+import Rekap from "@/pages/Rekap";
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -39,6 +40,7 @@ function App() {
               <Route index element={<Dashboard />} />
               <Route path="jadwal" element={<Jadwal />} />
               <Route path="kalender" element={<Kalender />} />
+              <Route path="rekap" element={<Rekap />} />
             </Route>
           </Routes>
         </BrowserRouter>

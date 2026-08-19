@@ -308,8 +308,53 @@ async def dashboard_stats(current=Depends(get_current_user)):
         "by_honor": [{"name": k, "value": v} for k, v in honor_counts.items()],
     }
 
-app.include_router(api_router)
+@api_router.get("/rekap/periode")
+async def rekap_periode(start: str, end: str, current=Depends(get_current_user)):
+    query = {"tgl_mulai": {"$lte": end}, "tgl_selesai": {"$gte": start}}
+    docs = await db.trainings.find(query).sort("tgl_mulai", 1).to_list(2000)
+    rooms: dict = {}
+    by_jenis: dict = {}
+    total_jp = 0
+    total_peserta = 0
+    items = []
+    for d in docs:
+        room = d.get("ruang") or "Tanpa Ruang"
+        rooms[room] = rooms.get(room, 0) + 1
+        j = d.get("jenis_diklat", "Lainnya")
+        by_jenis[j] = by_jenis.get(j, 0) + 1
+        total_jp += int(d.get("jp") or 0)
+        total_peserta += int(d.get("jumlah_peserta") or 0)
+        items.append({
+            "id": str(d["_id"]),
+            "kode_judul": d.get("kode_judul"),
+            "nm_judul": d.get("nm_judul"),
+            "jenis_diklat": d.get("jenis_diklat"),
+            "metode": d.get("metode"),
+            "tgl_mulai": d.get("tgl_mulai"),
+            "tgl_selesai": d.get("tgl_selesai"),
+            "angkatan": d.get("angkatan"),
+            "jumlah_peserta": d.get("jumlah_peserta"),
+            "ruang": room,
+            "jp": d.get("jp"),
+            "status": d.get("status"),
+        })
+    rooms_list = sorted(
+        [{"name": k, "count": v} for k, v in rooms.items()],
+        key=lambda x: (-x["count"], x["name"]),
+    )
+    return {
+        "start": start,
+        "end": end,
+        "total_kelas": len(docs),
+        "total_ruang": len(rooms),
+        "total_jp": total_jp,
+        "total_peserta": total_peserta,
+        "rooms": rooms_list,
+        "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
+        "items": items,
+    }
 
+app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=False,
