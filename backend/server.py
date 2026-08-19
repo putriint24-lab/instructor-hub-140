@@ -125,6 +125,9 @@ def serialize(doc: dict) -> dict:
 def validate_instructors(instr: List[Instruktur]):
     if len(instr) > 10:
         raise HTTPException(status_code=400, detail="Maksimal 10 instruktur per judul pembelajaran")
+    for i in instr:
+        if i.jam_mengajar < 0 or i.jam_mengajar > 150:
+            raise HTTPException(status_code=400, detail="Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran")
 
 # ------------------------------------------------------------------ auth routes
 @api_router.post("/auth/login")

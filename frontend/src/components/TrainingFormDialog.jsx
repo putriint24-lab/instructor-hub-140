@@ -51,6 +51,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   const submit = async () => {
     if (!form.nm_judul.trim()) return toast.error("Nama judul pembelajaran wajib diisi");
     if (!form.tgl_mulai || !form.tgl_selesai) return toast.error("Tanggal mulai & selesai wajib diisi");
+    const jamInvalid = form.instruktur.find((i) => (Number(i.jam_mengajar) || 0) > 150);
+    if (jamInvalid) return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
     const payload = {
       ...form,
       angkatan: Number(form.angkatan) || 1,
@@ -211,9 +213,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                         onChange={(e) => updInstruktur(i, "no_hp", e.target.value)} className="h-9" />
                     </div>
                     <div className="col-span-10 md:col-span-1">
-                      <Input data-testid={`instructor-jam-${i}`} type="number" min="0" placeholder="Jam"
+                      <Input data-testid={`instructor-jam-${i}`} type="number" min="0" max="150" placeholder="Jam"
                         value={it.jam_mengajar} onChange={(e) => updInstruktur(i, "jam_mengajar", e.target.value)}
-                        className="h-9" title="Jam mengajar" />
+                        className="h-9" title="Jam mengajar (maks. 150)" />
                     </div>
                     <div className="col-span-2 md:col-span-1 flex justify-end">
                       <Button type="button" size="icon" variant="ghost" data-testid={`remove-instructor-${i}`}
