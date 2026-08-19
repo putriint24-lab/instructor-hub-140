@@ -16,6 +16,11 @@ import {
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
@@ -66,6 +71,11 @@ function HonorHistory({ row }) {
                 <div className="text-xs text-muted-foreground mt-0.5">
                   {h.changed_by_name || h.changed_by} · {fmtDateTime(h.changed_at)}
                 </div>
+                {h.catatan && (
+                  <div className="text-xs mt-1 bg-muted/60 rounded px-2 py-1">
+                    <span className="font-semibold">Catatan:</span> {h.catatan}
+                  </div>
+                )}
               </div>
             ))
           )}
@@ -85,6 +95,9 @@ export default function Jadwal() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
+  const [honorChange, setHonorChange] = useState(null); // { row, value }
+  const [catatan, setCatatan] = useState("");
+  const [savingHonor, setSavingHonor] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -111,13 +124,20 @@ export default function Jadwal() {
   const openAdd = () => { setEditing(null); setDialogOpen(true); };
   const openEdit = (row) => { setEditing(row); setDialogOpen(true); };
 
-  const updateHonor = async (row, value) => {
+  const updateHonor = async () => {
+    if (!honorChange) return;
+    const { row, value } = honorChange;
+    setSavingHonor(true);
     try {
-      await api.patch(`/trainings/${row.id}/honor`, { honor_status: value });
+      await api.patch(`/trainings/${row.id}/honor`, { honor_status: value, catatan });
       setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, honor_status: value } : r)));
       toast.success(`Status honor: ${value}`);
+      setHonorChange(null);
+      setCatatan("");
     } catch (e) {
       toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
+    } finally {
+      setSavingHonor(false);
     }
   };
 
@@ -257,7 +277,7 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Select value={r.honor_status || "Belum Diproses"} onValueChange={(v) => updateHonor(r, v)}>
+                        <Select value={r.honor_status || "Belum Diproses"} onValueChange={(v) => { if (v !== (r.honor_status || "Belum Diproses")) { setCatatan(""); setHonorChange({ row: r, value: v }); } }}>
                           <SelectTrigger data-testid={`honor-select-${r.id}`} className={`h-8 w-[150px] text-xs font-medium border ${HONOR_COLOR[r.honor_status || "Belum Diproses"] || ""}`}>
                             <SelectValue />
                           </SelectTrigger>
@@ -297,6 +317,34 @@ export default function Jadwal() {
       <div className="text-sm text-muted-foreground">{rows.length} judul pembelajaran</div>
 
       <TrainingFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSaved={load} />
+
+      <Dialog open={!!honorChange} onOpenChange={(o) => { if (!o) { setHonorChange(null); setCatatan(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display">Ubah Status Honor</DialogTitle>
+            <DialogDescription>
+              {honorChange && (
+                <>Ubah menjadi <span className="font-semibold text-foreground">{honorChange.value}</span> untuk "{honorChange.row.nm_judul}".</>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="catatan-honor" className="text-xs uppercase tracking-wider font-semibold">
+              Catatan (alasan / no. bukti bayar)
+            </Label>
+            <Textarea id="catatan-honor" data-testid="honor-catatan-input" value={catatan}
+              onChange={(e) => setCatatan(e.target.value)} rows={3}
+              placeholder="mis. Bukti bayar BG-2026-0142 / menunggu verifikasi keuangan" />
+            <p className="text-xs text-muted-foreground">Opsional, akan tersimpan di riwayat honor.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setHonorChange(null); setCatatan(""); }} data-testid="honor-cancel-btn">Batal</Button>
+            <Button onClick={updateHonor} disabled={savingHonor} data-testid="honor-confirm-btn" className="bg-primary hover:bg-primary/90">
+              {savingHonor ? "Menyimpan..." : "Simpan"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

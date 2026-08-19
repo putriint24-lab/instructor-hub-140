@@ -110,6 +110,7 @@ class LoginRequest(BaseModel):
 
 class HonorUpdate(BaseModel):
     honor_status: str
+    catatan: Optional[str] = ""
 
 # ------------------------------------------------------------------ serialization
 def serialize(doc: dict) -> dict:
@@ -186,12 +187,13 @@ async def get_training(tid: str, current=Depends(get_current_user)):
 def is_overdue(d: dict) -> bool:
     return d.get("status") == "Selesai" and d.get("honor_status", "Belum Diproses") != "Lunas"
 
-async def record_honor_history(training: dict, frm, to, user: dict):
+async def record_honor_history(training: dict, frm, to, user: dict, catatan: str = ""):
     await db.honor_history.insert_one({
         "training_id": str(training["_id"]),
         "nm_judul": training.get("nm_judul"),
         "from_status": frm,
         "to_status": to,
+        "catatan": catatan or "",
         "changed_by": user.get("email"),
         "changed_by_name": user.get("name"),
         "changed_at": datetime.now(timezone.utc).isoformat(),
@@ -231,7 +233,7 @@ async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_
         {"$set": {"honor_status": body.honor_status, "updated_at": datetime.now(timezone.utc).isoformat()}},
     )
     if body.honor_status != old_honor:
-        await record_honor_history(existing, old_honor, body.honor_status, current)
+        await record_honor_history(existing, old_honor, body.honor_status, current, body.catatan)
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
@@ -242,6 +244,7 @@ async def honor_history(tid: str, current=Depends(get_current_user)):
         {
             "from_status": d.get("from_status"),
             "to_status": d.get("to_status"),
+            "catatan": d.get("catatan", ""),
             "changed_by": d.get("changed_by"),
             "changed_by_name": d.get("changed_by_name"),
             "changed_at": d.get("changed_at"),
