@@ -116,6 +116,20 @@ class HonorUpdate(BaseModel):
     honor_status: str
     catatan: Optional[str] = ""
 
+class MasterJudulBase(BaseModel):
+    kode_judul: str
+    nm_judul: str
+    total_jp: int = 0
+
+class MasterInstrukturBase(BaseModel):
+    nama: str
+    nip: Optional[str] = ""
+    grade: Optional[str] = ""
+    no_hp: Optional[str] = ""
+    nama_bank: Optional[str] = ""
+    no_rekening: Optional[str] = ""
+    npwp: Optional[str] = ""
+
 # ------------------------------------------------------------------ serialization
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
@@ -436,6 +450,71 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
+# ------------------------------------------------------------------ master data
+@api_router.get("/master/judul")
+async def list_master_judul(q: Optional[str] = None, current=Depends(get_current_user)):
+    query: dict = {}
+    if q:
+        query["$or"] = [
+            {"nm_judul": {"$regex": q, "$options": "i"}},
+            {"kode_judul": {"$regex": q, "$options": "i"}},
+        ]
+    docs = await db.master_judul.find(query).sort("nm_judul", 1).to_list(3000)
+    return [serialize(d) for d in docs]
+
+@api_router.post("/master/judul")
+async def create_master_judul(body: MasterJudulBase, current=Depends(get_current_user)):
+    doc = body.model_dump()
+    doc["created_at"] = datetime.now(timezone.utc).isoformat()
+    res = await db.master_judul.insert_one(doc)
+    return serialize(await db.master_judul.find_one({"_id": res.inserted_id}))
+
+@api_router.put("/master/judul/{mid}")
+async def update_master_judul(mid: str, body: MasterJudulBase, current=Depends(get_current_user)):
+    res = await db.master_judul.update_one({"_id": ObjectId(mid)}, {"$set": body.model_dump()})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return serialize(await db.master_judul.find_one({"_id": ObjectId(mid)}))
+
+@api_router.delete("/master/judul/{mid}")
+async def delete_master_judul(mid: str, current=Depends(get_current_user)):
+    res = await db.master_judul.delete_one({"_id": ObjectId(mid)})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return {"ok": True}
+
+@api_router.get("/master/instruktur")
+async def list_master_instruktur(q: Optional[str] = None, current=Depends(get_current_user)):
+    query: dict = {}
+    if q:
+        query["$or"] = [
+            {"nama": {"$regex": q, "$options": "i"}},
+            {"nip": {"$regex": q, "$options": "i"}},
+        ]
+    docs = await db.master_instruktur.find(query).sort("nama", 1).to_list(5000)
+    return [serialize(d) for d in docs]
+
+@api_router.post("/master/instruktur")
+async def create_master_instruktur(body: MasterInstrukturBase, current=Depends(get_current_user)):
+    doc = body.model_dump()
+    doc["created_at"] = datetime.now(timezone.utc).isoformat()
+    res = await db.master_instruktur.insert_one(doc)
+    return serialize(await db.master_instruktur.find_one({"_id": res.inserted_id}))
+
+@api_router.put("/master/instruktur/{mid}")
+async def update_master_instruktur(mid: str, body: MasterInstrukturBase, current=Depends(get_current_user)):
+    res = await db.master_instruktur.update_one({"_id": ObjectId(mid)}, {"$set": body.model_dump()})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return serialize(await db.master_instruktur.find_one({"_id": ObjectId(mid)}))
+
+@api_router.delete("/master/instruktur/{mid}")
+async def delete_master_instruktur(mid: str, current=Depends(get_current_user)):
+    res = await db.master_instruktur.delete_one({"_id": ObjectId(mid)})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return {"ok": True}
+
 app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
@@ -478,11 +557,57 @@ async def seed_trainings():
         await db.trainings.insert_many(data)
         logger.info("Seeded %d trainings", len(data))
 
+async def seed_masters():
+    trainings = await db.trainings.find({}).to_list(3000)
+    if await db.master_judul.count_documents({}) == 0:
+        seen = set()
+        rows = []
+        for t in trainings:
+            key = (t.get("nm_judul") or "").upper()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            rows.append({
+                "kode_judul": t.get("kode_judul", ""),
+                "nm_judul": t.get("nm_judul", ""),
+                "total_jp": int(t.get("jp") or 0),
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        if rows:
+            await db.master_judul.insert_many(rows)
+            logger.info("Seeded %d master judul", len(rows))
+    if await db.master_instruktur.count_documents({}) == 0:
+        seen = set()
+        rows = []
+        for t in trainings:
+            for i in t.get("instruktur", []) or []:
+                nama = (i.get("nama") or "").strip()
+                if not nama:
+                    continue
+                key = (nama.upper(), i.get("nip") or "")
+                if key in seen:
+                    continue
+                seen.add(key)
+                rows.append({
+                    "nama": nama,
+                    "nip": i.get("nip", ""),
+                    "grade": "",
+                    "no_hp": i.get("no_hp", ""),
+                    "nama_bank": "",
+                    "no_rekening": "",
+                    "npwp": "",
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                })
+        if rows:
+            await db.master_instruktur.insert_many(rows)
+            logger.info("Seeded %d master instruktur", len(rows))
+
 @app.on_event("startup")
 async def startup():
     await db.users.create_index("email", unique=True)
     await seed_admin()
     await seed_trainings()
+    await seed_masters()
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

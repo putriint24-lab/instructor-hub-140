@@ -8,6 +8,8 @@ import Dashboard from "@/pages/Dashboard";
 import Jadwal from "@/pages/Jadwal";
 import Kalender from "@/pages/Kalender";
 import Rekap from "@/pages/Rekap";
+import MasterJudul from "@/pages/MasterJudul";
+import MasterInstruktur from "@/pages/MasterInstruktur";
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -41,6 +43,8 @@ function App() {
               <Route path="jadwal" element={<Jadwal />} />
               <Route path="kalender" element={<Kalender />} />
               <Route path="rekap" element={<Rekap />} />
+              <Route path="master/judul" element={<MasterJudul />} />
+              <Route path="master/instruktur" element={<MasterInstruktur />} />
             </Route>
           </Routes>
         </BrowserRouter>

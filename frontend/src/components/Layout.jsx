@@ -6,13 +6,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, testid: "nav-dashboard" },
   { to: "/jadwal", label: "Jadwal Pembelajaran", icon: ListChecks, testid: "nav-jadwal" },
   { to: "/kalender", label: "Kalender", icon: CalendarDays, testid: "nav-kalender" },
   { to: "/rekap", label: "Rekap Periode", icon: CalendarRange, testid: "nav-rekap" },
+  { to: "/master/judul", label: "Master Judul", icon: BookMarked, testid: "nav-master-judul" },
+  { to: "/master/instruktur", label: "Master Instruktur", icon: Contact, testid: "nav-master-instruktur" },
 ];
 
 function NotificationBell() {
