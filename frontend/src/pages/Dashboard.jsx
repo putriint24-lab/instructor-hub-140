@@ -3,7 +3,7 @@ import api from "@/lib/api";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
 } from "recharts";
-import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp } from "lucide-react";
+import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Hourglass } from "lucide-react";
 import { JENIS_COLOR, STATUS_COLOR } from "@/lib/constants";
 
 const PIE_COLORS = ["#007AFF", "#00B8D4", "#5B6EE1", "#8B5CF6", "#14B8A6"];
@@ -53,6 +53,48 @@ export default function Dashboard() {
         <StatCard testid="stat-instruktur" icon={GraduationCap} label="Instruktur" value={stats.total_instruktur} accent="#5B6EE1" />
         <StatCard testid="stat-jam-mengajar" icon={UserCheck} label="Total Jam Mengajar" value={stats.total_jam_mengajar} suffix="jam" accent="#8B5CF6" />
         <StatCard testid="stat-peserta" icon={Users} label="Total Peserta" value={stats.total_peserta} accent="#14B8A6" />
+      </div>
+
+      {/* Rekap Honor */}
+      <div className="bg-card border border-border rounded-md p-6" data-testid="honor-rekap">
+        <div className="flex items-center gap-2 mb-5">
+          <Wallet className="h-4 w-4 text-primary" />
+          <h2 className="font-display text-lg font-semibold">Rekap Status Honor</h2>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div data-testid="honor-card-overdue"
+            className={`rounded-md border p-4 ${stats.honor_overdue > 0 ? "bg-red-50 border-red-300" : "bg-muted/40 border-border"}`}>
+            <div className="flex items-center gap-2">
+              <AlertTriangle className={`h-4 w-4 ${stats.honor_overdue > 0 ? "text-red-600" : "text-muted-foreground"}`} />
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Terlambat</span>
+            </div>
+            <div className={`mt-2 font-display text-2xl font-bold ${stats.honor_overdue > 0 ? "text-red-600" : ""}`}>
+              {stats.honor_overdue}
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">Selesai, honor belum diproses</div>
+          </div>
+          <div className="rounded-md border border-rose-200 bg-rose-50 p-4" data-testid="honor-card-belum">
+            <div className="flex items-center gap-2">
+              <Hourglass className="h-4 w-4 text-rose-600" />
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Belum Diproses</span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-bold text-rose-700">{stats.honor_belum}</div>
+          </div>
+          <div className="rounded-md border border-amber-200 bg-amber-50 p-4" data-testid="honor-card-diproses">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-amber-600" />
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Diproses</span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-bold text-amber-700">{stats.honor_diproses}</div>
+          </div>
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4" data-testid="honor-card-lunas">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Lunas</span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-bold text-emerald-700">{stats.honor_lunas}</div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

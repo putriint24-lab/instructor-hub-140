@@ -43,6 +43,11 @@ function NotificationBell() {
           <span className="font-display font-semibold text-sm">Honor Belum Selesai</span>
           <Badge variant="outline" className="ml-auto bg-primary/10 text-primary border-primary/20">{data.count}</Badge>
         </div>
+        {data.overdue > 0 && (
+          <div className="px-4 py-2 bg-red-50 border-b border-red-200 text-xs font-medium text-red-700">
+            {data.overdue} kelas sudah selesai namun honor belum diproses
+          </div>
+        )}
         <div className="max-h-80 overflow-y-auto divide-y divide-border">
           {data.items.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-muted-foreground">Semua honor sudah lunas.</div>
@@ -52,7 +57,12 @@ function NotificationBell() {
                 className="w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors">
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-medium line-clamp-2">{it.nm_judul}</span>
-                  <Badge variant="outline" className={`shrink-0 ${HONOR_COLOR[it.honor_status] || ""}`}>{it.honor_status}</Badge>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <Badge variant="outline" className={HONOR_COLOR[it.honor_status] || ""}>{it.honor_status}</Badge>
+                    {it.overdue && (
+                      <span className="text-[10px] font-bold text-red-600 uppercase tracking-wide">Terlambat</span>
+                    )}
+                  </div>
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">Selesai: {formatTanggal(it.tgl_selesai)}</div>
               </button>

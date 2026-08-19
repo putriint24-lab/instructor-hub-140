@@ -16,12 +16,64 @@ import {
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import {
   JENIS_OPTIONS, STATUS_OPTIONS, HONOR_STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, HONOR_COLOR, formatTanggal,
 } from "@/lib/constants";
+
+const isOverdue = (r) => r.status === "Selesai" && (r.honor_status || "Belum Diproses") !== "Lunas";
+
+function fmtDateTime(iso) {
+  if (!iso) return "-";
+  try {
+    return new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return iso;
+  }
+}
+
+function HonorHistory({ row }) {
+  const [items, setItems] = useState(null);
+  const load = () => {
+    setItems(null);
+    api.get(`/trainings/${row.id}/honor-history`).then((r) => setItems(r.data)).catch(() => setItems([]));
+  };
+  return (
+    <Popover onOpenChange={(o) => o && load()}>
+      <PopoverTrigger asChild>
+        <button data-testid={`honor-history-${row.id}`} title="Riwayat perubahan honor"
+          className="h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-secondary transition-colors">
+          <History className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-0" align="end">
+        <div className="px-3 py-2 border-b border-border bg-muted/50 font-display font-semibold text-sm">Riwayat Honor</div>
+        <div className="max-h-64 overflow-y-auto divide-y divide-border">
+          {items === null ? (
+            <div className="px-3 py-6 text-center text-sm text-muted-foreground">Memuat...</div>
+          ) : items.length === 0 ? (
+            <div className="px-3 py-6 text-center text-sm text-muted-foreground">Belum ada perubahan tercatat.</div>
+          ) : (
+            items.map((h, i) => (
+              <div key={i} className="px-3 py-2 text-sm">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-muted-foreground">{h.from_status || "—"}</span>
+                  <span className="text-muted-foreground">→</span>
+                  <span className="font-semibold">{h.to_status}</span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {h.changed_by_name || h.changed_by} · {fmtDateTime(h.changed_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function Jadwal() {
   const [rows, setRows] = useState([]);
@@ -152,7 +204,8 @@ export default function Jadwal() {
                 <TableRow><TableCell colSpan={13} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
                 rows.map((r) => (
-                  <TableRow key={r.id} data-testid={`training-row-${r.id}`} className="hover:bg-muted/40">
+                  <TableRow key={r.id} data-testid={`training-row-${r.id}`}
+                    className={`hover:bg-muted/40 ${isOverdue(r) ? "bg-red-50/60" : ""}`}>
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">{r.nm_judul}</TableCell>
                     <TableCell>
@@ -203,14 +256,23 @@ export default function Jadwal() {
                       <Badge variant="outline" className={STATUS_COLOR[r.status] || ""}>{r.status}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Select value={r.honor_status || "Belum Diproses"} onValueChange={(v) => updateHonor(r, v)}>
-                        <SelectTrigger data-testid={`honor-select-${r.id}`} className={`h-8 w-[150px] text-xs font-medium border ${HONOR_COLOR[r.honor_status || "Belum Diproses"] || ""}`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex items-center gap-1">
+                        <Select value={r.honor_status || "Belum Diproses"} onValueChange={(v) => updateHonor(r, v)}>
+                          <SelectTrigger data-testid={`honor-select-${r.id}`} className={`h-8 w-[150px] text-xs font-medium border ${HONOR_COLOR[r.honor_status || "Belum Diproses"] || ""}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        {isOverdue(r) && (
+                          <span data-testid={`overdue-flag-${r.id}`} title="Kelas selesai, honor belum diproses"
+                            className="inline-flex items-center gap-0.5 px-1.5 h-6 rounded bg-red-100 text-red-700 border border-red-300 text-[10px] font-bold whitespace-nowrap">
+                            <AlertTriangle className="h-3 w-3" /> Tenggat
+                          </span>
+                        )}
+                        <HonorHistory row={r} />
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">

@@ -183,14 +183,32 @@ async def get_training(tid: str, current=Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
     return serialize(doc)
 
+def is_overdue(d: dict) -> bool:
+    return d.get("status") == "Selesai" and d.get("honor_status", "Belum Diproses") != "Lunas"
+
+async def record_honor_history(training: dict, frm, to, user: dict):
+    await db.honor_history.insert_one({
+        "training_id": str(training["_id"]),
+        "nm_judul": training.get("nm_judul"),
+        "from_status": frm,
+        "to_status": to,
+        "changed_by": user.get("email"),
+        "changed_by_name": user.get("name"),
+        "changed_at": datetime.now(timezone.utc).isoformat(),
+    })
+
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     validate_instructors(body.instruktur)
+    existing = await db.trainings.find_one({"_id": ObjectId(tid)})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
     doc = body.model_dump()
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
-    res = await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})
-    if res.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})
+    old_honor = existing.get("honor_status", "Belum Diproses")
+    if doc.get("honor_status") != old_honor:
+        await record_honor_history(existing, old_honor, doc.get("honor_status"), current)
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
@@ -199,18 +217,37 @@ async def delete_training(tid: str, current=Depends(get_current_user)):
     res = await db.trainings.delete_one({"_id": ObjectId(tid)})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    await db.honor_history.delete_many({"training_id": tid})
     return {"ok": True}
 
 @api_router.patch("/trainings/{tid}/honor", response_model=Training)
 async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_user)):
-    res = await db.trainings.update_one(
+    existing = await db.trainings.find_one({"_id": ObjectId(tid)})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    old_honor = existing.get("honor_status", "Belum Diproses")
+    await db.trainings.update_one(
         {"_id": ObjectId(tid)},
         {"$set": {"honor_status": body.honor_status, "updated_at": datetime.now(timezone.utc).isoformat()}},
     )
-    if res.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    if body.honor_status != old_honor:
+        await record_honor_history(existing, old_honor, body.honor_status, current)
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
+
+@api_router.get("/trainings/{tid}/honor-history")
+async def honor_history(tid: str, current=Depends(get_current_user)):
+    docs = await db.honor_history.find({"training_id": tid}).sort("changed_at", -1).to_list(500)
+    return [
+        {
+            "from_status": d.get("from_status"),
+            "to_status": d.get("to_status"),
+            "changed_by": d.get("changed_by"),
+            "changed_by_name": d.get("changed_by_name"),
+            "changed_at": d.get("changed_at"),
+        }
+        for d in docs
+    ]
 
 @api_router.get("/notifications/honor")
 async def honor_notifications(current=Depends(get_current_user)):
@@ -222,10 +259,12 @@ async def honor_notifications(current=Depends(get_current_user)):
             "kode_judul": d.get("kode_judul"),
             "honor_status": d.get("honor_status", "Belum Diproses"),
             "tgl_selesai": d.get("tgl_selesai"),
+            "overdue": is_overdue(d),
         }
         for d in docs
     ]
-    return {"count": len(items), "items": items}
+    overdue = sum(1 for i in items if i["overdue"])
+    return {"count": len(items), "overdue": overdue, "items": items}
 
 @api_router.get("/dashboard/stats")
 async def dashboard_stats(current=Depends(get_current_user)):
@@ -238,6 +277,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
     by_jenis: dict = {}
     by_status: dict = {}
     honor_counts = {"Belum Diproses": 0, "Diproses": 0, "Lunas": 0}
+    honor_overdue = 0
     for d in docs:
         for i in d.get("instruktur", []) or []:
             instr_set.add((i.get("nama") or "").upper())
@@ -248,6 +288,8 @@ async def dashboard_stats(current=Depends(get_current_user)):
         by_status[s] = by_status.get(s, 0) + 1
         h = d.get("honor_status", "Belum Diproses")
         honor_counts[h] = honor_counts.get(h, 0) + 1
+        if is_overdue(d):
+            honor_overdue += 1
     return {
         "total_kelas": total_kelas,
         "total_jp": total_jp,
@@ -257,6 +299,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
         "honor_belum": honor_counts.get("Belum Diproses", 0),
         "honor_diproses": honor_counts.get("Diproses", 0),
         "honor_lunas": honor_counts.get("Lunas", 0),
+        "honor_overdue": honor_overdue,
         "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
         "by_status": [{"name": k, "value": v} for k, v in by_status.items()],
         "by_honor": [{"name": k, "value": v} for k, v in honor_counts.items()],
