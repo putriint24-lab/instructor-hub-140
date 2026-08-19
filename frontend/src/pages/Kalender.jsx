@@ -2,26 +2,28 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
-import { JENIS_COLOR, formatTanggal } from "@/lib/constants";
+import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3 } from "lucide-react";
+import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const DAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 
-function toDate(s) { const d = new Date(s); d.setHours(0,0,0,0); return d; }
+function toDate(s) { const d = new Date(s); d.setHours(0, 0, 0, 0); return d; }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function startOfWeek(d) { const x = toDate(d); const off = (x.getDay() + 6) % 7; return addDays(x, -off); }
+function inRange(date, r) {
+  if (!r.tgl_mulai || !r.tgl_selesai) return false;
+  const t = toDate(date).getTime();
+  return t >= toDate(r.tgl_mulai).getTime() && t <= toDate(r.tgl_selesai).getTime();
+}
 
-export default function Kalender() {
-  const [rows, setRows] = useState([]);
-  const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
-
-  useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
-
+function MonthView({ rows, cursor, setCursor }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
-
   const cells = useMemo(() => {
     const first = new Date(year, month, 1);
-    const startOffset = (first.getDay() + 6) % 7; // Monday-first
+    const startOffset = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const arr = [];
     for (let i = 0; i < startOffset; i++) arr.push(null);
@@ -29,35 +31,18 @@ export default function Kalender() {
     while (arr.length % 7 !== 0) arr.push(null);
     return arr;
   }, [year, month]);
-
-  const eventsFor = (date) => {
-    if (!date) return [];
-    const t = toDate(date).getTime();
-    return rows.filter((r) => {
-      if (!r.tgl_mulai || !r.tgl_selesai) return false;
-      return t >= toDate(r.tgl_mulai).getTime() && t <= toDate(r.tgl_selesai).getTime();
-    });
-  };
-
-  const shift = (delta) => setCursor(new Date(year, month + delta, 1));
   const today = toDate(new Date()).getTime();
+  const shift = (delta) => setCursor(new Date(year, month + delta, 1));
 
   return (
-    <div className="space-y-6" data-testid="kalender-page">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Kalender Pembelajaran</h1>
-          <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan.</p>
+    <>
+      <div className="flex items-center justify-end gap-2">
+        <Button variant="outline" size="icon" onClick={() => shift(-1)} data-testid="cal-prev"><ChevronLeft className="h-4 w-4" /></Button>
+        <div className="font-display font-semibold text-lg w-44 text-center flex items-center justify-center gap-2">
+          <CalendarDays className="h-4 w-4 text-primary" /> {MONTHS[month]} {year}
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => shift(-1)} data-testid="cal-prev"><ChevronLeft className="h-4 w-4" /></Button>
-          <div className="font-display font-semibold text-lg w-44 text-center flex items-center justify-center gap-2">
-            <CalendarDays className="h-4 w-4 text-primary" /> {MONTHS[month]} {year}
-          </div>
-          <Button variant="outline" size="icon" onClick={() => shift(1)} data-testid="cal-next"><ChevronRight className="h-4 w-4" /></Button>
-        </div>
+        <Button variant="outline" size="icon" onClick={() => shift(1)} data-testid="cal-next"><ChevronRight className="h-4 w-4" /></Button>
       </div>
-
       <div className="bg-card border border-border rounded-md overflow-hidden">
         <div className="grid grid-cols-7 border-b border-border bg-muted/60">
           {DAYS.map((d) => (
@@ -66,7 +51,7 @@ export default function Kalender() {
         </div>
         <div className="grid grid-cols-7">
           {cells.map((date, i) => {
-            const events = eventsFor(date);
+            const events = date ? rows.filter((r) => inRange(date, r)) : [];
             const isToday = date && toDate(date).getTime() === today;
             return (
               <div key={i} className={`min-h-[104px] border-b border-r border-border p-1.5 ${!date ? "bg-muted/20" : "bg-card"}`}>
@@ -82,9 +67,7 @@ export default function Kalender() {
                           {e.nm_judul}
                         </div>
                       ))}
-                      {events.length > 3 && (
-                        <div className="text-[10px] text-muted-foreground px-1">+{events.length - 3} lainnya</div>
-                      )}
+                      {events.length > 3 && <div className="text-[10px] text-muted-foreground px-1">+{events.length - 3} lainnya</div>}
                     </div>
                   </>
                 )}
@@ -93,6 +76,118 @@ export default function Kalender() {
           })}
         </div>
       </div>
+    </>
+  );
+}
+
+function WeekView({ rows, weekStart, setWeekStart }) {
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const weekEnd = days[6];
+  const today = toDate(new Date()).getTime();
+
+  // rooms that have events this week, plus keep a stable order from RUANG_OPTIONS
+  const activeRooms = useMemo(() => {
+    const set = new Set();
+    rows.forEach((r) => {
+      if (days.some((d) => inRange(d, r))) set.add(r.ruang || "Tanpa Ruang");
+    });
+    const ordered = RUANG_OPTIONS.filter((x) => set.has(x));
+    const extra = [...set].filter((x) => !RUANG_OPTIONS.includes(x));
+    return [...ordered, ...extra];
+  }, [rows, days]);
+
+  const shift = (delta) => setWeekStart(addDays(weekStart, delta * 7));
+
+  return (
+    <>
+      <div className="flex items-center justify-end gap-2">
+        <Button variant="outline" size="icon" onClick={() => shift(-1)} data-testid="week-prev"><ChevronLeft className="h-4 w-4" /></Button>
+        <div className="font-display font-semibold text-sm md:text-base text-center min-w-[220px] flex items-center justify-center gap-2">
+          <CalendarDays className="h-4 w-4 text-primary" />
+          {formatTanggal(weekStart)} – {formatTanggal(weekEnd)}
+        </div>
+        <Button variant="outline" size="icon" onClick={() => shift(1)} data-testid="week-next"><ChevronRight className="h-4 w-4" /></Button>
+      </div>
+
+      <div className="bg-card border border-border rounded-md overflow-x-auto" data-testid="week-grid">
+        <div className="min-w-[900px]">
+          {/* header */}
+          <div className="grid border-b border-border bg-muted/60" style={{ gridTemplateColumns: "160px repeat(7, 1fr)" }}>
+            <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ruang</div>
+            {days.map((d, i) => {
+              const isToday = toDate(d).getTime() === today;
+              return (
+                <div key={i} className={`px-2 py-2 text-center border-l border-border ${isToday ? "bg-primary/10" : ""}`}>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{DAYS_FULL[i]}</div>
+                  <div className={`text-sm font-display font-bold ${isToday ? "text-primary" : ""}`}>{d.getDate()} {MONTHS[d.getMonth()].slice(0, 3)}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* rows */}
+          {activeRooms.length === 0 ? (
+            <div className="px-4 py-10 text-center text-muted-foreground text-sm">Tidak ada jadwal pada minggu ini.</div>
+          ) : (
+            activeRooms.map((room) => (
+              <div key={room} className="grid border-b border-border last:border-b-0" style={{ gridTemplateColumns: "160px repeat(7, 1fr)" }}>
+                <div className="px-3 py-2 text-sm font-medium flex items-center bg-muted/30 border-r border-border">{room}</div>
+                {days.map((d, i) => {
+                  const evs = rows.filter((r) => (r.ruang || "Tanpa Ruang") === room && inRange(d, r));
+                  const isToday = toDate(d).getTime() === today;
+                  return (
+                    <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${isToday ? "bg-primary/5" : ""}`}>
+                      {evs.map((e) => (
+                        <div key={e.id} title={`${e.nm_judul} · ${METODE_LABEL[e.metode] || e.metode} · ${e.jp} JP`}
+                          className={`text-[10px] leading-tight px-1.5 py-1 rounded border ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
+                          <div className="font-semibold truncate">{e.nm_judul}</div>
+                          <div className="opacity-70">{e.metode} · {e.jp} JP · Angk.{e.angkatan}</div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function Kalender() {
+  const [rows, setRows] = useState([]);
+  const [mode, setMode] = useState("bulan"); // bulan | minggu
+  const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+
+  useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
+
+  return (
+    <div className="space-y-6" data-testid="kalender-page">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Kalender Pembelajaran</h1>
+          <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu tiap ruang.</p>
+        </div>
+        <div className="inline-flex rounded-md border border-border bg-card p-1">
+          <button data-testid="view-bulan" onClick={() => setMode("bulan")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${mode === "bulan" ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary"}`}>
+            <LayoutGrid className="h-4 w-4" /> Bulanan
+          </button>
+          <button data-testid="view-minggu" onClick={() => setMode("minggu")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${mode === "minggu" ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary"}`}>
+            <Rows3 className="h-4 w-4" /> Mingguan
+          </button>
+        </div>
+      </div>
+
+      {mode === "bulan" ? (
+        <MonthView rows={rows} cursor={cursor} setCursor={setCursor} />
+      ) : (
+        <WeekView rows={rows} weekStart={weekStart} setWeekStart={setWeekStart} />
+      )}
 
       <div className="flex flex-wrap gap-3">
         {Object.keys(JENIS_COLOR).map((j) => (
