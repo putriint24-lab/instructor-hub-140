@@ -6,6 +6,7 @@ load_dotenv(ROOT_DIR / '.env')
 
 import os
 import io
+import re
 import json
 import logging
 from datetime import datetime, timezone, timedelta
@@ -14,7 +15,7 @@ from typing import List, Optional, Annotated
 import bcrypt
 import jwt
 from bson import ObjectId
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import StreamingResponse
@@ -126,6 +127,7 @@ class MasterInstrukturBase(BaseModel):
     nip: Optional[str] = ""
     grade: Optional[str] = ""
     no_hp: Optional[str] = ""
+    no_ktp: Optional[str] = ""
     nama_bank: Optional[str] = ""
     no_rekening: Optional[str] = ""
     npwp: Optional[str] = ""
@@ -515,6 +517,108 @@ async def delete_master_instruktur(mid: str, current=Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Data tidak ditemukan")
     return {"ok": True}
 
+def _norm_header(v):
+    return re.sub(r"[^a-z0-9]+", " ", str(v or "").lower()).strip()
+
+def _val(cell):
+    if cell is None:
+        return ""
+    if isinstance(cell, float) and cell.is_integer():
+        return str(int(cell))
+    return str(cell).strip()
+
+@api_router.post("/master/judul/import")
+async def import_master_judul(file: UploadFile = File(...), current=Depends(get_current_user)):
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(await file.read()), data_only=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="File tidak dapat dibaca. Pastikan format .xlsx")
+    ws = wb.active
+    cols = {}
+    for c in range(1, ws.max_column + 1):
+        h = _norm_header(ws.cell(1, c).value)
+        if not h:
+            continue
+        if "kode" in h:
+            cols["kode"] = c
+        elif "jp" in h or "durasi" in h:
+            cols["jp"] = c
+        elif "judul" in h or "nama" in h:
+            cols["nama"] = c
+    if "nama" not in cols:
+        raise HTTPException(status_code=400, detail="Kolom judul/nama pembelajaran tidak ditemukan pada baris pertama")
+    rows = []
+    now = datetime.now(timezone.utc).isoformat()
+    for r in range(2, ws.max_row + 1):
+        nama = _val(ws.cell(r, cols["nama"]).value)
+        if not nama:
+            continue
+        jp_raw = _val(ws.cell(r, cols["jp"]).value) if "jp" in cols else "0"
+        try:
+            jp = int(float(jp_raw)) if jp_raw else 0
+        except ValueError:
+            jp = 0
+        rows.append({
+            "kode_judul": _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else "",
+            "nm_judul": nama,
+            "total_jp": jp,
+            "created_at": now,
+        })
+    if rows:
+        await db.master_judul.insert_many(rows)
+    return {"imported": len(rows)}
+
+@api_router.post("/master/instruktur/import")
+async def import_master_instruktur(file: UploadFile = File(...), current=Depends(get_current_user)):
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(await file.read()), data_only=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="File tidak dapat dibaca. Pastikan format .xlsx")
+    ws = wb.active
+    cols = {}
+    for c in range(1, ws.max_column + 1):
+        h = _norm_header(ws.cell(1, c).value)
+        if not h:
+            continue
+        if "npwp" in h:
+            cols["npwp"] = c
+        elif "rekening" in h:
+            cols["no_rekening"] = c
+        elif "bank" in h:
+            cols["nama_bank"] = c
+        elif "ktp" in h or "nik" in h:
+            cols["no_ktp"] = c
+        elif "nip" in h:
+            cols["nip"] = c
+        elif "grade" in h:
+            cols["grade"] = c
+        elif "hp" in h or "telp" in h or "telepon" in h or "phone" in h or "handphone" in h:
+            cols["no_hp"] = c
+        elif "nama" in h:
+            cols["nama"] = c
+    if "nama" not in cols:
+        raise HTTPException(status_code=400, detail="Kolom 'Nama' tidak ditemukan pada baris pertama")
+    rows = []
+    now = datetime.now(timezone.utc).isoformat()
+    for r in range(2, ws.max_row + 1):
+        nama = _val(ws.cell(r, cols["nama"]).value)
+        if not nama:
+            continue
+        rows.append({
+            "nama": nama,
+            "nip": _val(ws.cell(r, cols["nip"]).value) if "nip" in cols else "",
+            "grade": _val(ws.cell(r, cols["grade"]).value) if "grade" in cols else "",
+            "no_hp": _val(ws.cell(r, cols["no_hp"]).value) if "no_hp" in cols else "",
+            "no_ktp": _val(ws.cell(r, cols["no_ktp"]).value) if "no_ktp" in cols else "",
+            "nama_bank": _val(ws.cell(r, cols["nama_bank"]).value) if "nama_bank" in cols else "",
+            "no_rekening": _val(ws.cell(r, cols["no_rekening"]).value) if "no_rekening" in cols else "",
+            "npwp": _val(ws.cell(r, cols["npwp"]).value) if "npwp" in cols else "",
+            "created_at": now,
+        })
+    if rows:
+        await db.master_instruktur.insert_many(rows)
+    return {"imported": len(rows)}
+
 app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
@@ -593,6 +697,7 @@ async def seed_masters():
                     "nip": i.get("nip", ""),
                     "grade": "",
                     "no_hp": i.get("no_hp", ""),
+                    "no_ktp": "",
                     "nama_bank": "",
                     "no_rekening": "",
                     "npwp": "",

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, BookMarked } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, BookMarked, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 const EMPTY = { kode_judul: "", nm_judul: "", total_jp: 0 };
@@ -78,6 +78,26 @@ export default function MasterJudul() {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
+  const fileRef = useRef(null);
+  const [importing, setImporting] = useState(false);
+  const importExcel = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setImporting(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", f);
+      const { data } = await api.post("/master/judul/import", fd);
+      toast.success(`${data.imported} judul pembelajaran berhasil diimpor`);
+      load();
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Gagal mengimpor file");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="master-judul-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -87,9 +107,16 @@ export default function MasterJudul() {
           </h1>
           <p className="text-muted-foreground mt-1">Daftar induk judul pembelajaran beserta total durasi (JP).</p>
         </div>
-        <Button onClick={openAdd} data-testid="add-master-judul-btn" className="gap-2 bg-primary hover:bg-primary/90">
-          <Plus className="h-4 w-4" /> Tambah Judul
-        </Button>
+        <div className="flex gap-2">
+          <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importExcel} data-testid="import-master-judul-input" />
+          <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-master-judul-btn"
+            className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+            <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Excel"}
+          </Button>
+          <Button onClick={openAdd} data-testid="add-master-judul-btn" className="gap-2 bg-primary hover:bg-primary/90">
+            <Plus className="h-4 w-4" /> Tambah Judul
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-md">

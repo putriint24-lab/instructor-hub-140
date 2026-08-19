@@ -9,7 +9,8 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, UserPlus, Users } from "lucide-react";
+import { Combobox } from "@/components/Combobox";
+import { Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import {
@@ -25,34 +26,61 @@ const EMPTY = {
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [masterJudul, setMasterJudul] = useState([]);
+  const [masterInstruktur, setMasterInstruktur] = useState([]);
 
   useEffect(() => {
     if (open) {
       setForm(editing ? { ...EMPTY, ...editing, instruktur: editing.instruktur || [] } : EMPTY);
+      Promise.all([api.get("/master/judul"), api.get("/master/instruktur")])
+        .then(([j, i]) => { setMasterJudul(j.data); setMasterInstruktur(i.data); })
+        .catch(() => {});
     }
   }, [open, editing]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const judulOptions = masterJudul.map((m) => ({ value: m.id, label: m.nm_judul }));
+  const instrukturOptions = masterInstruktur.map((m) => ({
+    value: m.id, label: m.nip ? `${m.nama} · ${m.nip}` : m.nama,
+  }));
+
+  const selectedJudulId = masterJudul.find((m) => m.nm_judul === form.nm_judul)?.id || "";
+
+  const onSelectJudul = (id) => {
+    const m = masterJudul.find((x) => x.id === id);
+    if (!m) return;
+    setForm((f) => ({ ...f, nm_judul: m.nm_judul, kode_judul: m.kode_judul, jp: m.total_jp || f.jp }));
+  };
 
   const addInstruktur = () => {
     if (form.instruktur.length >= 10) {
       toast.warning("Maksimal 10 instruktur per judul pembelajaran");
       return;
     }
-    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0 }]);
+    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, master_id: "" }]);
   };
-  const updInstruktur = (i, k, v) =>
-    set("instruktur", form.instruktur.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
+  const updInstruktur = (i, patch) =>
+    set("instruktur", form.instruktur.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
   const delInstruktur = (i) =>
     set("instruktur", form.instruktur.filter((_, idx) => idx !== i));
+
+  const onSelectInstruktur = (i, id) => {
+    const m = masterInstruktur.find((x) => x.id === id);
+    if (!m) return;
+    updInstruktur(i, { nama: m.nama, nip: m.nip || "", no_hp: m.no_hp || "", master_id: m.id });
+  };
+  const rowMasterId = (it) =>
+    it.master_id || masterInstruktur.find((m) => m.nama === it.nama && (m.nip || "") === (it.nip || ""))?.id || "";
 
   const totalJamMengajar = form.instruktur.reduce((s, i) => s + (Number(i.jam_mengajar) || 0), 0);
 
   const submit = async () => {
-    if (!form.nm_judul.trim()) return toast.error("Nama judul pembelajaran wajib diisi");
+    if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
     if (!form.tgl_mulai || !form.tgl_selesai) return toast.error("Tanggal mulai & selesai wajib diisi");
-    const jamInvalid = form.instruktur.find((i) => (Number(i.jam_mengajar) || 0) > 150);
-    if (jamInvalid) return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
+    if (form.instruktur.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
+    if (form.instruktur.some((i) => (Number(i.jam_mengajar) || 0) > 150))
+      return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
     const payload = {
       ...form,
       angkatan: Number(form.angkatan) || 1,
@@ -84,23 +112,23 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
             {editing ? "Ubah Judul Pembelajaran" : "Tambah Judul Pembelajaran"}
           </DialogTitle>
           <DialogDescription>
-            Lengkapi detail rencana diklat dan daftar instruktur pengampu.
+            Pilih judul & instruktur dari data master, lalu lengkapi detail jadwal.
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="max-h-[65vh]">
           <div className="p-6 space-y-6">
-            {/* Detail */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5 md:col-span-2">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Nama Judul Pembelajaran</Label>
-                <Input data-testid="form-nama-input" value={form.nm_judul}
-                  onChange={(e) => set("nm_judul", e.target.value)} placeholder="mis. TEKNIK ASESMEN RISIKO" />
+                <Label className="text-xs uppercase tracking-wider font-semibold">Judul Pembelajaran (dari Master)</Label>
+                <Combobox testid="form-judul-combobox" options={judulOptions} value={selectedJudulId}
+                  onChange={onSelectJudul} placeholder="Pilih judul dari master judul..."
+                  empty="Belum ada master judul. Tambahkan di menu Master Judul." />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Kode Judul</Label>
-                <Input data-testid="form-kode-input" value={form.kode_judul}
-                  onChange={(e) => set("kode_judul", e.target.value)} placeholder="B.1.xxx.xxx.x" />
+                <Input data-testid="form-kode-input" value={form.kode_judul} readOnly
+                  placeholder="Otomatis dari master" className="bg-muted/50 cursor-not-allowed" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Jenis Diklat</Label>
@@ -194,28 +222,27 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               <div className="p-3 space-y-2">
                 {form.instruktur.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    Belum ada instruktur. Klik "Tambah" untuk menambahkan (maks. 10).
+                    Belum ada instruktur. Klik "Tambah" lalu pilih dari master instruktur (maks. 10).
                   </p>
                 )}
                 {form.instruktur.map((it, i) => (
                   <div key={i} data-testid={`instructor-row-${i}`}
                     className="grid grid-cols-12 gap-2 items-center bg-background rounded-md border border-border p-2">
-                    <div className="col-span-12 md:col-span-3">
-                      <Input data-testid={`instructor-nama-${i}`} placeholder="Nama instruktur"
-                        value={it.nama} onChange={(e) => updInstruktur(i, "nama", e.target.value)} className="h-9" />
+                    <div className="col-span-12 md:col-span-5">
+                      <Combobox testid={`instructor-nama-${i}`} options={instrukturOptions} value={rowMasterId(it)}
+                        onChange={(id) => onSelectInstruktur(i, id)} placeholder="Pilih instruktur..."
+                        empty="Belum ada master instruktur." />
                     </div>
-                    <div className="col-span-6 md:col-span-3">
-                      <Input placeholder="NIP" value={it.nip}
-                        onChange={(e) => updInstruktur(i, "nip", e.target.value)} className="h-9" />
+                    <div className="col-span-6 md:col-span-2">
+                      <Input placeholder="NIP" value={it.nip} readOnly className="h-9 bg-muted/50 text-xs" title="NIP (otomatis)" />
                     </div>
-                    <div className="col-span-6 md:col-span-3">
-                      <Input placeholder="No. HP" value={it.no_hp}
-                        onChange={(e) => updInstruktur(i, "no_hp", e.target.value)} className="h-9" />
+                    <div className="col-span-6 md:col-span-2">
+                      <Input placeholder="No. HP" value={it.no_hp} readOnly className="h-9 bg-muted/50 text-xs" title="No. HP (otomatis)" />
                     </div>
                     <div className="col-span-10 md:col-span-2">
                       <div className="relative">
                         <Input data-testid={`instructor-jam-${i}`} type="number" min="0" max="150" placeholder="0"
-                          value={it.jam_mengajar} onChange={(e) => updInstruktur(i, "jam_mengajar", e.target.value)}
+                          value={it.jam_mengajar} onChange={(e) => updInstruktur(i, { jam_mengajar: e.target.value })}
                           className="h-9 pr-10 text-center font-medium" title="Jam mengajar (maks. 150)" />
                         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">jam</span>
                       </div>

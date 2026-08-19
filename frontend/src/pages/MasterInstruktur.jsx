@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,16 +13,17 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, Contact } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Contact, Upload } from "lucide-react";
 import { toast } from "sonner";
 
-const EMPTY = { nama: "", nip: "", grade: "", no_hp: "", nama_bank: "", no_rekening: "", npwp: "" };
+const EMPTY = { nama: "", nip: "", grade: "", no_hp: "", no_ktp: "", nama_bank: "", no_rekening: "", npwp: "" };
 
 const FIELDS = [
   { k: "nama", label: "Nama", required: true },
   { k: "nip", label: "NIP" },
   { k: "grade", label: "Grade" },
   { k: "no_hp", label: "No. HP" },
+  { k: "no_ktp", label: "No. KTP" },
   { k: "nama_bank", label: "Nama Bank" },
   { k: "no_rekening", label: "No. Rekening Bank" },
   { k: "npwp", label: "NPWP" },
@@ -88,6 +89,26 @@ export default function MasterInstruktur() {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
+  const fileRef = useRef(null);
+  const [importing, setImporting] = useState(false);
+  const importExcel = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setImporting(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", f);
+      const { data } = await api.post("/master/instruktur/import", fd);
+      toast.success(`${data.imported} instruktur berhasil diimpor`);
+      load();
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Gagal mengimpor file");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="master-instruktur-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -97,9 +118,16 @@ export default function MasterInstruktur() {
           </h1>
           <p className="text-muted-foreground mt-1">Daftar induk biodata instruktur beserta data bank & pajak.</p>
         </div>
-        <Button onClick={openAdd} data-testid="add-master-instruktur-btn" className="gap-2 bg-primary hover:bg-primary/90">
-          <Plus className="h-4 w-4" /> Tambah Instruktur
-        </Button>
+        <div className="flex gap-2">
+          <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importExcel} data-testid="import-master-instruktur-input" />
+          <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-master-instruktur-btn"
+            className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+            <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Excel"}
+          </Button>
+          <Button onClick={openAdd} data-testid="add-master-instruktur-btn" className="gap-2 bg-primary hover:bg-primary/90">
+            <Plus className="h-4 w-4" /> Tambah Instruktur
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-md">
@@ -117,6 +145,7 @@ export default function MasterInstruktur() {
                 <TableHead>NIP</TableHead>
                 <TableHead>Grade</TableHead>
                 <TableHead>No. HP</TableHead>
+                <TableHead>No. KTP</TableHead>
                 <TableHead>Nama Bank</TableHead>
                 <TableHead>No. Rekening</TableHead>
                 <TableHead>NPWP</TableHead>
@@ -125,9 +154,9 @@ export default function MasterInstruktur() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">Belum ada data.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-10 text-muted-foreground">Belum ada data.</TableCell></TableRow>
               ) : (
                 rows.map((r) => (
                   <TableRow key={r.id} data-testid={`master-instruktur-row-${r.id}`} className="hover:bg-muted/40">
@@ -135,6 +164,7 @@ export default function MasterInstruktur() {
                     <TableCell className="font-mono text-xs">{r.nip || "-"}</TableCell>
                     <TableCell>{r.grade || "-"}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.no_hp || "-"}</TableCell>
+                    <TableCell className="font-mono text-xs">{r.no_ktp || "-"}</TableCell>
                     <TableCell>{r.nama_bank || "-"}</TableCell>
                     <TableCell className="font-mono text-xs">{r.no_rekening || "-"}</TableCell>
                     <TableCell className="font-mono text-xs">{r.npwp || "-"}</TableCell>
