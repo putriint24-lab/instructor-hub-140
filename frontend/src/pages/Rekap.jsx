@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { CalendarRange, DoorOpen, BookOpen, Users, Clock, Search } from "lucide-react";
+import { CalendarRange, DoorOpen, BookOpen, Users, Clock, Search, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { JENIS_COLOR, STATUS_COLOR, formatTanggal } from "@/lib/constants";
 
@@ -39,6 +39,29 @@ export default function Rekap() {
   const [end, setEnd] = useState(lastDayOfMonth());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const exportExcel = async () => {
+    if (!start || !end) return toast.error("Pilih tanggal mulai dan selesai");
+    if (start > end) return toast.error("Tanggal mulai tidak boleh melebihi tanggal selesai");
+    setExporting(true);
+    try {
+      const res = await api.get("/rekap/periode/export", { params: { start, end }, responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rekap_diklat_${start}_sd_${end}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("File Excel berhasil diunduh");
+    } catch (e) {
+      toast.error("Gagal mengekspor Excel");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const run = async () => {
     if (!start || !end) return toast.error("Pilih tanggal mulai dan selesai");
@@ -76,6 +99,10 @@ export default function Rekap() {
           </div>
           <Button onClick={run} disabled={loading} data-testid="rekap-run" className="gap-2 bg-primary hover:bg-primary/90">
             <Search className="h-4 w-4" /> {loading ? "Memuat..." : "Tampilkan Rekap"}
+          </Button>
+          <Button onClick={exportExcel} disabled={exporting} data-testid="rekap-export" variant="outline"
+            className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+            <FileDown className="h-4 w-4" /> {exporting ? "Mengekspor..." : "Export Excel"}
           </Button>
         </div>
         <div className="flex flex-wrap gap-2 mt-4">

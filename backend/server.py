@@ -5,6 +5,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 import os
+import io
 import json
 import logging
 from datetime import datetime, timezone, timedelta
@@ -16,6 +17,9 @@ from bson import ObjectId
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import StreamingResponse
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field, EmailStr, BeforeValidator, ConfigDict
 
@@ -308,8 +312,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
         "by_honor": [{"name": k, "value": v} for k, v in honor_counts.items()],
     }
 
-@api_router.get("/rekap/periode")
-async def rekap_periode(start: str, end: str, current=Depends(get_current_user)):
+async def _rekap_data(start: str, end: str):
     query = {"tgl_mulai": {"$lte": end}, "tgl_selesai": {"$gte": start}}
     docs = await db.trainings.find(query).sort("tgl_mulai", 1).to_list(2000)
     rooms: dict = {}
@@ -353,6 +356,82 @@ async def rekap_periode(start: str, end: str, current=Depends(get_current_user))
         "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
         "items": items,
     }
+
+@api_router.get("/rekap/periode")
+async def rekap_periode(start: str, end: str, current=Depends(get_current_user)):
+    return await _rekap_data(start, end)
+
+@api_router.get("/rekap/periode/export")
+async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
+    data = await _rekap_data(start, end)
+    wb = openpyxl.Workbook()
+    blue = PatternFill("solid", fgColor="0A2463")
+    head = PatternFill("solid", fgColor="007AFF")
+    white = Font(color="FFFFFF", bold=True)
+    bold = Font(bold=True)
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center")
+
+    # Sheet 1: Ringkasan
+    ws = wb.active
+    ws.title = "Ringkasan"
+    ws["A1"] = "REKAP JADWAL PEMBELAJARAN"
+    ws["A1"].font = Font(bold=True, size=14, color="0A2463")
+    ws["A2"] = f"Periode: {data['start']} s/d {data['end']}"
+    ws["A2"].font = Font(italic=True, color="475569")
+    summary = [
+        ("Jumlah Kelas", data["total_kelas"]),
+        ("Ruang Terpakai", data["total_ruang"]),
+        ("Total Peserta", data["total_peserta"]),
+        ("Total JP", data["total_jp"]),
+    ]
+    r = 4
+    for label, val in summary:
+        ws.cell(r, 1, label).font = bold
+        ws.cell(r, 2, val)
+        r += 1
+    r += 1
+    ws.cell(r, 1, "PEMAKAIAN RUANG").font = Font(bold=True, color="0A2463")
+    r += 1
+    ws.cell(r, 1, "Ruang").fill = head; ws.cell(r, 1).font = white; ws.cell(r, 1).border = border
+    ws.cell(r, 2, "Jumlah Kelas").fill = head; ws.cell(r, 2).font = white; ws.cell(r, 2).border = border
+    r += 1
+    for room in data["rooms"]:
+        ws.cell(r, 1, room["name"]).border = border
+        c = ws.cell(r, 2, room["count"]); c.border = border; c.alignment = center
+        r += 1
+    ws.column_dimensions["A"].width = 32
+    ws.column_dimensions["B"].width = 18
+
+    # Sheet 2: Daftar Kelas
+    ws2 = wb.create_sheet("Daftar Kelas")
+    headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
+               "Tgl Selesai", "Angkatan", "Peserta", "Ruang", "JP", "Status"]
+    for ci, h in enumerate(headers, 1):
+        cell = ws2.cell(1, ci, h)
+        cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
+    for ri, it in enumerate(data["items"], start=2):
+        row = [ri - 1, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["metode"],
+               it["tgl_mulai"], it["tgl_selesai"], it["angkatan"], it["jumlah_peserta"],
+               it["ruang"], it["jp"], it["status"]]
+        for ci, val in enumerate(row, 1):
+            cell = ws2.cell(ri, ci, val)
+            cell.border = border
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 16, 6, 13]
+    for ci, w in enumerate(widths, 1):
+        ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws2.freeze_panes = "A2"
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    filename = f"rekap_diklat_{start}_sd_{end}.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 app.include_router(api_router)
 app.add_middleware(
