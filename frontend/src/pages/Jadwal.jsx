@@ -20,7 +20,7 @@ import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard } from "lucide-react
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import {
-  JENIS_OPTIONS, STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, formatTanggal,
+  JENIS_OPTIONS, STATUS_OPTIONS, HONOR_STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, HONOR_COLOR, formatTanggal,
 } from "@/lib/constants";
 
 export default function Jadwal() {
@@ -28,6 +28,7 @@ export default function Jadwal() {
   const [loading, setLoading] = useState(true);
   const [jenis, setJenis] = useState("ALL");
   const [status, setStatus] = useState("ALL");
+  const [honor, setHonor] = useState("ALL");
   const [q, setQ] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -39,6 +40,7 @@ export default function Jadwal() {
       const params = {};
       if (jenis !== "ALL") params.jenis = jenis;
       if (status !== "ALL") params.status = status;
+      if (honor !== "ALL") params.honor = honor;
       if (q) params.q = q;
       const { data } = await api.get("/trainings", { params });
       setRows(data);
@@ -47,7 +49,7 @@ export default function Jadwal() {
     } finally {
       setLoading(false);
     }
-  }, [jenis, status, q]);
+  }, [jenis, status, honor, q]);
 
   useEffect(() => {
     const t = setTimeout(load, q ? 350 : 0);
@@ -56,6 +58,16 @@ export default function Jadwal() {
 
   const openAdd = () => { setEditing(null); setDialogOpen(true); };
   const openEdit = (row) => { setEditing(row); setDialogOpen(true); };
+
+  const updateHonor = async (row, value) => {
+    try {
+      await api.patch(`/trainings/${row.id}/honor`, { honor_status: value });
+      setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, honor_status: value } : r)));
+      toast.success(`Status honor: ${value}`);
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
+    }
+  };
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -102,6 +114,14 @@ export default function Jadwal() {
             {STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={honor} onValueChange={setHonor}>
+          <SelectTrigger className="md:w-48 bg-card" data-testid="filter-honor"><SelectValue placeholder="Honor" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Honor</SelectItem>
+            <SelectItem value="PENDING">Belum Selesai</SelectItem>
+            {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Table */}
@@ -121,14 +141,15 @@ export default function Jadwal() {
                 <TableHead className="text-center">JP</TableHead>
                 <TableHead className="text-center">Instruktur</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Honor</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={12} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={13} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={12} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={13} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
                 rows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`} className="hover:bg-muted/40">
@@ -180,6 +201,16 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className={STATUS_COLOR[r.status] || ""}>{r.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Select value={r.honor_status || "Belum Diproses"} onValueChange={(v) => updateHonor(r, v)}>
+                        <SelectTrigger data-testid={`honor-select-${r.id}`} className={`h-8 w-[150px] text-xs font-medium border ${HONOR_COLOR[r.honor_status || "Belum Diproses"] || ""}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">

@@ -93,6 +93,7 @@ class TrainingBase(BaseModel):
     ruang: str = ""
     jp: int = 0
     status: str = "Terjadwal"
+    honor_status: str = "Belum Diproses"
     instruktur: List[Instruktur] = Field(default_factory=list)
 
 class TrainingCreate(TrainingBase):
@@ -106,6 +107,9 @@ class Training(TrainingBase):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
+class HonorUpdate(BaseModel):
+    honor_status: str
 
 # ------------------------------------------------------------------ serialization
 def serialize(doc: dict) -> dict:
@@ -139,6 +143,7 @@ async def me(current=Depends(get_current_user)):
 async def list_trainings(
     jenis: Optional[str] = None,
     status: Optional[str] = None,
+    honor: Optional[str] = None,
     q: Optional[str] = None,
     current=Depends(get_current_user),
 ):
@@ -147,6 +152,11 @@ async def list_trainings(
         query["jenis_diklat"] = jenis
     if status and status != "ALL":
         query["status"] = status
+    if honor and honor != "ALL":
+        if honor == "PENDING":
+            query["honor_status"] = {"$ne": "Lunas"}
+        else:
+            query["honor_status"] = honor
     if q:
         query["$or"] = [
             {"nm_judul": {"$regex": q, "$options": "i"}},
@@ -191,6 +201,32 @@ async def delete_training(tid: str, current=Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
     return {"ok": True}
 
+@api_router.patch("/trainings/{tid}/honor", response_model=Training)
+async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_user)):
+    res = await db.trainings.update_one(
+        {"_id": ObjectId(tid)},
+        {"$set": {"honor_status": body.honor_status, "updated_at": datetime.now(timezone.utc).isoformat()}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    updated = await db.trainings.find_one({"_id": ObjectId(tid)})
+    return serialize(updated)
+
+@api_router.get("/notifications/honor")
+async def honor_notifications(current=Depends(get_current_user)):
+    docs = await db.trainings.find({"honor_status": {"$ne": "Lunas"}}).sort("tgl_selesai", 1).to_list(1000)
+    items = [
+        {
+            "id": str(d["_id"]),
+            "nm_judul": d.get("nm_judul"),
+            "kode_judul": d.get("kode_judul"),
+            "honor_status": d.get("honor_status", "Belum Diproses"),
+            "tgl_selesai": d.get("tgl_selesai"),
+        }
+        for d in docs
+    ]
+    return {"count": len(items), "items": items}
+
 @api_router.get("/dashboard/stats")
 async def dashboard_stats(current=Depends(get_current_user)):
     docs = await db.trainings.find({}).to_list(2000)
@@ -201,6 +237,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
     total_jam_mengajar = 0
     by_jenis: dict = {}
     by_status: dict = {}
+    honor_counts = {"Belum Diproses": 0, "Diproses": 0, "Lunas": 0}
     for d in docs:
         for i in d.get("instruktur", []) or []:
             instr_set.add((i.get("nama") or "").upper())
@@ -209,14 +246,20 @@ async def dashboard_stats(current=Depends(get_current_user)):
         by_jenis[j] = by_jenis.get(j, 0) + 1
         s = d.get("status", "Lainnya")
         by_status[s] = by_status.get(s, 0) + 1
+        h = d.get("honor_status", "Belum Diproses")
+        honor_counts[h] = honor_counts.get(h, 0) + 1
     return {
         "total_kelas": total_kelas,
         "total_jp": total_jp,
         "total_peserta": total_peserta,
         "total_instruktur": len(instr_set),
         "total_jam_mengajar": total_jam_mengajar,
+        "honor_belum": honor_counts.get("Belum Diproses", 0),
+        "honor_diproses": honor_counts.get("Diproses", 0),
+        "honor_lunas": honor_counts.get("Lunas", 0),
         "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
         "by_status": [{"name": k, "value": v} for k, v in by_status.items()],
+        "by_honor": [{"name": k, "value": v} for k, v in honor_counts.items()],
     }
 
 app.include_router(api_router)

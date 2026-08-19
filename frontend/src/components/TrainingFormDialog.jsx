@@ -13,13 +13,13 @@ import { Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import {
-  JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, RUANG_OPTIONS, METODE_LABEL,
+  JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, RUANG_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
 } from "@/lib/constants";
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, jumlah_peserta: 24,
-  ruang: "HSSE 201", jp: 24, status: "Terjadwal", instruktur: [],
+  ruang: "HSSE 201", jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
 };
 
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
@@ -158,6 +158,15 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {RUANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase tracking-wider font-semibold">Status Honor</Label>
+                <Select value={form.honor_status} onValueChange={(v) => set("honor_status", v)}>
+                  <SelectTrigger data-testid="form-honor-select"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

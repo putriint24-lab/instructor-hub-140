@@ -1,6 +1,12 @@
 export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGASAN"];
 export const METODE_OPTIONS = ["SL", "DL", "HL"];
 export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
+export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
+export const HONOR_COLOR = {
+  "Belum Diproses": "bg-rose-100 text-rose-700 border-rose-200",
+  Diproses: "bg-amber-100 text-amber-700 border-amber-200",
+  Lunas: "bg-emerald-100 text-emerald-700 border-emerald-200",
+};
 export const RUANG_OPTIONS = [
   "HSSE 201", "HSSE 301", "EB 101", "EB 201", "LAB SCADA", "KELAS A", "KELAS B", "ONLINE ZOOM",
 ];

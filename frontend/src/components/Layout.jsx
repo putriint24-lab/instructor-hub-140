@@ -1,13 +1,68 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
+import api from "@/lib/api";
+import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, testid: "nav-dashboard" },
   { to: "/jadwal", label: "Jadwal Pembelajaran", icon: ListChecks, testid: "nav-jadwal" },
   { to: "/kalender", label: "Kalender", icon: CalendarDays, testid: "nav-kalender" },
 ];
+
+function NotificationBell() {
+  const navigate = useNavigate();
+  const [data, setData] = useState({ count: 0, items: [] });
+
+  const load = () => api.get("/notifications/honor").then((r) => setData(r.data)).catch(() => {});
+  useEffect(() => {
+    load();
+    const id = setInterval(load, 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button data-testid="notif-bell" className="relative h-9 w-9 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
+          <Bell className="h-5 w-5 text-muted-foreground" />
+          {data.count > 0 && (
+            <span data-testid="notif-count" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-white text-[10px] font-bold flex items-center justify-center">
+              {data.count}
+            </span>
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-96 p-0" align="end">
+        <div className="px-4 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
+          <Wallet className="h-4 w-4 text-primary" />
+          <span className="font-display font-semibold text-sm">Honor Belum Selesai</span>
+          <Badge variant="outline" className="ml-auto bg-primary/10 text-primary border-primary/20">{data.count}</Badge>
+        </div>
+        <div className="max-h-80 overflow-y-auto divide-y divide-border">
+          {data.items.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-muted-foreground">Semua honor sudah lunas.</div>
+          ) : (
+            data.items.map((it) => (
+              <button key={it.id} data-testid={`notif-item-${it.id}`} onClick={() => navigate("/jadwal")}
+                className="w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-medium line-clamp-2">{it.nm_judul}</span>
+                  <Badge variant="outline" className={`shrink-0 ${HONOR_COLOR[it.honor_status] || ""}`}>{it.honor_status}</Badge>
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">Selesai: {formatTanggal(it.tgl_selesai)}</div>
+              </button>
+            ))
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -64,6 +119,7 @@ export default function Layout() {
             Rencana Pembelajaran Tahun 2026
           </div>
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <div className="text-right hidden sm:block">
               <div className="text-sm font-semibold leading-tight">{user?.name || "Admin"}</div>
               <div className="text-xs text-muted-foreground">{user?.email}</div>
