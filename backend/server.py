@@ -1,0 +1,273 @@
+from dotenv import load_dotenv
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')
+
+import os
+import json
+import logging
+from datetime import datetime, timezone, timedelta
+from typing import List, Optional, Annotated
+
+import bcrypt
+import jwt
+from bson import ObjectId
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import BaseModel, Field, EmailStr, BeforeValidator, ConfigDict
+
+# ------------------------------------------------------------------ DB
+mongo_url = os.environ['MONGO_URL']
+client = AsyncIOMotorClient(mongo_url)
+db = client[os.environ['DB_NAME']]
+
+JWT_ALGORITHM = "HS256"
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("rendiklat")
+
+app = FastAPI(title="Rendiklat API")
+api_router = APIRouter(prefix="/api")
+bearer_scheme = HTTPBearer(auto_error=False)
+
+# ------------------------------------------------------------------ helpers
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+def verify_password(plain: str, hashed: str) -> bool:
+    try:
+        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+    except Exception:
+        return False
+
+def create_access_token(user_id: str, email: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "type": "access",
+    }
+    return jwt.encode(payload, os.environ["JWT_SECRET"], algorithm=JWT_ALGORITHM)
+
+async def get_current_user(
+    creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> dict:
+    if not creds or not creds.credentials:
+        raise HTTPException(status_code=401, detail="Tidak terautentikasi")
+    token = creds.credentials
+    try:
+        payload = jwt.decode(token, os.environ["JWT_SECRET"], algorithms=[JWT_ALGORITHM])
+        user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+        if not user:
+            raise HTTPException(status_code=401, detail="User tidak ditemukan")
+        user["id"] = str(user["_id"])
+        user.pop("_id", None)
+        user.pop("password_hash", None)
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token kedaluwarsa")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Token tidak valid")
+
+# ------------------------------------------------------------------ models
+PyObjectId = Annotated[str, BeforeValidator(str)]
+
+class Instruktur(BaseModel):
+    nama: str
+    nip: Optional[str] = ""
+    no_hp: Optional[str] = ""
+    jam_mengajar: int = 0
+
+class TrainingBase(BaseModel):
+    kode_judul: str
+    nm_judul: str
+    jenis_diklat: str
+    metode: str
+    tgl_mulai: str
+    tgl_selesai: str
+    angkatan: int = 1
+    jumlah_peserta: int = 0
+    ruang: str = ""
+    jp: int = 0
+    status: str = "Terjadwal"
+    instruktur: List[Instruktur] = Field(default_factory=list)
+
+class TrainingCreate(TrainingBase):
+    pass
+
+class Training(TrainingBase):
+    id: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+# ------------------------------------------------------------------ serialization
+def serialize(doc: dict) -> dict:
+    doc = dict(doc)
+    doc["id"] = str(doc.pop("_id"))
+    return doc
+
+def validate_instructors(instr: List[Instruktur]):
+    if len(instr) > 10:
+        raise HTTPException(status_code=400, detail="Maksimal 10 instruktur per judul pembelajaran")
+
+# ------------------------------------------------------------------ auth routes
+@api_router.post("/auth/login")
+async def login(body: LoginRequest):
+    email = body.email.lower()
+    user = await db.users.find_one({"email": email})
+    if not user or not verify_password(body.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Email atau kata sandi salah")
+    token = create_access_token(str(user["_id"]), email)
+    return {
+        "token": token,
+        "user": {"id": str(user["_id"]), "email": user["email"], "name": user.get("name"), "role": user.get("role")},
+    }
+
+@api_router.get("/auth/me")
+async def me(current=Depends(get_current_user)):
+    return current
+
+# ------------------------------------------------------------------ training routes
+@api_router.get("/trainings", response_model=List[Training])
+async def list_trainings(
+    jenis: Optional[str] = None,
+    status: Optional[str] = None,
+    q: Optional[str] = None,
+    current=Depends(get_current_user),
+):
+    query: dict = {}
+    if jenis and jenis != "ALL":
+        query["jenis_diklat"] = jenis
+    if status and status != "ALL":
+        query["status"] = status
+    if q:
+        query["$or"] = [
+            {"nm_judul": {"$regex": q, "$options": "i"}},
+            {"kode_judul": {"$regex": q, "$options": "i"}},
+        ]
+    docs = await db.trainings.find(query).sort("tgl_mulai", 1).to_list(1000)
+    return [serialize(d) for d in docs]
+
+@api_router.post("/trainings", response_model=Training)
+async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
+    validate_instructors(body.instruktur)
+    doc = body.model_dump()
+    now = datetime.now(timezone.utc).isoformat()
+    doc["created_at"] = now
+    doc["updated_at"] = now
+    res = await db.trainings.insert_one(doc)
+    created = await db.trainings.find_one({"_id": res.inserted_id})
+    return serialize(created)
+
+@api_router.get("/trainings/{tid}", response_model=Training)
+async def get_training(tid: str, current=Depends(get_current_user)):
+    doc = await db.trainings.find_one({"_id": ObjectId(tid)})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    return serialize(doc)
+
+@api_router.put("/trainings/{tid}", response_model=Training)
+async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
+    validate_instructors(body.instruktur)
+    doc = body.model_dump()
+    doc["updated_at"] = datetime.now(timezone.utc).isoformat()
+    res = await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    updated = await db.trainings.find_one({"_id": ObjectId(tid)})
+    return serialize(updated)
+
+@api_router.delete("/trainings/{tid}")
+async def delete_training(tid: str, current=Depends(get_current_user)):
+    res = await db.trainings.delete_one({"_id": ObjectId(tid)})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    return {"ok": True}
+
+@api_router.get("/dashboard/stats")
+async def dashboard_stats(current=Depends(get_current_user)):
+    docs = await db.trainings.find({}).to_list(2000)
+    total_kelas = len(docs)
+    total_jp = sum(int(d.get("jp") or 0) for d in docs)
+    total_peserta = sum(int(d.get("jumlah_peserta") or 0) for d in docs)
+    instr_set = set()
+    total_jam_mengajar = 0
+    by_jenis: dict = {}
+    by_status: dict = {}
+    for d in docs:
+        for i in d.get("instruktur", []) or []:
+            instr_set.add((i.get("nama") or "").upper())
+            total_jam_mengajar += int(i.get("jam_mengajar") or 0)
+        j = d.get("jenis_diklat", "Lainnya")
+        by_jenis[j] = by_jenis.get(j, 0) + 1
+        s = d.get("status", "Lainnya")
+        by_status[s] = by_status.get(s, 0) + 1
+    return {
+        "total_kelas": total_kelas,
+        "total_jp": total_jp,
+        "total_peserta": total_peserta,
+        "total_instruktur": len(instr_set),
+        "total_jam_mengajar": total_jam_mengajar,
+        "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
+        "by_status": [{"name": k, "value": v} for k, v in by_status.items()],
+    }
+
+app.include_router(api_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=False,
+    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ------------------------------------------------------------------ startup
+async def seed_admin():
+    email = os.environ["ADMIN_EMAIL"].lower()
+    pw = os.environ["ADMIN_PASSWORD"]
+    existing = await db.users.find_one({"email": email})
+    if existing is None:
+        await db.users.insert_one({
+            "email": email,
+            "password_hash": hash_password(pw),
+            "name": "Admin UPDL Semarang",
+            "role": "admin",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        logger.info("Seeded admin %s", email)
+    elif not verify_password(pw, existing["password_hash"]):
+        await db.users.update_one({"email": email}, {"$set": {"password_hash": hash_password(pw)}})
+
+async def seed_trainings():
+    count = await db.trainings.count_documents({})
+    if count > 0:
+        return
+    path = ROOT_DIR / "seed_data.json"
+    if not path.exists():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    now = datetime.now(timezone.utc).isoformat()
+    for d in data:
+        d["created_at"] = now
+        d["updated_at"] = now
+    if data:
+        await db.trainings.insert_many(data)
+        logger.info("Seeded %d trainings", len(data))
+
+@app.on_event("startup")
+async def startup():
+    await db.users.create_index("email", unique=True)
+    await seed_admin()
+    await seed_trainings()
+
+@app.on_event("shutdown")
+async def shutdown_db_client():
+    client.close()

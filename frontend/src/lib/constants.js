@@ -1,0 +1,32 @@
+export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGASAN"];
+export const METODE_OPTIONS = ["SL", "DL", "HL"];
+export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
+export const RUANG_OPTIONS = [
+  "HSSE 201", "HSSE 301", "EB 101", "EB 201", "LAB SCADA", "KELAS A", "KELAS B", "ONLINE ZOOM",
+];
+
+export const METODE_LABEL = { SL: "Self Learning", DL: "Distance Learning", HL: "Hybrid Learning" };
+
+export const JENIS_COLOR = {
+  "IKP-KKJ": "bg-blue-100 text-blue-700 border-blue-200",
+  ACADEMY: "bg-cyan-100 text-cyan-700 border-cyan-200",
+  LEADERSHIP: "bg-indigo-100 text-indigo-700 border-indigo-200",
+  PIL: "bg-violet-100 text-violet-700 border-violet-200",
+  PENUGASAN: "bg-teal-100 text-teal-700 border-teal-200",
+};
+
+export const STATUS_COLOR = {
+  Draft: "bg-slate-100 text-slate-600 border-slate-200",
+  Terjadwal: "bg-blue-100 text-blue-700 border-blue-200",
+  Berlangsung: "bg-amber-100 text-amber-700 border-amber-200",
+  Selesai: "bg-emerald-100 text-emerald-700 border-emerald-200",
+};
+
+export function formatTanggal(iso) {
+  if (!iso) return "-";
+  try {
+    return new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  } catch {
+    return iso;
+  }
+}

@@ -1,0 +1,225 @@
+import { useEffect, useState, useCallback } from "react";
+import api, { formatApiErrorDetail } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Popover, PopoverContent, PopoverTrigger,
+} from "@/components/ui/popover";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard } from "lucide-react";
+import { toast } from "sonner";
+import TrainingFormDialog from "@/components/TrainingFormDialog";
+import {
+  JENIS_OPTIONS, STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, formatTanggal,
+} from "@/lib/constants";
+
+export default function Jadwal() {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [jenis, setJenis] = useState("ALL");
+  const [status, setStatus] = useState("ALL");
+  const [q, setQ] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = {};
+      if (jenis !== "ALL") params.jenis = jenis;
+      if (status !== "ALL") params.status = status;
+      if (q) params.q = q;
+      const { data } = await api.get("/trainings", { params });
+      setRows(data);
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [jenis, status, q]);
+
+  useEffect(() => {
+    const t = setTimeout(load, q ? 350 : 0);
+    return () => clearTimeout(t);
+  }, [load, q]);
+
+  const openAdd = () => { setEditing(null); setDialogOpen(true); };
+  const openEdit = (row) => { setEditing(row); setDialogOpen(true); };
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    try {
+      await api.delete(`/trainings/${toDelete.id}`);
+      toast.success("Judul pembelajaran dihapus");
+      setToDelete(null);
+      load();
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="jadwal-page">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Jadwal Pembelajaran</h1>
+          <p className="text-muted-foreground mt-1">Kelola judul pembelajaran, jadwal, dan instruktur pengampu.</p>
+        </div>
+        <Button onClick={openAdd} data-testid="add-training-btn" className="gap-2 bg-primary hover:bg-primary/90">
+          <Plus className="h-4 w-4" /> Tambah Judul
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input data-testid="search-input" value={q} onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari judul atau kode..." className="pl-9 bg-card" />
+        </div>
+        <Select value={jenis} onValueChange={setJenis}>
+          <SelectTrigger className="md:w-56 bg-card" data-testid="filter-jenis"><SelectValue placeholder="Jenis Diklat" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Jenis Diklat</SelectItem>
+            {JENIS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="md:w-48 bg-card" data-testid="filter-status"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Status</SelectItem>
+            {STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Table */}
+      <div className="border border-border rounded-md bg-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-muted/60 sticky top-0">
+              <TableRow>
+                <TableHead className="whitespace-nowrap">Kode</TableHead>
+                <TableHead className="min-w-[240px]">Nama Judul</TableHead>
+                <TableHead>Jenis</TableHead>
+                <TableHead>Metode</TableHead>
+                <TableHead className="whitespace-nowrap">Jadwal</TableHead>
+                <TableHead className="text-center">Angk.</TableHead>
+                <TableHead className="text-center">Peserta</TableHead>
+                <TableHead>Ruang</TableHead>
+                <TableHead className="text-center">JP</TableHead>
+                <TableHead className="text-center">Instruktur</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={12} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+              ) : rows.length === 0 ? (
+                <TableRow><TableCell colSpan={12} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+              ) : (
+                rows.map((r) => (
+                  <TableRow key={r.id} data-testid={`training-row-${r.id}`} className="hover:bg-muted/40">
+                    <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
+                    <TableCell className="font-medium">{r.nm_judul}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge>
+                    </TableCell>
+                    <TableCell><span className="font-mono text-xs">{r.metode}</span></TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">
+                      {formatTanggal(r.tgl_mulai)}<span className="text-muted-foreground"> → </span>{formatTanggal(r.tgl_selesai)}
+                    </TableCell>
+                    <TableCell className="text-center">{r.angkatan}</TableCell>
+                    <TableCell className="text-center">{r.jumlah_peserta}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">{r.ruang}</TableCell>
+                    <TableCell className="text-center font-semibold">{r.jp}</TableCell>
+                    <TableCell className="text-center">
+                      {(r.instruktur?.length || 0) > 0 ? (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button data-testid={`view-instructors-${r.id}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-secondary/70 transition-colors">
+                              <Users className="h-3.5 w-3.5" /> {r.instruktur.length}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-80 p-0" align="end">
+                            <div className="px-3 py-2 border-b border-border bg-muted/50 font-display font-semibold text-sm">
+                              Instruktur ({r.instruktur.length})
+                            </div>
+                            <div className="max-h-64 overflow-y-auto divide-y divide-border">
+                              {r.instruktur.map((it, i) => (
+                                <div key={i} className="px-3 py-2 text-sm">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-medium">{it.nama}</span>
+                                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
+                                      {it.jam_mengajar} jam
+                                    </Badge>
+                                  </div>
+                                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground mt-0.5">
+                                    {it.nip && <span className="inline-flex items-center gap-1"><IdCard className="h-3 w-3" />{it.nip}</span>}
+                                    {it.no_hp && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{it.no_hp}</span>}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      ) : <span className="text-muted-foreground text-xs">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={STATUS_COLOR[r.status] || ""}>{r.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button size="icon" variant="ghost" data-testid={`edit-training-${r.id}`}
+                          onClick={() => openEdit(r)} className="h-8 w-8 text-muted-foreground hover:text-primary">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" data-testid={`delete-training-${r.id}`}
+                          onClick={() => setToDelete(r)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      <div className="text-sm text-muted-foreground">{rows.length} judul pembelajaran</div>
+
+      <TrainingFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSaved={load} />
+
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus judul pembelajaran?</AlertDialogTitle>
+            <AlertDialogDescription>
+              "{toDelete?.nm_judul}" akan dihapus permanen beserta data instrukturnya.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} data-testid="confirm-delete-btn"
+              className="bg-destructive hover:bg-destructive/90">Hapus</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

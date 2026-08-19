@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import api from "@/lib/api";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
+} from "recharts";
+import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp } from "lucide-react";
+import { JENIS_COLOR, STATUS_COLOR } from "@/lib/constants";
+
+const PIE_COLORS = ["#007AFF", "#00B8D4", "#5B6EE1", "#8B5CF6", "#14B8A6"];
+
+function StatCard({ icon: Icon, label, value, suffix, accent, testid }) {
+  return (
+    <div data-testid={testid}
+      className="relative bg-card border border-border rounded-md p-6 overflow-hidden transition-transform hover:-translate-y-[2px]">
+      <div className="absolute left-0 top-0 h-full w-1" style={{ backgroundColor: accent }} />
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="text-xs uppercase tracking-[0.15em] font-semibold text-muted-foreground">{label}</div>
+          <div className="mt-2 font-display text-3xl font-bold tabular-nums">
+            {value?.toLocaleString("id-ID")}
+            {suffix && <span className="text-base font-medium text-muted-foreground ml-1">{suffix}</span>}
+          </div>
+        </div>
+        <div className="h-11 w-11 rounded-md flex items-center justify-center" style={{ backgroundColor: `${accent}1a` }}>
+          <Icon className="h-5 w-5" style={{ color: accent }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    api.get("/dashboard/stats").then((r) => setStats(r.data)).catch(() => {});
+  }, []);
+
+  if (!stats) {
+    return <div className="text-muted-foreground">Memuat dashboard...</div>;
+  }
+
+  return (
+    <div className="space-y-8" data-testid="dashboard-page">
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight">Dashboard Rekap</h1>
+        <p className="text-muted-foreground mt-1">Ringkasan rencana pembelajaran Pusdiklat UPDL Semarang tahun 2026.</p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+        <StatCard testid="stat-kelas" icon={BookOpen} label="Jumlah Kelas" value={stats.total_kelas} accent="#007AFF" />
+        <StatCard testid="stat-jp" icon={Clock} label="Total JP" value={stats.total_jp} suffix="jp" accent="#00B8D4" />
+        <StatCard testid="stat-instruktur" icon={GraduationCap} label="Instruktur" value={stats.total_instruktur} accent="#5B6EE1" />
+        <StatCard testid="stat-jam-mengajar" icon={UserCheck} label="Total Jam Mengajar" value={stats.total_jam_mengajar} suffix="jam" accent="#8B5CF6" />
+        <StatCard testid="stat-peserta" icon={Users} label="Total Peserta" value={stats.total_peserta} accent="#14B8A6" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-card border border-border rounded-md p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <TrendingUp className="h-4 w-4 text-primary" />
+            <h2 className="font-display text-lg font-semibold">Kelas per Jenis Diklat</h2>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={stats.by_jenis} margin={{ left: -18 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-12} textAnchor="end" height={50} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+              <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #cbd5e1" }} />
+              <Bar dataKey="value" name="Kelas" radius={[6, 6, 0, 0]} fill="#007AFF" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-card border border-border rounded-md p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <BookOpen className="h-4 w-4 text-primary" />
+            <h2 className="font-display text-lg font-semibold">Distribusi Status</h2>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <PieChart>
+              <Pie data={stats.by_status} dataKey="value" nameKey="name" cx="50%" cy="50%"
+                outerRadius={95} innerRadius={52} paddingAngle={2} label={(e) => e.value}
+                labelLine={false} fontSize={12}>
+                {stats.by_status.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+              </Pie>
+              <Legend verticalAlign="bottom" height={28} iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+              <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #cbd5e1" }} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+}

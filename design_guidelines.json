@@ -1,0 +1,101 @@
+{
+  "project_context": {
+    "app_type": "hybrid_fullstack",
+    "domain": "Training-plan (Rencana Diklat) management for PLN corporate training center (Pusdiklat UPDL Semarang)",
+    "ui_language": "Indonesian",
+    "vibe": "Modern, blue-white futuristic color palette"
+  },
+  "theme": {
+    "mode": "light_preferred_with_dark_toggle",
+    "description": "Modern, blue-white futuristic design tailored for a data-heavy corporate training dashboard. Clean, high-contrast, and technical (Archetype 4 with a hint of Archetype 7)."
+  },
+  "typography": {
+    "headings": "Outfit",
+    "body": "IBM Plex Sans",
+    "strategy": "Avoid Inter/Roboto for headings. Use Outfit for a modern, geometric tech feel, and IBM Plex Sans for dense data legibility in tables and forms.",
+    "hierarchy": {
+      "h1": "text-4xl tracking-tight font-bold",
+      "h2": "text-2xl tracking-tight font-semibold",
+      "h3": "text-xl font-medium",
+      "body": "text-sm md:text-base leading-relaxed",
+      "labels": "text-xs uppercase tracking-[0.2em] font-semibold"
+    }
+  },
+  "colors": {
+    "strategy": "High-contrast technical look. Avoid pure black/white; use tinted icy whites, deep navy, and electric cyan for focus points.",
+    "palette": {
+      "background": "#F0F4F8",
+      "foreground": "#0B132B",
+      "primary": "#007AFF",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#E0E7FF",
+      "secondary_foreground": "#0B132B",
+      "accent_cyan": "#00E5FF",
+      "accent_navy": "#0A2463",
+      "border": "#CBD5E1",
+      "muted": "#F8FAFC"
+    }
+  },
+  "layouts": {
+    "dashboard_grid": "Mode B (High Density Grid) for summary metrics. grid-cols-1 md:grid-cols-3 lg:grid-cols-4 with gap-6.",
+    "spacing": "Generous internal padding (p-6 or p-8) inside cards to prevent text collision. Use margin scales appropriately for hierarchy.",
+    "surface": "Grid Borders (Technical Look). Expose the skeleton with 1px border-border/40. No soft shadows; rely on crisp 1px borders and sharp contrasts.",
+    "radius": "Subtle roundness, max 8px (rounded-md). Do not use fully pill-shaped or heavily rounded dashboard cards."
+  },
+  "components": {
+    "strategy": "Use Shadcn/UI heavily for functional density (Tables, Forms, Select, Calendar, Dialogs). Customize Shadcn default styles to match the crisp, cardless tech aesthetic.",
+    "specific_instructions": {
+      "login_screen": "Use a Glassmorphism panel (backdrop-blur-xl bg-white/70 in light, bg-black/60 in dark) over the provided abstract tech blue background image.",
+      "navigation": "Sleek Side Navigation (dark navy) + Sticky Top Header (crystal glass backdrop-blur-xl) with user profile and breadcrumbs.",
+      "dashboard_stats": "Bento Grid cards showing Total Jam Pelajaran (JP), Jumlah Kelas, and Jumlah Instruktur. Use electric blue accent borders.",
+      "data_table": "Dense data table for 'Jadwal Pembelajaran'. Sticky headers. Use Shadcn Table. Include columns: Kode, Nama, Jenis Diklat, Metode, Tgl Mulai/Selesai, Angkatan, Jml Peserta, Ruang, JP, Status.",
+      "add_edit_form": "Shadcn Form for 'Rencana Diklat'. MUST include a dynamic sub-form/field array to add up to 10 Instructors (Nama, NIP, JP masing-masing).",
+      "calendar": "Weekly/Monthly schedule view. Use Shadcn Calendar or a custom CSS grid calendar view for visualizing schedules.",
+      "filters": "Include filters by 'Jenis Diklat' and 'Status' above the Jadwal Pembelajaran table.",
+      "toast": "Use 'sonner' for all success/error notifications."
+    }
+  },
+  "motion": {
+    "interactions": "Micro-interactions for feedback. hover:-translate-y-[2px] on interactive cards. Explicit hover text colors. Use transition-transform or transition-colors (never transition-all)."
+  },
+  "accessibility": {
+    "contrast": "Ensure text meets APCA/WCAG standards. Use text-shadow on text over images.",
+    "testing": "All interactive elements MUST include data-testid (e.g., data-testid='login-submit-button', data-testid='add-instructor-btn')."
+  },
+  "media": {
+    "icons_library": "lucide-react",
+    "image_urls": {
+      "login_background": {
+        "url": "https://images.unsplash.com/photo-1644088379091-d574269d422f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBhYnN0cmFjdCUyMHRlY2hub2xvZ3klMjBibHVlfGVufDB8fHx8MTc4NzExMTM3OXww&ixlib=rb-4.1.0&q=85",
+        "description": "A blue background with lines and dots for the login screen to give a futuristic tech feel."
+      },
+      "dashboard_banner": {
+        "url": "https://images.unsplash.com/photo-1758691736664-0b83e4f1215e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwzfHxjb3Jwb3JhdGUlMjB0cmFpbmluZyUyMGNsYXNzcm9vbXxlbnwwfHx8fDE3ODcxMTEzNzl8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Woman presenting to audience - use for empty states or dashboard welcome banner."
+      }
+    }
+  },
+  "instructions_to_main_agent": [
+    "Ensure all files are created as .js or .jsx, NOT .tsx. Strip typescript types from Shadcn components if necessary.",
+    "CRITICAL: You MUST NOT use complete transparent backgrounds for headers, dropdowns, or overlays. Always use solid or glassmorphism.",
+    "For the dynamic instructor form, use React state to map through an array of instructors (max 10), rendering a sub-form block for each with fields for Nama, NIP, and JP.",
+    "Install required fonts from Google Fonts: 'Outfit' and 'IBM Plex Sans'. Add them to your global CSS.",
+    "Implement a realistic mock data structure for the training schedules and instructors to populate the dashboard and table immediately.",
+    "Use Phosphor icons or Lucide React (Lucide is standard with Shadcn).",
+    "Do not forget the requested feature: add up to 10 instructors per training title with individual teaching hours (JP).",
+    "Filters for Jenis Diklat and Status must be visibly integrated above the schedule table."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy and crisp 1px borders.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) combined with a semi-transparent solid color.",
+    "You MUST NOT apply universal transition (e.g., transition: all). Add transitions for specific properties.",
+    "You MUST NOT center align the app container (.App { text-align: center; } is forbidden).",
+    "Always use modern button styles (sharp or max 8px radius) with interaction animations & explicit hover colors.",
+    "NEVER use placeholder URLs (via.placeholder.com). Use the provided image_urls.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Use sonner for toast notifications.",
+    "All interactive elements MUST have a data-testid attribute for testing.",
+    "NEVER use generic AI emojis (e.g., 🤖, 💡, 🎯) in the UI."
+  ]
+}

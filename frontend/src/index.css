@@ -1,0 +1,93 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+    margin: 0;
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-display {
+    font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    :root {
+        --background: 210 29% 96%;
+        --foreground: 222 60% 11%;
+        --card: 0 0% 100%;
+        --card-foreground: 222 60% 11%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 222 60% 11%;
+        --primary: 211 100% 50%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 226 100% 94%;
+        --secondary-foreground: 222 60% 11%;
+        --muted: 210 40% 96%;
+        --muted-foreground: 215 20% 45%;
+        --accent: 187 100% 50%;
+        --accent-foreground: 222 60% 11%;
+        --destructive: 0 84% 60%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 213 27% 84%;
+        --input: 213 27% 84%;
+        --ring: 211 100% 50%;
+        --chart-1: 211 100% 50%;
+        --chart-2: 187 100% 42%;
+        --chart-3: 226 70% 55%;
+        --chart-4: 262 60% 55%;
+        --chart-5: 152 60% 42%;
+        --radius: 0.5rem;
+    }
+    .dark {
+        --background: 222 47% 8%;
+        --foreground: 210 40% 98%;
+        --card: 222 44% 12%;
+        --card-foreground: 210 40% 98%;
+        --popover: 222 44% 12%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 211 100% 55%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 222 40% 18%;
+        --secondary-foreground: 210 40% 98%;
+        --muted: 222 40% 16%;
+        --muted-foreground: 215 20% 65%;
+        --accent: 187 100% 45%;
+        --accent-foreground: 222 47% 8%;
+        --destructive: 0 62% 45%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 222 30% 22%;
+        --input: 222 30% 22%;
+        --ring: 211 100% 55%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+@layer utilities {
+    .glass {
+        background-color: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+    }
+    .grid-bg {
+        background-image:
+            linear-gradient(hsl(213 27% 84% / 0.5) 1px, transparent 1px),
+            linear-gradient(90deg, hsl(213 27% 84% / 0.5) 1px, transparent 1px);
+        background-size: 32px 32px;
+    }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(213 27% 80%); border-radius: 6px; }

@@ -1,0 +1,35 @@
+{
+  "summary": "Completed both backend (pytest, 12/12) and frontend (Playwright) testing for Rendiklat app. Discovered and fixed a critical bug: /api/trainings responses returned '_id' instead of 'id', breaking frontend edit/delete/instructor popover (React key + all row-scoped actions). Fixed the Training Pydantic model (removed alias='_id') and re-ran tests -> all green. Frontend flows verified: login, dashboard stat cards & charts, jadwal list (43 rows incl. seeded 38 + test residuals), search filter, instructor popover, add-training dialog with up-to-10 instructor enforcement (11th add blocked), cancel button, kalender month grid & prev/next navigation, logout, and protected-route redirect to /login.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/trainings (GET/POST/PUT)", "issue": "Response returned MongoDB '_id' instead of 'id'; frontend expects 'id' for training-row key, edit/delete/view-instructors data-testids and API calls. Root cause: Training model used Field(alias='_id') with populate_by_name=True and FastAPI serialized with alias, dropping the 'id' set by serialize(). Fixed by using plain 'id: Optional[str] = None' field.", "priority": "CRITICAL"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard - Distribusi Status pie chart", "issues": ["Pie/doughnut chart has no visible legend or slice labels so users cannot tell which status each color represents."]},
+      {"screen": "Kalender", "issues": ["When navigating to months without trainings (e.g. Oktober 2026) the grid is empty; consider a 'Tidak ada jadwal' hint. Not a bug — data-dependent."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Consider adding legend/labels to the Distribusi Status pie chart on Dashboard.",
+    "Optional: enhance Kalender empty-month state with a friendly message."
+  ],
+  "critical_code_review_comments": [
+    "server.py used Pydantic alias='_id' which caused FastAPI to serialize back to '_id' — replaced with plain 'id' field.",
+    "CORS is configured with allow_origins from env split by ',' but default '*' with allow_credentials=False is acceptable for token-in-header auth.",
+    "seed_admin() correctly re-hashes password when it changes (playbook compliant). bcrypt hash starts with $2b$."
+  ],
+  "updated_files": ["/app/backend/server.py", "/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100% of tested flows"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None manual; 38 seeded trainings loaded on startup from seed_data.json. A few TEST_ trainings from pytest runs remain if delete fixture ordering was interrupted; not impacting.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend model change: Training.id is now a plain Optional[str], no alias. Frontend already uses r.id and works. Backend test file at /app/backend/tests/backend_test.py can be re-run as regression: pytest /app/backend/tests/backend_test.py.",
+  "rca_of_the_issue": "The Training Pydantic model declared 'id: PyObjectId = Field(alias=\"_id\", default=None)'. Even though serialize() built dicts with 'id' key, FastAPI's response_model validation matched via populate_by_name and then re-serialized using the alias '_id' when producing the JSON body. This caused all API responses to emit '_id' rather than 'id'. Fix: remove alias — declare 'id: Optional[str] = None' — so the field is emitted using its own name. Reproduction: POST /api/trainings then inspect JSON keys — before fix contained '_id', after fix contains 'id'. Mitigation deployed and verified via pytest + Playwright."
+}
