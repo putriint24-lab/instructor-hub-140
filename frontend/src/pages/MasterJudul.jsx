@@ -13,7 +13,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, BookMarked, Upload } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, BookMarked, Upload, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
 const EMPTY = { kode_judul: "", nm_judul: "", total_jp: 0 };
@@ -80,6 +80,18 @@ export default function MasterJudul() {
 
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
+  const downloadTemplate = async () => {
+    try {
+      const res = await api.get("/master/judul/template", { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url; a.download = "template_master_judul.xlsx";
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error("Gagal mengunduh template");
+    }
+  };
   const importExcel = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
@@ -109,6 +121,10 @@ export default function MasterJudul() {
         </div>
         <div className="flex gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importExcel} data-testid="import-master-judul-input" />
+          <Button variant="outline" onClick={downloadTemplate} data-testid="template-master-judul-btn"
+            className="gap-2 border-sky-300 text-sky-700 hover:bg-sky-50">
+            <FileDown className="h-4 w-4" /> Template
+          </Button>
           <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-master-judul-btn"
             className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
             <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Excel"}

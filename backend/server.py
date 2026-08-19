@@ -619,6 +619,53 @@ async def import_master_instruktur(file: UploadFile = File(...), current=Depends
         await db.master_instruktur.insert_many(rows)
     return {"imported": len(rows)}
 
+def _template_response(headers, examples, sheet_name, filename):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = sheet_name
+    head_fill = PatternFill("solid", fgColor="007AFF")
+    white = Font(color="FFFFFF", bold=True)
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    for ci, h in enumerate(headers, 1):
+        cell = ws.cell(1, ci, h)
+        cell.fill = head_fill
+        cell.font = white
+        cell.border = border
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = max(16, len(h) + 4)
+    for ri, row in enumerate(examples, start=2):
+        for ci, val in enumerate(row, 1):
+            ws.cell(ri, ci, val).border = border
+    ws.freeze_panes = "A2"
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+@api_router.get("/master/judul/template")
+async def template_master_judul(current=Depends(get_current_user)):
+    return _template_response(
+        ["Kode", "Nama Judul Pembelajaran", "Durasi (JP)"],
+        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", 24],
+         ["B.1.100.002.1", "DATA ANALYTICS DASAR", 40]],
+        "Template Judul",
+        "template_master_judul.xlsx",
+    )
+
+@api_router.get("/master/instruktur/template")
+async def template_master_instruktur(current=Depends(get_current_user)):
+    return _template_response(
+        ["Nama", "NIP", "Grade", "No. HP", "No. KTP", "Nama Bank", "No. Rekening", "NPWP"],
+        [["BUDI SANTOSA", "1990111Z", "G7", "081234567890", "3374010101900001", "BNI", "0123456789", "09.123.456.7-501.000"],
+         ["SITI AMINAH", "1991222Z", "G8", "089876543210", "3374010202910002", "Mandiri", "9876543210", "08.987.654.3-502.000"]],
+        "Template Instruktur",
+        "template_master_instruktur.xlsx",
+    )
+
 app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,

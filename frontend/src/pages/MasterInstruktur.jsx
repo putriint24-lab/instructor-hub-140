@@ -13,7 +13,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, Contact, Upload } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Contact, Upload, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
 const EMPTY = { nama: "", nip: "", grade: "", no_hp: "", no_ktp: "", nama_bank: "", no_rekening: "", npwp: "" };
@@ -91,6 +91,18 @@ export default function MasterInstruktur() {
 
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
+  const downloadTemplate = async () => {
+    try {
+      const res = await api.get("/master/instruktur/template", { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url; a.download = "template_master_instruktur.xlsx";
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error("Gagal mengunduh template");
+    }
+  };
   const importExcel = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
@@ -120,6 +132,10 @@ export default function MasterInstruktur() {
         </div>
         <div className="flex gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importExcel} data-testid="import-master-instruktur-input" />
+          <Button variant="outline" onClick={downloadTemplate} data-testid="template-master-instruktur-btn"
+            className="gap-2 border-sky-300 text-sky-700 hover:bg-sky-50">
+            <FileDown className="h-4 w-4" /> Template
+          </Button>
           <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-master-instruktur-btn"
             className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
             <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Excel"}
