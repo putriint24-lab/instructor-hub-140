@@ -80,6 +80,17 @@ export default function MasterJudul() {
 
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
+  const clearAll = async () => {
+    try {
+      const { data } = await api.post("/master/judul/clear");
+      toast.success(`${data.deleted} judul dikosongkan`);
+      setClearOpen(false);
+      load();
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Gagal mengosongkan");
+    }
+  };
   const downloadTemplate = async () => {
     try {
       const res = await api.get("/master/judul/template", { responseType: "blob" });
@@ -128,6 +139,10 @@ export default function MasterJudul() {
           <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-master-judul-btn"
             className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
             <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Excel"}
+          </Button>
+          <Button variant="outline" onClick={() => setClearOpen(true)} data-testid="clear-master-judul-btn"
+            className="gap-2 border-red-300 text-red-700 hover:bg-red-50">
+            <Trash2 className="h-4 w-4" /> Kosongkan
           </Button>
           <Button onClick={openAdd} data-testid="add-master-judul-btn" className="gap-2 bg-primary hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Tambah Judul
@@ -212,6 +227,19 @@ export default function MasterJudul() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={clearOpen} onOpenChange={setClearOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Kosongkan semua master judul?</AlertDialogTitle>
+            <AlertDialogDescription>Seluruh data master judul pembelajaran akan dihapus permanen. Data tidak akan terisi ulang otomatis.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={clearAll} data-testid="confirm-clear-master-judul" className="bg-destructive hover:bg-destructive/90">Kosongkan Semua</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

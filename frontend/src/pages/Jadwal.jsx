@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import {
@@ -124,6 +124,38 @@ export default function Jadwal() {
   const openAdd = () => { setEditing(null); setDialogOpen(true); };
   const openEdit = (row) => { setEditing(row); setDialogOpen(true); };
 
+  const fileRef = useRef(null);
+  const [importing, setImporting] = useState(false);
+  const downloadTemplate = async () => {
+    try {
+      const res = await api.get("/jadwal/template", { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url; a.download = "template_jadwal_pembelajaran.xlsx";
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error("Gagal mengunduh template");
+    }
+  };
+  const importJadwal = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setImporting(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", f);
+      const { data } = await api.post("/jadwal/import", fd);
+      toast.success(`${data.imported} jadwal pembelajaran berhasil diimpor`);
+      load();
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Gagal mengimpor file");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const updateHonor = async () => {
     if (!honorChange) return;
     const { row, value } = honorChange;
@@ -160,9 +192,20 @@ export default function Jadwal() {
           <h1 className="font-display text-3xl font-bold tracking-tight">Jadwal Pembelajaran</h1>
           <p className="text-muted-foreground mt-1">Kelola judul pembelajaran, jadwal, dan instruktur pengampu.</p>
         </div>
-        <Button onClick={openAdd} data-testid="add-training-btn" className="gap-2 bg-primary hover:bg-primary/90">
-          <Plus className="h-4 w-4" /> Tambah Judul
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importJadwal} data-testid="import-jadwal-input" />
+          <Button variant="outline" onClick={downloadTemplate} data-testid="template-jadwal-btn"
+            className="gap-2 border-sky-300 text-sky-700 hover:bg-sky-50">
+            <FileDown className="h-4 w-4" /> Template
+          </Button>
+          <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-jadwal-btn"
+            className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+            <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Jadwal Pembelajaran"}
+          </Button>
+          <Button onClick={openAdd} data-testid="add-training-btn" className="gap-2 bg-primary hover:bg-primary/90">
+            <Plus className="h-4 w-4" /> Tambah Jadwal Pembelajaran
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}

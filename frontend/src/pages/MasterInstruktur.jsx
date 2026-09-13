@@ -91,6 +91,17 @@ export default function MasterInstruktur() {
 
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
+  const clearAll = async () => {
+    try {
+      const { data } = await api.post("/master/instruktur/clear");
+      toast.success(`${data.deleted} instruktur dikosongkan`);
+      setClearOpen(false);
+      load();
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Gagal mengosongkan");
+    }
+  };
   const downloadTemplate = async () => {
     try {
       const res = await api.get("/master/instruktur/template", { responseType: "blob" });
@@ -139,6 +150,10 @@ export default function MasterInstruktur() {
           <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} data-testid="import-master-instruktur-btn"
             className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
             <Upload className="h-4 w-4" /> {importing ? "Mengimpor..." : "Import Excel"}
+          </Button>
+          <Button variant="outline" onClick={() => setClearOpen(true)} data-testid="clear-master-instruktur-btn"
+            className="gap-2 border-red-300 text-red-700 hover:bg-red-50">
+            <Trash2 className="h-4 w-4" /> Kosongkan
           </Button>
           <Button onClick={openAdd} data-testid="add-master-instruktur-btn" className="gap-2 bg-primary hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Tambah Instruktur
@@ -230,6 +245,19 @@ export default function MasterInstruktur() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={clearOpen} onOpenChange={setClearOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Kosongkan semua master instruktur?</AlertDialogTitle>
+            <AlertDialogDescription>Seluruh data biodata instruktur akan dihapus permanen. Data tidak akan terisi ulang otomatis.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={clearAll} data-testid="confirm-clear-master-instruktur" className="bg-destructive hover:bg-destructive/90">Kosongkan Semua</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

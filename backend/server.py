@@ -666,6 +666,110 @@ async def template_master_instruktur(current=Depends(get_current_user)):
         "template_master_instruktur.xlsx",
     )
 
+@api_router.post("/master/judul/clear")
+async def clear_master_judul(current=Depends(get_current_user)):
+    res = await db.master_judul.delete_many({})
+    return {"deleted": res.deleted_count}
+
+@api_router.post("/master/instruktur/clear")
+async def clear_master_instruktur(current=Depends(get_current_user)):
+    res = await db.master_instruktur.delete_many({})
+    return {"deleted": res.deleted_count}
+
+def _parse_date(v):
+    if v is None or v == "":
+        return ""
+    if isinstance(v, datetime):
+        return v.strftime("%Y-%m-%d")
+    s = str(v).strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%m/%d/%Y", "%Y/%m/%d", "%d %m %Y"):
+        try:
+            return datetime.strptime(s, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return s
+
+def _norm_metode(v):
+    s = _norm_header(v)
+    if s in ("sl", "self learning", "self", "selflearning"):
+        return "SL"
+    if s in ("dl", "distance learning", "distance", "daring", "online"):
+        return "DL"
+    if s in ("hl", "hybrid learning", "hybrid", "blended"):
+        return "HL"
+    u = str(v or "").strip().upper()
+    return u if u in ("SL", "DL", "HL") else "DL"
+
+@api_router.get("/jadwal/template")
+async def template_jadwal(current=Depends(get_current_user)):
+    return _template_response(
+        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode"],
+        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL"],
+         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL"]],
+        "Template Jadwal",
+        "template_jadwal_pembelajaran.xlsx",
+    )
+
+@api_router.post("/jadwal/import")
+async def import_jadwal(file: UploadFile = File(...), current=Depends(get_current_user)):
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(await file.read()), data_only=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="File tidak dapat dibaca. Pastikan format .xlsx")
+    ws = wb.active
+    cols = {}
+    for c in range(1, ws.max_column + 1):
+        h = _norm_header(ws.cell(1, c).value)
+        if not h:
+            continue
+        if "kode" in h:
+            cols["kode"] = c
+        elif "judul" in h:
+            cols["nama"] = c
+        elif "mulai" in h:
+            cols["mulai"] = c
+        elif "selesai" in h or "akhir" in h:
+            cols["selesai"] = c
+        elif "jp" in h or "durasi" in h:
+            cols["jp"] = c
+        elif "metode" in h or "metoda" in h:
+            cols["metode"] = c
+        elif "nama" in h and "nama" not in cols:
+            cols["nama"] = c
+    if "nama" not in cols:
+        raise HTTPException(status_code=400, detail="Kolom 'Judul Pembelajaran' tidak ditemukan pada baris pertama")
+    now = datetime.now(timezone.utc).isoformat()
+    rows = []
+    for r in range(2, ws.max_row + 1):
+        nama = _val(ws.cell(r, cols["nama"]).value)
+        if not nama:
+            continue
+        jp_raw = _val(ws.cell(r, cols["jp"]).value) if "jp" in cols else "0"
+        try:
+            jp = int(float(jp_raw)) if jp_raw else 0
+        except ValueError:
+            jp = 0
+        rows.append({
+            "kode_judul": _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else "",
+            "nm_judul": nama,
+            "jenis_diklat": "IKP-KKJ",
+            "metode": _norm_metode(ws.cell(r, cols["metode"]).value) if "metode" in cols else "DL",
+            "tgl_mulai": _parse_date(ws.cell(r, cols["mulai"]).value) if "mulai" in cols else "",
+            "tgl_selesai": _parse_date(ws.cell(r, cols["selesai"]).value) if "selesai" in cols else "",
+            "angkatan": 1,
+            "jumlah_peserta": 0,
+            "ruang": "",
+            "jp": jp,
+            "status": "Terjadwal",
+            "honor_status": "Belum Diproses",
+            "instruktur": [],
+            "created_at": now,
+            "updated_at": now,
+        })
+    if rows:
+        await db.trainings.insert_many(rows)
+    return {"imported": len(rows)}
+
 app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
@@ -759,7 +863,6 @@ async def startup():
     await db.users.create_index("email", unique=True)
     await seed_admin()
     await seed_trainings()
-    await seed_masters()
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
