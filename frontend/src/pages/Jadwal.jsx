@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
@@ -95,6 +96,8 @@ export default function Jadwal() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [honorPay, setHonorPay] = useState(null);
   const [payForm, setPayForm] = useState({ kode_transaksi: "", pic_pembuat_honor: "" });
   const [savingPay, setSavingPay] = useState(false);
@@ -186,6 +189,24 @@ export default function Jadwal() {
     }
   };
 
+  const toggleOne = (id) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const allVisibleSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+  const toggleAll = () =>
+    setSelected((s) => (allVisibleSelected ? s.filter((id) => !rows.some((r) => r.id === id)) : [...new Set([...s, ...rows.map((r) => r.id)])]));
+
+  const confirmBulkDelete = async () => {
+    try {
+      const { data } = await api.post("/trainings/bulk-delete", { ids: selected });
+      toast.success(`${data.deleted} jadwal pembelajaran dihapus`);
+      setSelected([]);
+      setBulkOpen(false);
+      load();
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="jadwal-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -240,12 +261,28 @@ export default function Jadwal() {
         </Select>
       </div>
 
+      {/* Bulk action bar */}
+      {selected.length > 0 && (
+        <div data-testid="bulk-action-bar" className="flex items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5">
+          <span className="text-sm font-medium">{selected.length} jadwal dipilih</span>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setSelected([])} data-testid="clear-selection-btn">Batalkan pilihan</Button>
+            <Button variant="destructive" size="sm" onClick={() => setBulkOpen(true)} data-testid="bulk-delete-btn" className="gap-2">
+              <Trash2 className="h-4 w-4" /> Hapus Terpilih
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Table */}
       <div className="border border-border rounded-md bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader className="bg-muted/60 sticky top-0">
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} data-testid="select-all-checkbox" aria-label="Pilih semua" />
+                </TableHead>
                 <TableHead className="whitespace-nowrap">Kode</TableHead>
                 <TableHead className="min-w-[240px]">Nama Judul</TableHead>
                 <TableHead>Jenis</TableHead>
@@ -263,13 +300,17 @@ export default function Jadwal() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={13} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={14} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={13} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={14} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
                 rows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
-                    className={`hover:bg-muted/40 ${isOverdue(r) ? "bg-red-50/60" : ""}`}>
+                    className={`hover:bg-muted/40 ${selected.includes(r.id) ? "bg-primary/5" : ""} ${isOverdue(r) ? "bg-red-50/60" : ""}`}>
+                    <TableCell className="w-10">
+                      <Checkbox checked={selected.includes(r.id)} onCheckedChange={() => toggleOne(r.id)}
+                        data-testid={`select-row-${r.id}`} aria-label="Pilih jadwal" />
+                    </TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">{r.nm_judul}</TableCell>
                     <TableCell>
@@ -448,6 +489,22 @@ export default function Jadwal() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={bulkOpen} onOpenChange={setBulkOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus {selected.length} jadwal pembelajaran?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Seluruh jadwal yang dipilih akan dihapus permanen beserta data instruktur dan riwayat honornya. Tindakan ini tidak bisa dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmBulkDelete} data-testid="confirm-bulk-delete-btn"
+              className="bg-destructive hover:bg-destructive/90">Hapus Terpilih</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

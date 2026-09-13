@@ -124,6 +124,9 @@ class HonorProcess(BaseModel):
     kode_transaksi: str
     pic_pembuat_honor: str
 
+class BulkDeleteRequest(BaseModel):
+    ids: List[str]
+
 class MasterJudulBase(BaseModel):
     kode_judul: str
     nm_judul: str
@@ -210,6 +213,20 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     res = await db.trainings.insert_one(doc)
     created = await db.trainings.find_one({"_id": res.inserted_id})
     return serialize(created)
+
+@api_router.post("/trainings/bulk-delete")
+async def bulk_delete_trainings(body: BulkDeleteRequest, current=Depends(get_current_user)):
+    oids = []
+    for i in body.ids:
+        try:
+            oids.append(ObjectId(i))
+        except Exception:
+            continue
+    if not oids:
+        return {"deleted": 0}
+    res = await db.trainings.delete_many({"_id": {"$in": oids}})
+    await db.honor_history.delete_many({"training_id": {"$in": body.ids}})
+    return {"deleted": res.deleted_count}
 
 @api_router.get("/trainings/{tid}", response_model=Training)
 async def get_training(tid: str, current=Depends(get_current_user)):
