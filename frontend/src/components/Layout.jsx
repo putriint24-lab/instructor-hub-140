@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, testid: "nav-dashboard" },
@@ -22,6 +22,7 @@ const MASTER_GROUP = {
   children: [
     { to: "/master/judul", label: "Master Judul", icon: BookMarked, testid: "nav-master-judul" },
     { to: "/master/instruktur", label: "Master Instruktur", icon: Contact, testid: "nav-master-instruktur" },
+    { to: "/master/ruang", label: "Master Ruang Kelas", icon: DoorOpen, testid: "nav-master-ruang" },
   ],
 };
 

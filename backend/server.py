@@ -132,6 +132,10 @@ class MasterInstrukturBase(BaseModel):
     no_rekening: Optional[str] = ""
     npwp: Optional[str] = ""
 
+class MasterRuangBase(BaseModel):
+    nama_ruangan: str
+    kapasitas: int = 0
+
 # ------------------------------------------------------------------ serialization
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
@@ -768,6 +772,83 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
         })
     if rows:
         await db.trainings.insert_many(rows)
+    return {"imported": len(rows)}
+
+@api_router.get("/master/ruang")
+async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):
+    query: dict = {}
+    if q:
+        query["nama_ruangan"] = {"$regex": q, "$options": "i"}
+    docs = await db.master_ruang.find(query).sort("nama_ruangan", 1).to_list(3000)
+    return [serialize(d) for d in docs]
+
+@api_router.post("/master/ruang")
+async def create_master_ruang(body: MasterRuangBase, current=Depends(get_current_user)):
+    doc = body.model_dump()
+    doc["created_at"] = datetime.now(timezone.utc).isoformat()
+    res = await db.master_ruang.insert_one(doc)
+    return serialize(await db.master_ruang.find_one({"_id": res.inserted_id}))
+
+@api_router.put("/master/ruang/{mid}")
+async def update_master_ruang(mid: str, body: MasterRuangBase, current=Depends(get_current_user)):
+    res = await db.master_ruang.update_one({"_id": ObjectId(mid)}, {"$set": body.model_dump()})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return serialize(await db.master_ruang.find_one({"_id": ObjectId(mid)}))
+
+@api_router.delete("/master/ruang/{mid}")
+async def delete_master_ruang(mid: str, current=Depends(get_current_user)):
+    res = await db.master_ruang.delete_one({"_id": ObjectId(mid)})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return {"ok": True}
+
+@api_router.post("/master/ruang/clear")
+async def clear_master_ruang(current=Depends(get_current_user)):
+    res = await db.master_ruang.delete_many({})
+    return {"deleted": res.deleted_count}
+
+@api_router.get("/master/ruang/template")
+async def template_master_ruang(current=Depends(get_current_user)):
+    return _template_response(
+        ["Nama Ruangan", "Kapasitas Kelas"],
+        [["HSSE 201", 30], ["LAB SCADA", 20]],
+        "Template Ruang",
+        "template_master_ruang_kelas.xlsx",
+    )
+
+@api_router.post("/master/ruang/import")
+async def import_master_ruang(file: UploadFile = File(...), current=Depends(get_current_user)):
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(await file.read()), data_only=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="File tidak dapat dibaca. Pastikan format .xlsx")
+    ws = wb.active
+    cols = {}
+    for c in range(1, ws.max_column + 1):
+        h = _norm_header(ws.cell(1, c).value)
+        if not h:
+            continue
+        if "kapasit" in h or "kap" in h or "daya tampung" in h:
+            cols["kapasitas"] = c
+        elif "ruang" in h or "nama" in h:
+            cols["nama"] = c
+    if "nama" not in cols:
+        raise HTTPException(status_code=400, detail="Kolom 'Nama Ruangan' tidak ditemukan pada baris pertama")
+    now = datetime.now(timezone.utc).isoformat()
+    rows = []
+    for r in range(2, ws.max_row + 1):
+        nama = _val(ws.cell(r, cols["nama"]).value)
+        if not nama:
+            continue
+        kap_raw = _val(ws.cell(r, cols["kapasitas"]).value) if "kapasitas" in cols else "0"
+        try:
+            kap = int(float(kap_raw)) if kap_raw else 0
+        except ValueError:
+            kap = 0
+        rows.append({"nama_ruangan": nama, "kapasitas": kap, "created_at": now})
+    if rows:
+        await db.master_ruang.insert_many(rows)
     return {"imported": len(rows)}
 
 app.include_router(api_router)
