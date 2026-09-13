@@ -99,6 +99,9 @@ class TrainingBase(BaseModel):
     jp: int = 0
     status: str = "Terjadwal"
     honor_status: str = "Belum Diproses"
+    kode_transaksi: Optional[str] = ""
+    pic_pembuat_honor: Optional[str] = ""
+    honor_processed_at: Optional[str] = None
     instruktur: List[Instruktur] = Field(default_factory=list)
 
 class TrainingCreate(TrainingBase):
@@ -116,6 +119,10 @@ class LoginRequest(BaseModel):
 class HonorUpdate(BaseModel):
     honor_status: str
     catatan: Optional[str] = ""
+
+class HonorProcess(BaseModel):
+    kode_transaksi: str
+    pic_pembuat_honor: str
 
 class MasterJudulBase(BaseModel):
     kode_judul: str
@@ -182,7 +189,7 @@ async def list_trainings(
         query["status"] = status
     if honor and honor != "ALL":
         if honor == "PENDING":
-            query["honor_status"] = {"$ne": "Lunas"}
+            query["honor_status"] = {"$ne": "Selesai"}
         else:
             query["honor_status"] = honor
     if q:
@@ -212,7 +219,7 @@ async def get_training(tid: str, current=Depends(get_current_user)):
     return serialize(doc)
 
 def is_overdue(d: dict) -> bool:
-    return d.get("status") == "Selesai" and d.get("honor_status", "Belum Diproses") != "Lunas"
+    return d.get("status") == "Selesai" and d.get("honor_status", "Belum Diproses") != "Selesai"
 
 async def record_honor_history(training: dict, frm, to, user: dict, catatan: str = ""):
     await db.honor_history.insert_one({
@@ -251,6 +258,8 @@ async def delete_training(tid: str, current=Depends(get_current_user)):
 
 @api_router.patch("/trainings/{tid}/honor", response_model=Training)
 async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_user)):
+    if body.honor_status == "Selesai":
+        raise HTTPException(status_code=400, detail="Gunakan proses pembayaran honor (Kode Transaksi & PIC) untuk menandai Selesai")
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
@@ -261,6 +270,32 @@ async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_
     )
     if body.honor_status != old_honor:
         await record_honor_history(existing, old_honor, body.honor_status, current, body.catatan)
+    updated = await db.trainings.find_one({"_id": ObjectId(tid)})
+    return serialize(updated)
+
+@api_router.post("/trainings/{tid}/honor/process", response_model=Training)
+async def process_honor(tid: str, body: HonorProcess, current=Depends(get_current_user)):
+    if not body.kode_transaksi.strip() or not body.pic_pembuat_honor.strip():
+        raise HTTPException(status_code=400, detail="Kode Transaksi dan PIC Pembuat Honor wajib diisi")
+    existing = await db.trainings.find_one({"_id": ObjectId(tid)})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    now = datetime.now(timezone.utc).isoformat()
+    old_honor = existing.get("honor_status", "Belum Diproses")
+    await db.trainings.update_one(
+        {"_id": ObjectId(tid)},
+        {"$set": {
+            "honor_status": "Selesai",
+            "kode_transaksi": body.kode_transaksi.strip(),
+            "pic_pembuat_honor": body.pic_pembuat_honor.strip(),
+            "honor_processed_at": now,
+            "updated_at": now,
+        }},
+    )
+    await record_honor_history(
+        existing, old_honor, "Selesai", current,
+        f"Kode Transaksi: {body.kode_transaksi.strip()}; PIC: {body.pic_pembuat_honor.strip()}",
+    )
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
@@ -281,7 +316,7 @@ async def honor_history(tid: str, current=Depends(get_current_user)):
 
 @api_router.get("/notifications/honor")
 async def honor_notifications(current=Depends(get_current_user)):
-    docs = await db.trainings.find({"honor_status": {"$ne": "Lunas"}}).sort("tgl_selesai", 1).to_list(1000)
+    docs = await db.trainings.find({"honor_status": {"$ne": "Selesai"}}).sort("tgl_selesai", 1).to_list(1000)
     items = [
         {
             "id": str(d["_id"]),
@@ -306,7 +341,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
     total_jam_mengajar = 0
     by_jenis: dict = {}
     by_status: dict = {}
-    honor_counts = {"Belum Diproses": 0, "Diproses": 0, "Lunas": 0}
+    honor_selesai = 0
     honor_overdue = 0
     for d in docs:
         for i in d.get("instruktur", []) or []:
@@ -316,23 +351,23 @@ async def dashboard_stats(current=Depends(get_current_user)):
         by_jenis[j] = by_jenis.get(j, 0) + 1
         s = d.get("status", "Lainnya")
         by_status[s] = by_status.get(s, 0) + 1
-        h = d.get("honor_status", "Belum Diproses")
-        honor_counts[h] = honor_counts.get(h, 0) + 1
+        if d.get("honor_status", "Belum Diproses") == "Selesai":
+            honor_selesai += 1
         if is_overdue(d):
             honor_overdue += 1
+    honor_belum = total_kelas - honor_selesai
     return {
         "total_kelas": total_kelas,
         "total_jp": total_jp,
         "total_peserta": total_peserta,
         "total_instruktur": len(instr_set),
         "total_jam_mengajar": total_jam_mengajar,
-        "honor_belum": honor_counts.get("Belum Diproses", 0),
-        "honor_diproses": honor_counts.get("Diproses", 0),
-        "honor_lunas": honor_counts.get("Lunas", 0),
+        "honor_belum": honor_belum,
+        "honor_selesai": honor_selesai,
         "honor_overdue": honor_overdue,
         "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
         "by_status": [{"name": k, "value": v} for k, v in by_status.items()],
-        "by_honor": [{"name": k, "value": v} for k, v in honor_counts.items()],
+        "by_honor": [{"name": "Belum Diproses", "value": honor_belum}, {"name": "Selesai", "value": honor_selesai}],
     }
 
 async def _rekap_data(start: str, end: str):

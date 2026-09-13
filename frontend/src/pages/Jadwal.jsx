@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import {
@@ -95,9 +95,10 @@ export default function Jadwal() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
-  const [honorChange, setHonorChange] = useState(null); // { row, value }
-  const [catatan, setCatatan] = useState("");
-  const [savingHonor, setSavingHonor] = useState(false);
+  const [honorPay, setHonorPay] = useState(null);
+  const [payForm, setPayForm] = useState({ kode_transaksi: "", pic_pembuat_honor: "" });
+  const [savingPay, setSavingPay] = useState(false);
+  const [honorDetail, setHonorDetail] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,20 +157,20 @@ export default function Jadwal() {
     }
   };
 
-  const updateHonor = async () => {
-    if (!honorChange) return;
-    const { row, value } = honorChange;
-    setSavingHonor(true);
+  const processHonor = async () => {
+    if (!honorPay) return;
+    if (!payForm.kode_transaksi.trim() || !payForm.pic_pembuat_honor.trim())
+      return toast.error("Kode Transaksi dan PIC Pembuat Honor wajib diisi");
+    setSavingPay(true);
     try {
-      await api.patch(`/trainings/${row.id}/honor`, { honor_status: value, catatan });
-      setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, honor_status: value } : r)));
-      toast.success(`Status honor: ${value}`);
-      setHonorChange(null);
-      setCatatan("");
+      const { data } = await api.post(`/trainings/${honorPay.id}/honor/process`, payForm);
+      setRows((rs) => rs.map((r) => (r.id === honorPay.id ? { ...r, ...data } : r)));
+      toast.success("Honor berhasil diproses & ditandai Selesai");
+      setHonorPay(null);
     } catch (e) {
       toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
     } finally {
-      setSavingHonor(false);
+      setSavingPay(false);
     }
   };
 
@@ -320,14 +321,20 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Select value={r.honor_status || "Belum Diproses"} onValueChange={(v) => { if (v !== (r.honor_status || "Belum Diproses")) { setCatatan(""); setHonorChange({ row: r, value: v }); } }}>
-                          <SelectTrigger data-testid={`honor-select-${r.id}`} className={`h-8 w-[150px] text-xs font-medium border ${HONOR_COLOR[r.honor_status || "Belum Diproses"] || ""}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        {(r.honor_status || "Belum Diproses") === "Selesai" ? (
+                          <button data-testid={`honor-badge-${r.id}`} onClick={() => setHonorDetail(r)}
+                            title="Lihat detail pembayaran honor"
+                            className="inline-flex items-center gap-1 px-2 h-7 rounded-md text-xs font-semibold border bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200 transition-colors">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Selesai
+                          </button>
+                        ) : (
+                          <button data-testid={`honor-badge-${r.id}`}
+                            onClick={() => { setPayForm({ kode_transaksi: "", pic_pembuat_honor: "" }); setHonorPay(r); }}
+                            title="Proses pembayaran honor instruktur"
+                            className="inline-flex items-center gap-1 px-2 h-7 rounded-md text-xs font-semibold border bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-200 transition-colors">
+                            <Wallet className="h-3.5 w-3.5" /> Belum Diproses
+                          </button>
+                        )}
                         {isOverdue(r) && (
                           <span data-testid={`overdue-flag-${r.id}`} title="Kelas selesai, honor belum diproses"
                             className="inline-flex items-center gap-0.5 px-1.5 h-6 rounded bg-red-100 text-red-700 border border-red-300 text-[10px] font-bold whitespace-nowrap">
@@ -361,30 +368,83 @@ export default function Jadwal() {
 
       <TrainingFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSaved={load} />
 
-      <Dialog open={!!honorChange} onOpenChange={(o) => { if (!o) { setHonorChange(null); setCatatan(""); } }}>
-        <DialogContent className="max-w-md">
+      <Dialog open={!!honorPay} onOpenChange={(o) => { if (!o) setHonorPay(null); }}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-display">Ubah Status Honor</DialogTitle>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <Wallet className="h-5 w-5 text-primary" /> Pembayaran Honor Instruktur
+            </DialogTitle>
             <DialogDescription>
-              {honorChange && (
-                <>Ubah menjadi <span className="font-semibold text-foreground">{honorChange.value}</span> untuk "{honorChange.row.nm_judul}".</>
-              )}
+              {honorPay && <>Proses honor untuk "{honorPay.nm_judul}". Isi Kode Transaksi & PIC untuk menandai Selesai.</>}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="catatan-honor" className="text-xs uppercase tracking-wider font-semibold">
-              Catatan (alasan / no. bukti bayar)
-            </Label>
-            <Textarea id="catatan-honor" data-testid="honor-catatan-input" value={catatan}
-              onChange={(e) => setCatatan(e.target.value)} rows={3}
-              placeholder="mis. Bukti bayar BG-2026-0142 / menunggu verifikasi keuangan" />
-            <p className="text-xs text-muted-foreground">Opsional, akan tersimpan di riwayat honor.</p>
-          </div>
+
+          {honorPay && (
+            <div className="space-y-4">
+              <div className="border border-border rounded-md overflow-hidden">
+                <div className="px-3 py-2 bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Instruktur & Jam Mengajar
+                </div>
+                <div className="divide-y divide-border max-h-48 overflow-y-auto">
+                  {(honorPay.instruktur || []).length === 0 ? (
+                    <div className="px-3 py-3 text-sm text-muted-foreground">Belum ada instruktur.</div>
+                  ) : (
+                    honorPay.instruktur.map((it, i) => (
+                      <div key={i} className="px-3 py-2 flex items-center justify-between text-sm">
+                        <div>
+                          <div className="font-medium">{it.nama}</div>
+                          {it.nip && <div className="text-xs text-muted-foreground">{it.nip}</div>}
+                        </div>
+                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">{it.jam_mengajar} jam</Badge>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">Kode Transaksi *</Label>
+                  <Input data-testid="honor-kode-transaksi" value={payForm.kode_transaksi}
+                    onChange={(e) => setPayForm((f) => ({ ...f, kode_transaksi: e.target.value }))}
+                    placeholder="mis. TRX-2026-00123" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">PIC Pembuat Honor *</Label>
+                  <Input data-testid="honor-pic" value={payForm.pic_pembuat_honor}
+                    onChange={(e) => setPayForm((f) => ({ ...f, pic_pembuat_honor: e.target.value }))}
+                    placeholder="Nama PIC" />
+                </div>
+              </div>
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setHonorChange(null); setCatatan(""); }} data-testid="honor-cancel-btn">Batal</Button>
-            <Button onClick={updateHonor} disabled={savingHonor} data-testid="honor-confirm-btn" className="bg-primary hover:bg-primary/90">
-              {savingHonor ? "Menyimpan..." : "Simpan"}
+            <Button variant="outline" onClick={() => setHonorPay(null)} data-testid="honor-pay-cancel">Batal</Button>
+            <Button onClick={processHonor} disabled={savingPay} data-testid="honor-pay-confirm" className="bg-primary hover:bg-primary/90">
+              {savingPay ? "Memproses..." : "Proses & Tandai Selesai"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!honorDetail} onOpenChange={(o) => { if (!o) setHonorDetail(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" /> Detail Honor (Selesai)
+            </DialogTitle>
+            <DialogDescription>{honorDetail?.nm_judul}</DialogDescription>
+          </DialogHeader>
+          {honorDetail && (
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">Kode Transaksi</span><span className="font-mono font-semibold">{honorDetail.kode_transaksi || "-"}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">PIC Pembuat Honor</span><span className="font-semibold">{honorDetail.pic_pembuat_honor || "-"}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Diproses</span><span>{fmtDateTime(honorDetail.honor_processed_at)}</span></div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setHonorDetail(null)}>Tutup</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

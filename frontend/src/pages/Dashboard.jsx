@@ -61,7 +61,7 @@ export default function Dashboard() {
           <Wallet className="h-4 w-4 text-primary" />
           <h2 className="font-display text-lg font-semibold">Rekap Status Honor</h2>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
           <div data-testid="honor-card-overdue"
             className={`rounded-md border p-4 ${stats.honor_overdue > 0 ? "bg-red-50 border-red-300" : "bg-muted/40 border-border"}`}>
             <div className="flex items-center gap-2">
@@ -80,19 +80,12 @@ export default function Dashboard() {
             </div>
             <div className="mt-2 font-display text-2xl font-bold text-rose-700">{stats.honor_belum}</div>
           </div>
-          <div className="rounded-md border border-amber-200 bg-amber-50 p-4" data-testid="honor-card-diproses">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-600" />
-              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Diproses</span>
-            </div>
-            <div className="mt-2 font-display text-2xl font-bold text-amber-700">{stats.honor_diproses}</div>
-          </div>
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4" data-testid="honor-card-lunas">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4" data-testid="honor-card-selesai">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Lunas</span>
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Selesai</span>
             </div>
-            <div className="mt-2 font-display text-2xl font-bold text-emerald-700">{stats.honor_lunas}</div>
+            <div className="mt-2 font-display text-2xl font-bold text-emerald-700">{stats.honor_selesai}</div>
           </div>
         </div>
       </div>

@@ -191,15 +191,6 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Status Honor</Label>
-                <Select value={form.honor_status} onValueChange={(v) => set("honor_status", v)}>
-                  <SelectTrigger data-testid="form-honor-select"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {HONOR_STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
             {/* Instruktur */}

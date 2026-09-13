@@ -5,6 +5,7 @@ export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
 export const HONOR_COLOR = {
   "Belum Diproses": "bg-rose-100 text-rose-700 border-rose-200",
   Diproses: "bg-amber-100 text-amber-700 border-amber-200",
+  Selesai: "bg-emerald-100 text-emerald-700 border-emerald-200",
   Lunas: "bg-emerald-100 text-emerald-700 border-emerald-200",
 };
 export const RUANG_OPTIONS = [
