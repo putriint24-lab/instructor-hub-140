@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -6,16 +6,26 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, testid: "nav-dashboard" },
   { to: "/jadwal", label: "Jadwal Pembelajaran", icon: ListChecks, testid: "nav-jadwal" },
   { to: "/kalender", label: "Kalender", icon: CalendarDays, testid: "nav-kalender" },
   { to: "/rekap", label: "Rekap Periode", icon: CalendarRange, testid: "nav-rekap" },
-  { to: "/master/judul", label: "Master Judul", icon: BookMarked, testid: "nav-master-judul" },
-  { to: "/master/instruktur", label: "Master Instruktur", icon: Contact, testid: "nav-master-instruktur" },
 ];
+
+const MASTER_GROUP = {
+  label: "Master",
+  icon: Database,
+  testid: "nav-master",
+  children: [
+    { to: "/master/judul", label: "Master Judul", icon: BookMarked, testid: "nav-master-judul" },
+    { to: "/master/instruktur", label: "Master Instruktur", icon: Contact, testid: "nav-master-instruktur" },
+  ],
+};
+
+const NAV_FLAT = [...NAV, ...MASTER_GROUP.children];
 
 function NotificationBell() {
   const navigate = useNavigate();
@@ -80,6 +90,13 @@ function NotificationBell() {
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const masterActive = location.pathname.startsWith("/master");
+  const [masterOpen, setMasterOpen] = useState(masterActive);
+
+  useEffect(() => {
+    if (masterActive) setMasterOpen(true);
+  }, [masterActive]);
 
   const doLogout = () => {
     logout();
@@ -115,6 +132,39 @@ export default function Layout() {
               {n.label}
             </NavLink>
           ))}
+
+          {/* Master group */}
+          <button
+            type="button"
+            data-testid={MASTER_GROUP.testid}
+            onClick={() => setMasterOpen((o) => !o)}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
+              masterActive ? "text-white bg-white/10" : "text-white/70 hover:text-white hover:bg-white/10"
+            }`}
+          >
+            <MASTER_GROUP.icon className="h-4 w-4" />
+            <span className="flex-1 text-left">{MASTER_GROUP.label}</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${masterOpen ? "rotate-180" : ""}`} />
+          </button>
+          {masterOpen && (
+            <div className="ml-4 pl-3 border-l border-white/10 space-y-1">
+              {MASTER_GROUP.children.map((c) => (
+                <NavLink
+                  key={c.to}
+                  to={c.to}
+                  data-testid={c.testid}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                      isActive ? "bg-primary text-white" : "text-white/60 hover:text-white hover:bg-white/10"
+                    }`
+                  }
+                >
+                  <c.icon className="h-4 w-4" />
+                  {c.label}
+                </NavLink>
+              ))}
+            </div>
+          )}
         </nav>
         <div className="px-4 py-4 border-t border-white/10 text-xs text-white/50">
           Pusdiklat UPDL Semarang · 2026
@@ -155,7 +205,7 @@ export default function Layout() {
 
         {/* Mobile nav */}
         <nav className="md:hidden flex gap-1 px-3 py-2 border-b border-border bg-card overflow-x-auto">
-          {NAV.map((n) => (
+          {NAV_FLAT.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
