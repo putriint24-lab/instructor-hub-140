@@ -1,0 +1,23 @@
+{
+  "summary": "Verified new per-instruktur honor payment feature end-to-end. Backend pytest 7/7 pass on new test file (validation: mismatch count/empty kode/empty PIC/invalid status all 400; happy path 2-instruktur returns Selesai with honor_pembayaran array persisted; honor-history catatan includes PIC + per-instruktur kode + status_bayar; 3-instruktur requires exactly 3). Frontend Playwright (UI): admin login OK; created a TESTUI 2-instruktur training via API, clicked honor-badge-<id> -> Pembayaran dialog rendered exactly 2 pay-row entries (pay-row-0, pay-row-1) with pay-kode-<i> inputs and pay-status-<i> selects; opening a status select revealed all 4 options ['Dibayar Penuh','Dibayar Sebagian','Tidak Dibayar','Ditunda']; single honor-pic input present; filled TRXUI-A/Dibayar Sebagian, TRXUI-B/Ditunda, PIC='TESTUI PIC Admin', clicked honor-pay-confirm -> toast 'Honor berhasil diproses & ditandai Selesai' and badge flipped to Selesai (green). Clicking the Selesai badge opens Detail Honor dialog showing PIC Pembuat Honor, Diproses date, and per-instructor rows (TESTUI_INS_A -> TRXUI-A + Dibayar Sebagian badge; TESTUI_INS_B -> TRXUI-B + Ditunda badge). GET /api/trainings/<id>/honor-history contains 1 entry with catatan referencing PIC/TRXUI-A/Ditunda. Test data cleaned up via /api/trainings/bulk-delete.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_honor_payment_per_instruktur.py",
+    "/app/test_reports/pytest/honor_payment.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py process_honor overwrites the legacy scalar kode_transaksi with '; '.join(...) — OK for backward compat but consider deprecating the scalar field in favor of honor_pembayaran to avoid duplicate source of truth.",
+    "Existing /app/backend/tests/test_honor_process.py is stale (uses old scalar 'kode_transaksi' + 'instrukturs' field name) and will fail against the new schema; consider deleting or updating it. New feature is covered by test_honor_payment_per_instruktur.py.",
+    "server.py is ~1030 lines — still above the 700-line guideline; splitting honor + master routes into modules is recommended."
+  ],
+  "updated_files": ["/app/backend/tests/test_honor_payment_per_instruktur.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026",
+  "seed_data_creation": "Created and deleted 2 TEST_ trainings (2-instr + 3-instr) via pytest fixtures and 1 TESTUI_ training via Playwright; all cleaned up via /api/trainings/bulk-delete.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "New per-instruktur payment feature is fully working. Backend test file: /app/backend/tests/test_honor_payment_per_instruktur.py. The old /app/backend/tests/test_honor_process.py uses obsolete schema (scalar kode_transaksi + wrong 'instrukturs' key) and should be removed/updated by main agent. data-testids used: honor-badge-<id>, pay-row-<i>, pay-kode-<i>, pay-status-<i>, honor-pic, honor-pay-confirm, honor-pay-cancel, honor-history-<id>. Field name in POST /api/trainings body is 'instruktur' (singular).",
+  "rca of the issue": "N/A — new feature verified working as specified."
+}
