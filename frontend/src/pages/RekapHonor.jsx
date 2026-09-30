@@ -70,7 +70,18 @@ export default function RekapHonor() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
-  const resetFilter = () => { setStart(""); setEnd(""); setNama(""); setStatus("all"); };
+  const resetFilter = async () => {
+    setStart(""); setEnd(""); setNama(""); setStatus("all");
+    setLoading(true);
+    try {
+      const { data } = await api.get("/rekap/pembayaran-honor");
+      setData(data);
+    } catch (e) {
+      toast.error("Gagal memuat rekap pembayaran honor");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const exportExcel = async () => {
     setExporting(true);

@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend E2E tested the two new features: (1) Nilai Bruto per instruktur on 'Proses Pembayaran Honor' dialog, and (2) new 'Rekap Pembayaran Honor' page. Login OK. Selected an unprocessed training with instructor (MANAJEMEN RISIKO PENGAMANAN periode 2), opened Wallet dialog, verified pay-bruto-{i} formats '1500000' -> '1.500.000' live (thousand separator with dot). Filled PIC, changed pay-status-0 to 'Dibayar Sebagian', submitted -> honor_status became Selesai. Opened detail dialog (CheckCircle) which correctly displays 'Honor Bruto: Rp 1.500.000' per instruktur. Sidebar nav-rekap-honor visible & routes to /rekap-honor. Rekap page shows Summary (2 instruktur, Rp 3.000.000 - includes one previously processed row too), 9-column table, Durasi (JP) column shows jam_mengajar (16), Jumlah Honor formatted Rp with thousands. Filter by Nama Instruktur (WIDYATNO) narrows to 1 row. Filter by Status Pembayaran (Dibayar Penuh) narrows correctly. Reset clears filter inputs. Export Excel triggers proper .xlsx download.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Rekap Pembayaran Honor - Filter", "issues": ["Reset button clears local state but does NOT auto-reload the table; user must click 'Terapkan Filter' again. Minor UX nit — consider triggering load() after reset."]},
+      {"screen": "Rekap Pembayaran Honor - date inputs", "issues": ["Periode Mulai/Selesai use native browser date picker (type=date) instead of shadcn Calendar component used elsewhere in the app. Minor consistency issue."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: auto-reload table on Reset button click for better UX.",
+    "Optional: replace native date inputs with shadcn Calendar for visual consistency."
+  ],
+  "critical_code_review_comments": [
+    "RekapHonor.jsx line 71: useEffect only runs on mount; filters do not auto-apply on change (by design, uses explicit Apply button) - acceptable.",
+    "Jadwal.jsx line 181: nilai_bruto is stripped to digits and coerced to Number correctly; safe against non-numeric input.",
+    "STATUS_BAYAR_OPTIONS is duplicated between Jadwal.jsx and constants.js (imported in RekapHonor). Consider single source of truth."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026",
+  "seed_data_creation": "Processed honor for training 'MANAJEMEN RISIKO PENGAMANAN periode 2' (id 6abd4c00...3fef) with nilai_bruto Rp 1.500.000, kode_transaksi TRX-TEST-000, status Dibayar Sebagian, PIC 'Tester QA'.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Both new features work end-to-end. One row was seeded during this test. If cleanup is needed, revert honor_status for training id starting with 6abd4c00...3fef."
+}

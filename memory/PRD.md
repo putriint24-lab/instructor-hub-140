@@ -1,31 +1,44 @@
-# PRD — RENDIKLAT: Pengelolaan Jadwal Pembelajaran
+# PRD — RENDIKLAT (Pengelolaan Jadwal Pembelajaran PLN UPDL Semarang)
 
-## Problem Statement (original)
-Buatkan aplikasi pengelolaan jadwal pembelajaran dengan fitur seperti pada spreadsheet (Rencana Diklat PLN Pusdiklat UPDL Semarang). Tambahkan fitur penambahan instruktur tiap judul pembelajaran sampai 10 instruktur dengan jumlah jam mengajar diinputkan masing-masing.
+## Problem Statement
+Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CRUD jadwal, penambahan hingga 10 instruktur per judul pembelajaran (masing-masing dengan jam mengajar), kalender, rekap, master data, dan pemrosesan honor per instruktur.
 
-## Architecture
-- Backend: FastAPI + Motor/MongoDB. JWT (Bearer) auth. Routes under /api.
-- Frontend: React (CRA/craco) + Tailwind + Shadcn UI + Recharts. Token in localStorage (`rd_token`).
-- Seed: 38 trainings imported from spreadsheet (seed_data.json) + admin on startup.
+## Stack
+- Frontend: React, Tailwind, Shadcn UI. Auth: JWT (localStorage `rd_token`).
+- Backend: FastAPI, Motor (MongoDB), openpyxl (Excel import/export).
+- DB: MongoDB (`PyObjectId` pattern). 38 trainings auto-seeded on startup.
 
-## User Personas
-- Admin Diklat (UPDL Semarang): mengelola judul pembelajaran, jadwal, instruktur; melihat rekap.
+## Credentials
+- Admin: admin@plnupdlsemarang.com / Admin@2026 (see /app/memory/test_credentials.md)
 
-## Core Requirements (static)
-- JWT login (admin seeded).
-- CRUD Judul Pembelajaran: kode, nama, jenis diklat (IKP-KKJ/ACADEMY/LEADERSHIP/PIL/PENUGASAN), metode (SL/DL/HL), tgl mulai/selesai, angkatan, jumlah peserta, ruang, JP, status.
-- Instruktur: sampai 10 per judul, tiap instruktur punya nama, NIP, no HP, jam mengajar (input masing-masing). Backend enforces max 10.
-- Dashboard rekap: total kelas, JP, instruktur, jam mengajar, peserta; chart per jenis & status.
-- Kalender bulanan menampilkan event diklat sesuai rentang tanggal.
-- Filter jenis diklat + status + pencarian.
+## Core Features (Implemented)
+- CRUD Jadwal Pembelajaran + bulk delete + Excel import/template.
+- Kalender (mingguan/bulanan).
+- Master Data: Judul, Instruktur (+No KTP/bank/rekening/npwp), Ruang Kelas — CRUD, Excel import/template/clear.
+- Dashboard stats + Notifikasi Honor.
+- Rekap Periode + Export Excel.
+- Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
-## Implemented (2026-06)
-- Auth (login/me), Trainings CRUD + validation, Dashboard stats API.
-- Login UI (glassmorphism), sidebar layout, Dashboard, Jadwal table + filters + instructor popover, TrainingForm dialog with dynamic up-to-10 instructor sub-form, Kalender month grid.
-- Seeded 38 trainings with real instructor data.
-- Tested: backend 12/12 pytest, frontend Playwright 100% of flows. Fixed `_id`→`id` serialization bug.
+## Features added — 2026-09-30
+- **Nilai Bruto Honor per instruktur** pada dialog Proses Pembayaran Honor (field `nilai_bruto`, tampilan format ribuan titik). Ditampilkan juga di dialog Detail Honor.
+- **Halaman baru "Rekap Pembayaran Honor"** (`/rekap-honor`, nav `nav-rekap-honor`): tabel rekapitulasi semua instruktur dari jadwal yang honornya sudah diproses. Kolom: Kode, Judul Pembelajaran, Periode Pembelajaran, Nama Instruktur, Durasi Mengajar (JP), Jumlah Honor (Rp), Kode Transaksi, Tanggal Honor Diproses, Status Pembayaran. Ada filter (periode, nama instruktur, status) + summary card + Export Excel.
 
-## Backlog / Next
-- P1: Export ke Excel/PDF; import langsung dari file .xlsx.
-- P1: Manajemen master instruktur (reuse across judul) & profesi.
-- P2: Weekly view; user roles beyond admin; honor/JP calculation per instruktur.
+## Key API
+- POST /api/trainings/{tid}/honor/process (body: pic_pembuat_honor, pembayaran[]{nama,kode_transaksi,status_bayar,nilai_bruto})
+- GET /api/rekap/pembayaran-honor?start&end&nama&status -> {items[], total_instruktur, total_bruto}
+- GET /api/rekap/pembayaran-honor/export -> .xlsx
+
+## Key Schema
+- trainings.honor_pembayaran: [{nama, kode_transaksi, status_bayar, nilai_bruto}]
+- trainings.instruktur: [{nama, nip, no_hp, jam_mengajar}]
+
+## Testing
+- iteration_6.json: frontend 100% pass (kedua fitur baru E2E OK). Backend diverifikasi via curl.
+
+## Backlog / Future (P2, optional)
+- Ganti native date input dengan shadcn Calendar untuk konsistensi.
+- Single source of truth untuk STATUS_BAYAR_OPTIONS (saat ini duplikat di Jadwal.jsx & constants.js).
+- Refactor server.py (>1100 baris) jika ada penambahan besar berikutnya.
+
+## Deployment Note
+Perubahan di /app hanya memengaruhi PREVIEW. User harus redeploy/re-publish agar terlihat di production. Data production terpisah dari preview.
