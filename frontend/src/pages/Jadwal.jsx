@@ -181,7 +181,7 @@ export default function Jadwal() {
         pembayaran: payRows.map((p) => ({ nama: p.nama, kode_transaksi: p.kode_transaksi, status_bayar: p.status_bayar, nilai_bruto: Number(String(p.nilai_bruto).replace(/\D/g, "")) || 0 })),
       });
       setRows((rs) => rs.map((r) => (r.id === honorPay.id ? { ...r, ...data } : r)));
-      toast.success("Honor berhasil diproses & ditandai Selesai");
+      toast.success(honorPay.honor_status === "Selesai" ? "Perubahan honor berhasil disimpan" : "Honor berhasil diproses & ditandai Selesai");
       setHonorPay(null);
     } catch (e) {
       toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message);
@@ -428,10 +428,12 @@ export default function Jadwal() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-primary" /> Pembayaran Honor Instruktur
+              <Wallet className="h-5 w-5 text-primary" /> {honorPay?.honor_status === "Selesai" ? "Ubah Pembayaran Honor" : "Pembayaran Honor Instruktur"}
             </DialogTitle>
             <DialogDescription>
-              {honorPay && <>Proses honor untuk "{honorPay.nm_judul}". Isi Kode Transaksi & PIC untuk menandai Selesai.</>}
+              {honorPay && (honorPay.honor_status === "Selesai"
+                ? <>Perbaiki Kode Transaksi, status, atau nilai bruto untuk "{honorPay.nm_judul}". Perubahan akan tersimpan & tercatat di riwayat.</>
+                : <>Proses honor untuk "{honorPay.nm_judul}". Isi Kode Transaksi & PIC untuk menandai Selesai.</>)}
             </DialogDescription>
           </DialogHeader>
 
@@ -489,7 +491,7 @@ export default function Jadwal() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setHonorPay(null)} data-testid="honor-pay-cancel">Batal</Button>
             <Button onClick={processHonor} disabled={savingPay} data-testid="honor-pay-confirm" className="bg-primary hover:bg-primary/90">
-              {savingPay ? "Memproses..." : "Proses & Tandai Selesai"}
+              {savingPay ? "Memproses..." : (honorPay?.honor_status === "Selesai" ? "Simpan Perubahan" : "Proses & Tandai Selesai")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -530,6 +532,25 @@ export default function Jadwal() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setHonorDetail(null)}>Tutup</Button>
+            <Button data-testid="honor-edit-open" className="bg-primary hover:bg-primary/90 gap-2"
+              onClick={() => {
+                const d = honorDetail;
+                const pays = d.honor_pembayaran || [];
+                setPayPic(d.pic_pembuat_honor || "");
+                setPayRows((d.instruktur || []).map((it) => {
+                  const ex = pays.find((p) => p.nama === it.nama) || {};
+                  return {
+                    nama: it.nama,
+                    kode_transaksi: ex.kode_transaksi || "",
+                    status_bayar: ex.status_bayar || "Dibayar Penuh",
+                    nilai_bruto: ex.nilai_bruto ? String(Math.round(ex.nilai_bruto)) : "",
+                  };
+                }));
+                setHonorDetail(null);
+                setHonorPay(d);
+              }}>
+              <Pencil className="h-4 w-4" /> Ubah Honor
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
