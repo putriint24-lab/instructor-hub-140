@@ -1,5 +1,5 @@
 export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGASAN"];
-export const METODE_OPTIONS = ["SL", "DL", "HL"];
+export const METODE_OPTIONS = ["SL", "DL", "HL", "ICT", "IHT", "BL"];
 export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
 export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
 export const HONOR_COLOR = {
@@ -12,7 +12,7 @@ export const RUANG_OPTIONS = [
   "HSSE 201", "HSSE 301", "EB 101", "EB 201", "LAB SCADA", "KELAS A", "KELAS B", "ONLINE ZOOM",
 ];
 
-export const METODE_LABEL = { SL: "Self Learning", DL: "Distance Learning", HL: "Hybrid Learning" };
+export const METODE_LABEL = { SL: "Self Learning", DL: "Distance Learning", HL: "Hybrid Learning", ICT: "ICT Based Learning", IHT: "In House Training", BL: "Blended Learning" };
 
 export const JENIS_COLOR = {
   "IKP-KKJ": "bg-blue-100 text-blue-700 border-blue-200",

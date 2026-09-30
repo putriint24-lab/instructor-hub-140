@@ -751,10 +751,16 @@ def _norm_metode(v):
         return "SL"
     if s in ("dl", "distance learning", "distance", "daring", "online"):
         return "DL"
-    if s in ("hl", "hybrid learning", "hybrid", "blended"):
+    if s in ("hl", "hybrid learning", "hybrid"):
         return "HL"
+    if s in ("ict", "ict based learning", "ict based"):
+        return "ICT"
+    if s in ("iht", "in house training", "inhouse", "in house"):
+        return "IHT"
+    if s in ("bl", "blended learning", "blended"):
+        return "BL"
     u = str(v or "").strip().upper()
-    return u if u in ("SL", "DL", "HL") else "DL"
+    return u if u in ("SL", "DL", "HL", "ICT", "IHT", "BL") else "DL"
 
 @api_router.get("/jadwal/template")
 async def template_jadwal(current=Depends(get_current_user)):
