@@ -314,7 +314,9 @@ export default function Jadwal() {
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">{r.nm_judul}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge>
+                      {r.jenis_diklat
+                        ? <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge>
+                        : <span className="text-muted-foreground text-xs">-</span>}
                     </TableCell>
                     <TableCell><span className="font-mono text-xs">{r.metode}</span></TableCell>
                     <TableCell className="whitespace-nowrap text-sm">

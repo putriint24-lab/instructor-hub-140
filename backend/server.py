@@ -814,7 +814,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
         rows.append({
             "kode_judul": _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else "",
             "nm_judul": nama,
-            "jenis_diklat": "IKP-KKJ",
+            "jenis_diklat": "",
             "metode": _norm_metode(ws.cell(r, cols["metode"]).value) if "metode" in cols else "DL",
             "tgl_mulai": _parse_date(ws.cell(r, cols["mulai"]).value) if "mulai" in cols else "",
             "tgl_selesai": _parse_date(ws.cell(r, cols["selesai"]).value) if "selesai" in cols else "",
