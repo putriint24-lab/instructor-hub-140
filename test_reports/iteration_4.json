@@ -1,0 +1,23 @@
+{
+  "summary": "Verified Jadwal import bug fix end-to-end. Backend pytest (4/4 pass): template has exactly the 6 expected headers with NO Jenis column; import sets jenis_diklat='' (not 'IKP-KKJ') for all rows; metode correctly normalized for SL, DL, HL, ICT, IHT, BL codes and full-word variants 'In House Training'->IHT and 'Blended Learning'->BL; tgl_mulai/tgl_selesai/jp match file values; manual POST /api/trainings still works. Frontend UI (Playwright): imported rows render jenis column as '-' (no empty colored badge) and metode column shows correct code (ICT/IHT/BL). Manual 'Tambah Jadwal Pembelajaran' modal opens; METODE_OPTIONS constant contains all 6 codes (SL/DL/HL/ICT/IHT/BL). All TEST_ / TESTUI_ imported data cleaned up via /api/trainings/bulk-delete (returned {deleted:3}).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_jadwal_import.py",
+    "/app/test_reports/pytest/jadwal_import.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py:_norm_metode has a good final fallback to uppercase check, defaulting to 'DL' for unknown values — consider surfacing a warning in the import response for unknown metode strings so users know a fallback was applied.",
+    "import_jadwal silently ignores rows missing 'nama'; consider returning a summary with skipped-row indices for better UX.",
+    "server.py is 1009 lines — approaching the 700-line guideline; consider splitting import/template handlers into a module."
+  ],
+  "updated_files": ["/app/backend/tests/test_jadwal_import.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026",
+  "seed_data_creation": "Created 8 TEST_ trainings via import + 1 TEST manual add; deleted all via /api/trainings/bulk-delete. Also created 3 TESTUI rows via frontend import; cleaned up.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_jadwal_import.py covers template headers, import behavior (jenis empty, metode variants inc. full-word), and manual add regression. Uses REACT_APP_BACKEND_URL env; must be exported when running pytest. pytest.ini adds xdist -n auto which needs '-o addopts=\"\"' to override or provide REACT_APP_BACKEND_URL to workers.",
+  "rca of the issue": "Not applicable — fix verified working. Root of the original bug (pre-fix): import handler hardcoded jenis_diklat='IKP-KKJ' and did not parse Metode from the file. Fix (verified): jenis_diklat set to '' and metode passed through _norm_metode() which supports SL/DL/HL/ICT/IHT/BL plus full-word aliases. Frontend Jadwal.jsx renders '-' when jenis_diklat is empty (line 317-319)."
+}
