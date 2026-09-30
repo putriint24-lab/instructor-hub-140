@@ -26,7 +26,7 @@ import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTrian
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import {
-  JENIS_OPTIONS, STATUS_OPTIONS, HONOR_STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, HONOR_COLOR, formatTanggal,
+  JENIS_OPTIONS, STATUS_OPTIONS, HONOR_STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, HONOR_COLOR, formatTanggal, formatRupiah,
 } from "@/lib/constants";
 
 const isOverdue = (r) => r.status === "Selesai" && (r.honor_status || "Belum Diproses") !== "Selesai";
@@ -178,7 +178,7 @@ export default function Jadwal() {
     try {
       const { data } = await api.post(`/trainings/${honorPay.id}/honor/process`, {
         pic_pembuat_honor: payPic,
-        pembayaran: payRows.map((p) => ({ nama: p.nama, kode_transaksi: p.kode_transaksi, status_bayar: p.status_bayar })),
+        pembayaran: payRows.map((p) => ({ nama: p.nama, kode_transaksi: p.kode_transaksi, status_bayar: p.status_bayar, nilai_bruto: Number(String(p.nilai_bruto).replace(/\D/g, "")) || 0 })),
       });
       setRows((rs) => rs.map((r) => (r.id === honorPay.id ? { ...r, ...data } : r)));
       toast.success("Honor berhasil diproses & ditandai Selesai");
@@ -385,7 +385,7 @@ export default function Jadwal() {
                           </button>
                         ) : (
                           <button data-testid={`honor-badge-${r.id}`}
-                            onClick={() => { setPayPic(""); setPayRows((r.instruktur || []).map((it) => ({ nama: it.nama, kode_transaksi: "", status_bayar: "Dibayar Penuh" }))); setHonorPay(r); }}
+                            onClick={() => { setPayPic(""); setPayRows((r.instruktur || []).map((it) => ({ nama: it.nama, kode_transaksi: "", status_bayar: "Dibayar Penuh", nilai_bruto: "" }))); setHonorPay(r); }}
                             title="Proses pembayaran honor instruktur"
                             className="inline-flex items-center gap-1 px-2 h-7 rounded-md text-xs font-semibold border bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-200 transition-colors">
                             <Wallet className="h-3.5 w-3.5" /> Belum Diproses
@@ -465,6 +465,13 @@ export default function Jadwal() {
                             </SelectContent>
                           </Select>
                         </div>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">Rp</span>
+                          <Input data-testid={`pay-bruto-${i}`}
+                            value={p.nilai_bruto ? Number(String(p.nilai_bruto).replace(/\D/g, "")).toLocaleString("id-ID") : ""}
+                            onChange={(e) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, nilai_bruto: e.target.value.replace(/\D/g, "") } : x))}
+                            placeholder="Nilai Bruto Honor" className="h-9 pl-9" inputMode="numeric" />
+                        </div>
                       </div>
                     ))
                   )}
@@ -513,6 +520,7 @@ export default function Jadwal() {
                           <Badge variant="outline" className={STATUS_BAYAR_COLOR[p.status_bayar] || ""}>{p.status_bayar}</Badge>
                         </div>
                         <div className="text-xs text-muted-foreground font-mono mt-0.5">Kode: {p.kode_transaksi || "-"}</div>
+                        <div className="text-xs mt-0.5">Honor Bruto: <span className="font-semibold text-foreground">{formatRupiah(p.nilai_bruto)}</span></div>
                       </div>
                     ))
                   )}

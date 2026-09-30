@@ -90,6 +90,7 @@ class InstrukturPembayaran(BaseModel):
     nama: str
     kode_transaksi: str = ""
     status_bayar: str = "Tidak Dibayar"
+    nilai_bruto: float = 0
 
 class TrainingBase(BaseModel):
     kode_judul: str
@@ -314,7 +315,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
             raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' wajib diisi")
         if p.status_bayar not in STATUS_BAYAR_OPTS:
             raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
-        pembayaran.append({"nama": p.nama, "kode_transaksi": p.kode_transaksi.strip(), "status_bayar": p.status_bayar})
+        pembayaran.append({"nama": p.nama, "kode_transaksi": p.kode_transaksi.strip(), "status_bayar": p.status_bayar, "nilai_bruto": float(p.nilai_bruto or 0)})
     now = datetime.now(timezone.utc).isoformat()
     old_honor = existing.get("honor_status", "Belum Diproses")
     kode_gabungan = "; ".join(f"{p['nama']}:{p['kode_transaksi']} ({p['status_bayar']})" for p in pembayaran)
@@ -522,6 +523,110 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     wb.save(buf)
     buf.seek(0)
     filename = f"rekap_diklat_{start}_sd_{end}.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+# ------------------------------------------------------------------ rekap pembayaran honor
+async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Optional[str], status: Optional[str]):
+    query: dict = {"honor_status": "Selesai"}
+    docs = await db.trainings.find(query).sort("honor_processed_at", -1).to_list(3000)
+    rows = []
+    for d in docs:
+        pembayaran = d.get("honor_pembayaran", []) or []
+        if not pembayaran:
+            continue
+        # skip by periode (tgl_mulai within range)
+        tm = d.get("tgl_mulai", "")
+        if start and tm and tm < start:
+            continue
+        if end and tm and tm > end:
+            continue
+        jam_map = {i.get("nama"): i.get("jam_mengajar", 0) for i in (d.get("instruktur", []) or [])}
+        for p in pembayaran:
+            nm = p.get("nama", "")
+            if nama and nama.lower() not in nm.lower():
+                continue
+            if status and p.get("status_bayar") != status:
+                continue
+            rows.append({
+                "kode_judul": d.get("kode_judul", ""),
+                "nm_judul": d.get("nm_judul", ""),
+                "tgl_mulai": d.get("tgl_mulai", ""),
+                "tgl_selesai": d.get("tgl_selesai", ""),
+                "nama_instruktur": nm,
+                "jam_mengajar": jam_map.get(nm, 0),
+                "nilai_bruto": float(p.get("nilai_bruto", 0) or 0),
+                "kode_transaksi": p.get("kode_transaksi", ""),
+                "honor_processed_at": d.get("honor_processed_at"),
+                "status_bayar": p.get("status_bayar", ""),
+            })
+    total_bruto = sum(r["nilai_bruto"] for r in rows)
+    return {"items": rows, "total_instruktur": len(rows), "total_bruto": total_bruto}
+
+@api_router.get("/rekap/pembayaran-honor")
+async def rekap_pembayaran_honor(start: Optional[str] = None, end: Optional[str] = None,
+                                 nama: Optional[str] = None, status: Optional[str] = None,
+                                 current=Depends(get_current_user)):
+    return await _rekap_honor_data(start, end, nama, status)
+
+@api_router.get("/rekap/pembayaran-honor/export")
+async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Optional[str] = None,
+                                        nama: Optional[str] = None, status: Optional[str] = None,
+                                        current=Depends(get_current_user)):
+    data = await _rekap_honor_data(start, end, nama, status)
+    wb = openpyxl.Workbook()
+    head = PatternFill("solid", fgColor="007AFF")
+    white = Font(color="FFFFFF", bold=True)
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center")
+
+    ws = wb.active
+    ws.title = "Rekap Pembayaran Honor"
+    ws["A1"] = "REKAP PEMBAYARAN HONOR INSTRUKTUR"
+    ws["A1"].font = Font(bold=True, size=14, color="0A2463")
+    periode_txt = f"Periode: {start or 'Semua'} s/d {end or 'Semua'}"
+    ws["A2"] = periode_txt
+    ws["A2"].font = Font(italic=True, color="475569")
+
+    headers = ["No", "Kode", "Judul Pembelajaran", "Periode Pembelajaran", "Nama Instruktur",
+               "Durasi Mengajar (JP)", "Jumlah Honor (Rp)", "Kode Transaksi",
+               "Tanggal Honor Diproses", "Status Pembayaran"]
+    hr = 4
+    for ci, h in enumerate(headers, 1):
+        cell = ws.cell(hr, ci, h)
+        cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
+    for ri, it in enumerate(data["items"], start=hr + 1):
+        periode = f"{it['tgl_mulai']} s/d {it['tgl_selesai']}"
+        processed = ""
+        if it.get("honor_processed_at"):
+            try:
+                processed = datetime.fromisoformat(it["honor_processed_at"]).strftime("%d/%m/%Y %H:%M")
+            except Exception:
+                processed = it["honor_processed_at"]
+        row = [ri - hr, it["kode_judul"], it["nm_judul"], periode, it["nama_instruktur"],
+               it["jam_mengajar"], it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"]]
+        for ci, val in enumerate(row, 1):
+            cell = ws.cell(ri, ci, val)
+            cell.border = border
+            if ci == 7:
+                cell.number_format = '#,##0'
+    # total row
+    tr = hr + 1 + len(data["items"])
+    ws.cell(tr, 6, "TOTAL").font = Font(bold=True)
+    tc = ws.cell(tr, 7, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
+    widths = [5, 14, 40, 26, 26, 16, 18, 18, 20, 18]
+    for ci, w in enumerate(widths, 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws.freeze_panes = "A5"
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    filename = f"rekap_pembayaran_honor_{start or 'all'}_sd_{end or 'all'}.xlsx"
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
