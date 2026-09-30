@@ -29,7 +29,15 @@ import {
   JENIS_OPTIONS, STATUS_OPTIONS, HONOR_STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, HONOR_COLOR, formatTanggal,
 } from "@/lib/constants";
 
-const isOverdue = (r) => r.status === "Selesai" && (r.honor_status || "Belum Diproses") !== "Lunas";
+const isOverdue = (r) => r.status === "Selesai" && (r.honor_status || "Belum Diproses") !== "Selesai";
+
+const STATUS_BAYAR_OPTIONS = ["Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda"];
+const STATUS_BAYAR_COLOR = {
+  "Dibayar Penuh": "bg-emerald-100 text-emerald-700 border-emerald-200",
+  "Dibayar Sebagian": "bg-amber-100 text-amber-700 border-amber-200",
+  "Tidak Dibayar": "bg-rose-100 text-rose-700 border-rose-200",
+  "Ditunda": "bg-slate-100 text-slate-600 border-slate-200",
+};
 
 function fmtDateTime(iso) {
   if (!iso) return "-";
@@ -99,7 +107,8 @@ export default function Jadwal() {
   const [selected, setSelected] = useState([]);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [honorPay, setHonorPay] = useState(null);
-  const [payForm, setPayForm] = useState({ kode_transaksi: "", pic_pembuat_honor: "" });
+  const [payPic, setPayPic] = useState("");
+  const [payRows, setPayRows] = useState([]);
   const [savingPay, setSavingPay] = useState(false);
   const [honorDetail, setHonorDetail] = useState(null);
 
@@ -162,11 +171,15 @@ export default function Jadwal() {
 
   const processHonor = async () => {
     if (!honorPay) return;
-    if (!payForm.kode_transaksi.trim() || !payForm.pic_pembuat_honor.trim())
-      return toast.error("Kode Transaksi dan PIC Pembuat Honor wajib diisi");
+    if (!payPic.trim()) return toast.error("PIC Pembuat Honor wajib diisi");
+    if (payRows.some((p) => !p.kode_transaksi.trim()))
+      return toast.error("Kode Transaksi untuk setiap instruktur wajib diisi");
     setSavingPay(true);
     try {
-      const { data } = await api.post(`/trainings/${honorPay.id}/honor/process`, payForm);
+      const { data } = await api.post(`/trainings/${honorPay.id}/honor/process`, {
+        pic_pembuat_honor: payPic,
+        pembayaran: payRows.map((p) => ({ nama: p.nama, kode_transaksi: p.kode_transaksi, status_bayar: p.status_bayar })),
+      });
       setRows((rs) => rs.map((r) => (r.id === honorPay.id ? { ...r, ...data } : r)));
       toast.success("Honor berhasil diproses & ditandai Selesai");
       setHonorPay(null);
@@ -372,7 +385,7 @@ export default function Jadwal() {
                           </button>
                         ) : (
                           <button data-testid={`honor-badge-${r.id}`}
-                            onClick={() => { setPayForm({ kode_transaksi: "", pic_pembuat_honor: "" }); setHonorPay(r); }}
+                            onClick={() => { setPayPic(""); setPayRows((r.instruktur || []).map((it) => ({ nama: it.nama, kode_transaksi: "", status_bayar: "Dibayar Penuh" }))); setHonorPay(r); }}
                             title="Proses pembayaran honor instruktur"
                             className="inline-flex items-center gap-1 px-2 h-7 rounded-md text-xs font-semibold border bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-200 transition-colors">
                             <Wallet className="h-3.5 w-3.5" /> Belum Diproses
@@ -426,38 +439,42 @@ export default function Jadwal() {
             <div className="space-y-4">
               <div className="border border-border rounded-md overflow-hidden">
                 <div className="px-3 py-2 bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Instruktur & Jam Mengajar
+                  Pembayaran per Instruktur ({payRows.length})
                 </div>
-                <div className="divide-y divide-border max-h-48 overflow-y-auto">
-                  {(honorPay.instruktur || []).length === 0 ? (
-                    <div className="px-3 py-3 text-sm text-muted-foreground">Belum ada instruktur.</div>
+                <div className="divide-y divide-border max-h-72 overflow-y-auto">
+                  {payRows.length === 0 ? (
+                    <div className="px-3 py-3 text-sm text-muted-foreground">Belum ada instruktur pada pembelajaran ini.</div>
                   ) : (
-                    honorPay.instruktur.map((it, i) => (
-                      <div key={i} className="px-3 py-2 flex items-center justify-between text-sm">
-                        <div>
-                          <div className="font-medium">{it.nama}</div>
-                          {it.nip && <div className="text-xs text-muted-foreground">{it.nip}</div>}
+                    payRows.map((p, i) => (
+                      <div key={i} data-testid={`pay-row-${i}`} className="px-3 py-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-sm">{p.nama}</span>
+                          {honorPay.instruktur?.[i]?.jam_mengajar != null && (
+                            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">{honorPay.instruktur[i].jam_mengajar} jam</Badge>
+                          )}
                         </div>
-                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">{it.jam_mengajar} jam</Badge>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <Input data-testid={`pay-kode-${i}`} value={p.kode_transaksi}
+                            onChange={(e) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, kode_transaksi: e.target.value } : x))}
+                            placeholder="Kode Transaksi *" className="h-9" />
+                          <Select value={p.status_bayar}
+                            onValueChange={(v) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, status_bayar: v } : x))}>
+                            <SelectTrigger data-testid={`pay-status-${i}`} className="h-9"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {STATUS_BAYAR_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     ))
                   )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs uppercase tracking-wider font-semibold">Kode Transaksi *</Label>
-                  <Input data-testid="honor-kode-transaksi" value={payForm.kode_transaksi}
-                    onChange={(e) => setPayForm((f) => ({ ...f, kode_transaksi: e.target.value }))}
-                    placeholder="mis. TRX-2026-00123" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs uppercase tracking-wider font-semibold">PIC Pembuat Honor *</Label>
-                  <Input data-testid="honor-pic" value={payForm.pic_pembuat_honor}
-                    onChange={(e) => setPayForm((f) => ({ ...f, pic_pembuat_honor: e.target.value }))}
-                    placeholder="Nama PIC" />
-                </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase tracking-wider font-semibold">PIC Pembuat Honor *</Label>
+                <Input data-testid="honor-pic" value={payPic}
+                  onChange={(e) => setPayPic(e.target.value)} placeholder="Nama PIC" />
               </div>
             </div>
           )}
@@ -480,10 +497,27 @@ export default function Jadwal() {
             <DialogDescription>{honorDetail?.nm_judul}</DialogDescription>
           </DialogHeader>
           {honorDetail && (
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Kode Transaksi</span><span className="font-mono font-semibold">{honorDetail.kode_transaksi || "-"}</span></div>
+            <div className="space-y-3 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">PIC Pembuat Honor</span><span className="font-semibold">{honorDetail.pic_pembuat_honor || "-"}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Diproses</span><span>{fmtDateTime(honorDetail.honor_processed_at)}</span></div>
+              <div className="border border-border rounded-md overflow-hidden">
+                <div className="px-3 py-2 bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pembayaran per Instruktur</div>
+                <div className="divide-y divide-border">
+                  {(honorDetail.honor_pembayaran || []).length === 0 ? (
+                    <div className="px-3 py-2 text-muted-foreground">-</div>
+                  ) : (
+                    honorDetail.honor_pembayaran.map((p, i) => (
+                      <div key={i} className="px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium">{p.nama}</span>
+                          <Badge variant="outline" className={STATUS_BAYAR_COLOR[p.status_bayar] || ""}>{p.status_bayar}</Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground font-mono mt-0.5">Kode: {p.kode_transaksi || "-"}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             </div>
           )}
           <DialogFooter>

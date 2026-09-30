@@ -86,6 +86,11 @@ class Instruktur(BaseModel):
     no_hp: Optional[str] = ""
     jam_mengajar: int = 0
 
+class InstrukturPembayaran(BaseModel):
+    nama: str
+    kode_transaksi: str = ""
+    status_bayar: str = "Tidak Dibayar"
+
 class TrainingBase(BaseModel):
     kode_judul: str
     nm_judul: str
@@ -102,6 +107,7 @@ class TrainingBase(BaseModel):
     kode_transaksi: Optional[str] = ""
     pic_pembuat_honor: Optional[str] = ""
     honor_processed_at: Optional[str] = None
+    honor_pembayaran: List[InstrukturPembayaran] = Field(default_factory=list)
     instruktur: List[Instruktur] = Field(default_factory=list)
 
 class TrainingCreate(TrainingBase):
@@ -121,8 +127,8 @@ class HonorUpdate(BaseModel):
     catatan: Optional[str] = ""
 
 class HonorProcess(BaseModel):
-    kode_transaksi: str
     pic_pembuat_honor: str
+    pembayaran: List[InstrukturPembayaran] = Field(default_factory=list)
 
 class BulkDeleteRequest(BaseModel):
     ids: List[str]
@@ -290,28 +296,42 @@ async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
+STATUS_BAYAR_OPTS = {"Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda"}
+
 @api_router.post("/trainings/{tid}/honor/process", response_model=Training)
 async def process_honor(tid: str, body: HonorProcess, current=Depends(get_current_user)):
-    if not body.kode_transaksi.strip() or not body.pic_pembuat_honor.strip():
-        raise HTTPException(status_code=400, detail="Kode Transaksi dan PIC Pembuat Honor wajib diisi")
+    if not body.pic_pembuat_honor.strip():
+        raise HTTPException(status_code=400, detail="PIC Pembuat Honor wajib diisi")
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    jumlah_instruktur = len(existing.get("instruktur", []) or [])
+    if len(body.pembayaran) != jumlah_instruktur:
+        raise HTTPException(status_code=400, detail=f"Jumlah kode transaksi harus sama dengan jumlah instruktur ({jumlah_instruktur})")
+    pembayaran = []
+    for p in body.pembayaran:
+        if not p.kode_transaksi.strip():
+            raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' wajib diisi")
+        if p.status_bayar not in STATUS_BAYAR_OPTS:
+            raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
+        pembayaran.append({"nama": p.nama, "kode_transaksi": p.kode_transaksi.strip(), "status_bayar": p.status_bayar})
     now = datetime.now(timezone.utc).isoformat()
     old_honor = existing.get("honor_status", "Belum Diproses")
+    kode_gabungan = "; ".join(f"{p['nama']}:{p['kode_transaksi']} ({p['status_bayar']})" for p in pembayaran)
     await db.trainings.update_one(
         {"_id": ObjectId(tid)},
         {"$set": {
             "honor_status": "Selesai",
-            "kode_transaksi": body.kode_transaksi.strip(),
+            "kode_transaksi": "; ".join(p["kode_transaksi"] for p in pembayaran),
             "pic_pembuat_honor": body.pic_pembuat_honor.strip(),
+            "honor_pembayaran": pembayaran,
             "honor_processed_at": now,
             "updated_at": now,
         }},
     )
     await record_honor_history(
         existing, old_honor, "Selesai", current,
-        f"Kode Transaksi: {body.kode_transaksi.strip()}; PIC: {body.pic_pembuat_honor.strip()}",
+        f"PIC: {body.pic_pembuat_honor.strip()}; {kode_gabungan}",
     )
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
