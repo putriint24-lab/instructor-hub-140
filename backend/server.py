@@ -91,6 +91,9 @@ class InstrukturPembayaran(BaseModel):
     kode_transaksi: str = ""
     status_bayar: str = "Tidak Dibayar"
     nilai_bruto: float = 0
+    diproses: bool = False
+    tgl_mulai_mengajar: str = ""
+    tgl_selesai_mengajar: str = ""
 
 class TrainingBase(BaseModel):
     kode_judul: str
@@ -234,6 +237,7 @@ async def bulk_delete_trainings(body: BulkDeleteRequest, current=Depends(get_cur
         return {"deleted": 0}
     res = await db.trainings.delete_many({"_id": {"$in": oids}})
     await db.honor_history.delete_many({"training_id": {"$in": body.ids}})
+    await db.honor_instruktur_history.delete_many({"training_id": {"$in": body.ids}})
     return {"deleted": res.deleted_count}
 
 @api_router.get("/trainings/{tid}", response_model=Training)
@@ -253,6 +257,22 @@ async def record_honor_history(training: dict, frm, to, user: dict, catatan: str
         "from_status": frm,
         "to_status": to,
         "catatan": catatan or "",
+        "changed_by": user.get("email"),
+        "changed_by_name": user.get("name"),
+        "changed_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+async def record_instruktur_history(training: dict, entry: dict, action: str, user: dict, pic: str = ""):
+    await db.honor_instruktur_history.insert_one({
+        "training_id": str(training["_id"]),
+        "instruktur_nama": entry["nama"],
+        "action": action,
+        "kode_transaksi": entry.get("kode_transaksi", ""),
+        "status_bayar": entry.get("status_bayar", ""),
+        "nilai_bruto": entry.get("nilai_bruto", 0),
+        "tgl_mulai_mengajar": entry.get("tgl_mulai_mengajar", ""),
+        "tgl_selesai_mengajar": entry.get("tgl_selesai_mengajar", ""),
+        "pic": pic or "",
         "changed_by": user.get("email"),
         "changed_by_name": user.get("name"),
         "changed_at": datetime.now(timezone.utc).isoformat(),
@@ -279,6 +299,7 @@ async def delete_training(tid: str, current=Depends(get_current_user)):
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
     await db.honor_history.delete_many({"training_id": tid})
+    await db.honor_instruktur_history.delete_many({"training_id": tid})
     return {"ok": True}
 
 @api_router.patch("/trainings/{tid}/honor", response_model=Training)
@@ -309,34 +330,98 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
     jumlah_instruktur = len(existing.get("instruktur", []) or [])
     if len(body.pembayaran) != jumlah_instruktur:
-        raise HTTPException(status_code=400, detail=f"Jumlah kode transaksi harus sama dengan jumlah instruktur ({jumlah_instruktur})")
+        raise HTTPException(status_code=400, detail=f"Jumlah data pembayaran harus sama dengan jumlah instruktur ({jumlah_instruktur})")
+    old_pay = {p.get("nama"): p for p in (existing.get("honor_pembayaran", []) or [])}
+    pic = body.pic_pembuat_honor.strip()
     pembayaran = []
+    processed_count = 0
+    changed_entries = []
     for p in body.pembayaran:
-        if not p.kode_transaksi.strip():
-            raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' wajib diisi")
-        if p.status_bayar not in STATUS_BAYAR_OPTS:
-            raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
-        pembayaran.append({"nama": p.nama, "kode_transaksi": p.kode_transaksi.strip(), "status_bayar": p.status_bayar, "nilai_bruto": float(p.nilai_bruto or 0)})
+        diproses = bool(p.diproses)
+        if diproses:
+            if not p.kode_transaksi.strip():
+                raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' wajib diisi")
+            if p.status_bayar not in STATUS_BAYAR_OPTS:
+                raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
+            if not (p.tgl_mulai_mengajar or "").strip() or not (p.tgl_selesai_mengajar or "").strip():
+                raise HTTPException(status_code=400, detail=f"Tanggal mulai & selesai mengajar wajib diisi untuk instruktur '{p.nama}'")
+            processed_count += 1
+        entry = {
+            "nama": p.nama,
+            "kode_transaksi": p.kode_transaksi.strip(),
+            "status_bayar": p.status_bayar,
+            "nilai_bruto": float(p.nilai_bruto or 0),
+            "diproses": diproses,
+            "tgl_mulai_mengajar": (p.tgl_mulai_mengajar or "").strip(),
+            "tgl_selesai_mengajar": (p.tgl_selesai_mengajar or "").strip(),
+        }
+        pembayaran.append(entry)
+        if diproses:
+            o = old_pay.get(p.nama)
+            was_processed = bool(o.get("diproses")) if o else False
+            diff = (
+                o is None
+                or not was_processed
+                or (o.get("kode_transaksi") or "") != entry["kode_transaksi"]
+                or (o.get("status_bayar") or "") != entry["status_bayar"]
+                or float(o.get("nilai_bruto", 0) or 0) != entry["nilai_bruto"]
+                or (o.get("tgl_mulai_mengajar") or "") != entry["tgl_mulai_mengajar"]
+                or (o.get("tgl_selesai_mengajar") or "") != entry["tgl_selesai_mengajar"]
+            )
+            if diff:
+                changed_entries.append((entry, "Diproses" if (o is None or not was_processed) else "Diubah"))
+    if processed_count == 0:
+        new_status = "Belum Diproses"
+    elif processed_count == jumlah_instruktur:
+        new_status = "Selesai"
+    else:
+        new_status = "Diproses Sebagian"
     now = datetime.now(timezone.utc).isoformat()
     old_honor = existing.get("honor_status", "Belum Diproses")
-    kode_gabungan = "; ".join(f"{p['nama']}:{p['kode_transaksi']} ({p['status_bayar']})" for p in pembayaran)
     await db.trainings.update_one(
         {"_id": ObjectId(tid)},
         {"$set": {
-            "honor_status": "Selesai",
-            "kode_transaksi": "; ".join(p["kode_transaksi"] for p in pembayaran),
-            "pic_pembuat_honor": body.pic_pembuat_honor.strip(),
+            "honor_status": new_status,
+            "kode_transaksi": "; ".join(e["kode_transaksi"] for e in pembayaran if e["diproses"]),
+            "pic_pembuat_honor": pic,
             "honor_pembayaran": pembayaran,
-            "honor_processed_at": now,
+            "honor_processed_at": now if processed_count > 0 else None,
             "updated_at": now,
         }},
     )
-    await record_honor_history(
-        existing, old_honor, "Selesai", current,
-        f"PIC: {body.pic_pembuat_honor.strip()}; {kode_gabungan}",
-    )
+    for entry, action in changed_entries:
+        await record_instruktur_history(existing, entry, action, current, pic)
+    if new_status != old_honor:
+        kode_gabungan = "; ".join(f"{e['nama']}:{e['kode_transaksi']} ({e['status_bayar']})" for e in pembayaran if e["diproses"])
+        await record_honor_history(
+            existing, old_honor, new_status, current,
+            f"PIC: {pic}; Diproses {processed_count}/{jumlah_instruktur}" + (f"; {kode_gabungan}" if kode_gabungan else ""),
+        )
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
+
+@api_router.get("/trainings/{tid}/instruktur-history")
+async def instruktur_history(tid: str, nama: Optional[str] = None, current=Depends(get_current_user)):
+    query: dict = {"training_id": tid}
+    if nama:
+        query["instruktur_nama"] = nama
+    docs = await db.honor_instruktur_history.find(query).sort("changed_at", -1).to_list(500)
+    return [
+        {
+            "instruktur_nama": d.get("instruktur_nama"),
+            "action": d.get("action"),
+            "kode_transaksi": d.get("kode_transaksi", ""),
+            "status_bayar": d.get("status_bayar", ""),
+            "nilai_bruto": d.get("nilai_bruto", 0),
+            "tgl_mulai_mengajar": d.get("tgl_mulai_mengajar", ""),
+            "tgl_selesai_mengajar": d.get("tgl_selesai_mengajar", ""),
+            "pic": d.get("pic", ""),
+            "changed_by": d.get("changed_by"),
+            "changed_by_name": d.get("changed_by_name"),
+            "changed_at": d.get("changed_at"),
+        }
+        for d in docs
+    ]
 
 @api_router.get("/trainings/{tid}/honor-history")
 async def honor_history(tid: str, current=Depends(get_current_user)):
@@ -536,7 +621,7 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
 
 # ------------------------------------------------------------------ rekap pembayaran honor
 async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Optional[str], status: Optional[str]):
-    query: dict = {"honor_status": "Selesai"}
+    query: dict = {"honor_status": {"$in": ["Selesai", "Diproses Sebagian"]}}
     docs = await db.trainings.find(query).sort("honor_processed_at", -1).to_list(3000)
     rows = []
     for d in docs:
@@ -551,6 +636,8 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
             continue
         jam_map = {i.get("nama"): i.get("jam_mengajar", 0) for i in (d.get("instruktur", []) or [])}
         for p in pembayaran:
+            if not p.get("diproses", True):
+                continue
             nm = p.get("nama", "")
             if nama and nama.lower() not in nm.lower():
                 continue
