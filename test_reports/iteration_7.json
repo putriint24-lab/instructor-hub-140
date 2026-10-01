@@ -1,0 +1,22 @@
+{
+  "summary": "Frontend-only testing of HONOR per-instruktur feature on Jadwal Pembelajaran page. All critical flows PASS: 3-state honor badges with correct colors (Belum Diproses red / Diproses Sebagian amber / Selesai green), per-instruktur dialog with checkbox+kode+status+bruto+tgl_mulai+tgl_selesai, per-row validation (PIC wajib, Kode wajib for diproses, Tanggal mulai & selesai wajib), partial processing updates status to 'Diproses Sebagian', completing all instruktur updates to 'Selesai', per-instruktur history popover works and shows TRX code+bruto+dates+PIC, filter dropdown has all 4 options (Belum Diproses, Diproses Sebagian, Selesai, Belum Selesai) and filters correctly, Rekap Pembayaran Honor includes rows from 'Diproses Sebagian' trainings (only processed instruktur).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "openHonorPay prefills tgl_mulai/tgl_selesai from training start/end dates (r.tgl_mulai / r.tgl_selesai). This is a convenience UX, so the 'wajib' validation only triggers if user explicitly clears the dates. If strict empty-by-default is desired for UX, remove the fallback prefill — otherwise this is acceptable."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026",
+  "seed_data_creation": "Processed honor for 2 trainings: (1) PEMELIHARAAN PEMUTUS TENAGA periode 13 -> Selesai (IWAN TUMIRAN TRX-X-001 Rp1.500.000; TUNJUNG SARONO TRX-X-001 Rp1.000.000). (2) Previously-seeded earlier test left ASESMEN KONDISI SUTT/SUTET periode 2 as 'Diproses Sebagian' with CAHYONO WIDIADI + RIYANTO processed (TRX-TEST-001/002). Also one more Partial (WIDYATNO on MANAJEMEN RISIKO PENGAMANAN periode 2) and one Selesai (WORKSHOP REFRESHMENT COLONY BBES LEVEL 2 periode 1 - ZAINAL ARIFIN TRX-EDITED-0). DB NOT reset.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Honor badges show in colors: red=Belum Diproses, amber=Diproses Sebagian, emerald=Selesai. Each row-dialog pre-fills dates from training's tgl_mulai/tgl_selesai (convenience). Validation order on save: (1) PIC wajib, (2) Kode wajib for each diproses, (3) Tanggal mulai & selesai wajib for each diproses. Rekap Pembayaran Honor now lists per-instruktur rows and includes trainings with partial processing (only diproses=true rows). Several test rows were created with TRX-X-* and TRX-TEST-* codes.",
+  "rca of the issue": "No bugs found."
+}
