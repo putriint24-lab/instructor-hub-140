@@ -165,12 +165,20 @@ def serialize(doc: dict) -> dict:
     doc["id"] = str(doc.pop("_id"))
     return doc
 
-def validate_instructors(instr: List[Instruktur]):
+def validate_instructors(instr: List[Instruktur], tgl_mulai: Optional[str] = None, tgl_selesai: Optional[str] = None):
     if len(instr) > 10:
         raise HTTPException(status_code=400, detail="Maksimal 10 instruktur per judul pembelajaran")
     for i in instr:
         if i.jam_mengajar < 0 or i.jam_mengajar > 150:
             raise HTTPException(status_code=400, detail="Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran")
+        tm = (i.tgl_mulai_mengajar or "").strip()
+        ts = (i.tgl_selesai_mengajar or "").strip()
+        if tm and ts and tm > ts:
+            raise HTTPException(status_code=400, detail=f"Tanggal mulai mengajar '{i.nama}' tidak boleh melewati tanggal selesai mengajar")
+        if tgl_mulai and tm and tm < tgl_mulai:
+            raise HTTPException(status_code=400, detail=f"Tanggal mulai mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
+        if tgl_selesai and ts and ts > tgl_selesai:
+            raise HTTPException(status_code=400, detail=f"Tanggal selesai mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
 
 # ------------------------------------------------------------------ auth routes
 @api_router.post("/auth/login")
@@ -218,7 +226,7 @@ async def list_trainings(
 
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
-    validate_instructors(body.instruktur)
+    validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     doc = body.model_dump()
     now = datetime.now(timezone.utc).isoformat()
     doc["created_at"] = now
@@ -282,7 +290,7 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
 
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
-    validate_instructors(body.instruktur)
+    validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
@@ -655,6 +663,8 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
                 "jam_mengajar": jam_map.get(nm, 0),
                 "nilai_bruto": float(p.get("nilai_bruto", 0) or 0),
                 "kode_transaksi": p.get("kode_transaksi", ""),
+                "tgl_mulai_mengajar": p.get("tgl_mulai_mengajar", ""),
+                "tgl_selesai_mengajar": p.get("tgl_selesai_mengajar", ""),
                 "honor_processed_at": d.get("honor_processed_at"),
                 "status_bayar": p.get("status_bayar", ""),
             })
@@ -695,7 +705,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
     ws["A2"].font = Font(italic=True, color="475569")
 
     headers = ["No", "Kode", "Judul Pembelajaran", "Jenis Pembelajaran", "Periode Pembelajaran", "Nama Instruktur",
-               "Durasi Mengajar (JP)", "Jumlah Honor (Rp)", "Kode Transaksi",
+               "Durasi Mengajar (JP)", "Periode Mengajar", "Jumlah Honor (Rp)", "Kode Transaksi",
                "Tanggal Honor Diproses", "Status Pembayaran"]
     hr = 4
     for ci, h in enumerate(headers, 1):
@@ -703,6 +713,9 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
     for ri, it in enumerate(data["items"], start=hr + 1):
         periode = f"{it['tgl_mulai']} s/d {it['tgl_selesai']}"
+        periode_mengajar = ""
+        if it.get("tgl_mulai_mengajar") or it.get("tgl_selesai_mengajar"):
+            periode_mengajar = f"{it.get('tgl_mulai_mengajar', '')} s/d {it.get('tgl_selesai_mengajar', '')}"
         processed = ""
         if it.get("honor_processed_at"):
             try:
@@ -710,17 +723,17 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
             except Exception:
                 processed = it["honor_processed_at"]
         row = [ri - hr, it["kode_judul"], it["nm_judul"], it.get("jenis_diklat", ""), periode, it["nama_instruktur"],
-               it["jam_mengajar"], it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"]]
+               it["jam_mengajar"], periode_mengajar, it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"]]
         for ci, val in enumerate(row, 1):
             cell = ws.cell(ri, ci, val)
             cell.border = border
-            if ci == 8:
+            if ci == 9:
                 cell.number_format = '#,##0'
     # total row
     tr = hr + 1 + len(data["items"])
-    ws.cell(tr, 7, "TOTAL").font = Font(bold=True)
-    tc = ws.cell(tr, 8, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
-    widths = [5, 14, 40, 20, 26, 26, 16, 18, 18, 20, 18]
+    ws.cell(tr, 8, "TOTAL").font = Font(bold=True)
+    tc = ws.cell(tr, 9, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
+    widths = [5, 14, 40, 20, 26, 26, 16, 26, 18, 18, 20, 18]
     for ci, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "A5"

@@ -22,9 +22,10 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
+import { InstrukturTimeline } from "@/components/InstrukturTimeline";
 import {
   JENIS_OPTIONS, STATUS_OPTIONS, JENIS_COLOR, STATUS_COLOR, formatTanggal, formatRupiah,
 } from "@/lib/constants";
@@ -428,11 +429,11 @@ export default function Jadwal() {
                               <Users className="h-3.5 w-3.5" /> {r.instruktur.length}
                             </button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-80 p-0" align="end">
+                          <PopoverContent className="w-96 p-0" align="end">
                             <div className="px-3 py-2 border-b border-border bg-muted/50 font-display font-semibold text-sm">
                               Instruktur ({r.instruktur.length})
                             </div>
-                            <div className="max-h-64 overflow-y-auto divide-y divide-border">
+                            <div className="max-h-56 overflow-y-auto divide-y divide-border">
                               {r.instruktur.map((it, i) => (
                                 <div key={i} className="px-3 py-2 text-sm">
                                   <div className="flex items-center justify-between gap-2">
@@ -445,8 +446,17 @@ export default function Jadwal() {
                                     {it.nip && <span className="inline-flex items-center gap-1"><IdCard className="h-3 w-3" />{it.nip}</span>}
                                     {it.no_hp && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{it.no_hp}</span>}
                                   </div>
+                                  {(it.tgl_mulai_mengajar || it.tgl_selesai_mengajar) && (
+                                    <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1">
+                                      <CalendarRange className="h-3 w-3" /> {formatTanggal(it.tgl_mulai_mengajar)} → {formatTanggal(it.tgl_selesai_mengajar)}
+                                    </div>
+                                  )}
                                 </div>
                               ))}
+                            </div>
+                            <div className="px-3 py-2.5 border-t border-border">
+                              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Mengajar</div>
+                              <InstrukturTimeline training={r} />
                             </div>
                           </PopoverContent>
                         </Popover>

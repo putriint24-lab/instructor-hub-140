@@ -201,6 +201,7 @@ export default function RekapHonor() {
                 <TableHead className="whitespace-nowrap">Periode Pembelajaran</TableHead>
                 <TableHead className="min-w-[160px]">Nama Instruktur</TableHead>
                 <TableHead className="text-center whitespace-nowrap">Durasi (JP)</TableHead>
+                <TableHead className="whitespace-nowrap">Periode Mengajar</TableHead>
                 <TableHead className="text-right whitespace-nowrap">Jumlah Honor</TableHead>
                 <TableHead className="whitespace-nowrap">Kode Transaksi</TableHead>
                 <TableHead className="whitespace-nowrap">Tgl Diproses</TableHead>
@@ -209,7 +210,7 @@ export default function RekapHonor() {
             </TableHeader>
             <TableBody>
               {data.items.length === 0 ? (
-                <TableRow><TableCell colSpan={10} className="text-center py-10 text-muted-foreground">Belum ada data pembayaran honor.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={11} className="text-center py-10 text-muted-foreground">Belum ada data pembayaran honor.</TableCell></TableRow>
               ) : (
                 data.items.map((r, i) => (
                   <TableRow key={i} data-testid={`honor-row-${i}`} className="hover:bg-muted/40">
@@ -219,6 +220,7 @@ export default function RekapHonor() {
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)} → {formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="font-medium">{r.nama_instruktur}</TableCell>
                     <TableCell className="text-center tabular-nums">{r.jam_mengajar}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">{(r.tgl_mulai_mengajar || r.tgl_selesai_mengajar) ? <>{formatTanggal(r.tgl_mulai_mengajar)} → {formatTanggal(r.tgl_selesai_mengajar)}</> : <span className="text-muted-foreground text-xs">-</span>}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums whitespace-nowrap">{formatRupiah(r.nilai_bruto)}</TableCell>
                     <TableCell className="font-mono text-sm whitespace-nowrap">{r.kode_transaksi || "-"}</TableCell>
                     <TableCell className="text-sm whitespace-nowrap">{fmtDateTime(r.honor_processed_at)}</TableCell>

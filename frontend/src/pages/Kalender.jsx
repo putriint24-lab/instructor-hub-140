@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin } from "lucide-react";
 import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { InstrukturTimeline } from "@/components/InstrukturTimeline";
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const DAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -18,7 +20,7 @@ function inRange(date, r) {
   return t >= toDate(r.tgl_mulai).getTime() && t <= toDate(r.tgl_selesai).getTime();
 }
 
-function MonthView({ rows, cursor, setCursor }) {
+function MonthView({ rows, cursor, setCursor, onSelect }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const cells = useMemo(() => {
@@ -62,10 +64,10 @@ function MonthView({ rows, cursor, setCursor }) {
                     </div>
                     <div className="space-y-1">
                       {events.slice(0, 3).map((e) => (
-                        <div key={e.id} title={e.nm_judul}
-                          className={`text-[10px] leading-tight px-1.5 py-1 rounded border truncate ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
+                        <button key={e.id} title={e.nm_judul} onClick={() => onSelect?.(e)}
+                          className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border truncate cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
                           {e.nm_judul}
-                        </div>
+                        </button>
                       ))}
                       {events.length > 3 && <div className="text-[10px] text-muted-foreground px-1">+{events.length - 3} lainnya</div>}
                     </div>
@@ -80,7 +82,7 @@ function MonthView({ rows, cursor, setCursor }) {
   );
 }
 
-function WeekView({ rows, weekStart, setWeekStart }) {
+function WeekView({ rows, weekStart, setWeekStart, onSelect }) {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekEnd = days[6];
   const today = toDate(new Date()).getTime();
@@ -138,11 +140,11 @@ function WeekView({ rows, weekStart, setWeekStart }) {
                   return (
                     <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${isToday ? "bg-primary/5" : ""}`}>
                       {evs.map((e) => (
-                        <div key={e.id} title={`${e.nm_judul} · ${METODE_LABEL[e.metode] || e.metode} · ${e.jp} JP`}
-                          className={`text-[10px] leading-tight px-1.5 py-1 rounded border ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
+                        <button key={e.id} title={`${e.nm_judul} · ${METODE_LABEL[e.metode] || e.metode} · ${e.jp} JP`} onClick={() => onSelect?.(e)}
+                          className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
                           <div className="font-semibold truncate">{e.nm_judul}</div>
                           <div className="opacity-70">{e.metode} · {e.jp} JP · Angk.{e.angkatan}</div>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   );
@@ -161,6 +163,7 @@ export default function Kalender() {
   const [mode, setMode] = useState("bulan"); // bulan | minggu
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [selected, setSelected] = useState(null);
 
   useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
 
@@ -169,7 +172,7 @@ export default function Kalender() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight">Kalender Pembelajaran</h1>
-          <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu tiap ruang.</p>
+          <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu tiap ruang. Klik jadwal untuk melihat timeline instruktur.</p>
         </div>
         <div className="inline-flex rounded-md border border-border bg-card p-1">
           <button data-testid="view-bulan" onClick={() => setMode("bulan")}
@@ -184,9 +187,9 @@ export default function Kalender() {
       </div>
 
       {mode === "bulan" ? (
-        <MonthView rows={rows} cursor={cursor} setCursor={setCursor} />
+        <MonthView rows={rows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} />
       ) : (
-        <WeekView rows={rows} weekStart={weekStart} setWeekStart={setWeekStart} />
+        <WeekView rows={rows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} />
       )}
 
       <div className="flex flex-wrap gap-3">
@@ -194,6 +197,29 @@ export default function Kalender() {
           <Badge key={j} variant="outline" className={JENIS_COLOR[j]}>{j}</Badge>
         ))}
       </div>
+
+      <Dialog open={!!selected} onOpenChange={(o) => { if (!o) setSelected(null); }}>
+        <DialogContent className="max-w-xl" data-testid="kalender-detail-dialog">
+          <DialogHeader>
+            <DialogTitle className="font-display">{selected?.nm_judul}</DialogTitle>
+            <DialogDescription>{selected?.kode_judul} · Angkatan {selected?.angkatan}</DialogDescription>
+          </DialogHeader>
+          {selected && (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-primary" /><span>{formatTanggal(selected.tgl_mulai)} → {formatTanggal(selected.tgl_selesai)}</span></div>
+                <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /><span>{selected.ruang || "-"}</span></div>
+                <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /><span>{selected.jp} JP · {METODE_LABEL[selected.metode] || selected.metode}</span></div>
+                <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>{selected.instruktur?.length || 0} instruktur</span></div>
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Mengajar Instruktur</div>
+                <InstrukturTimeline training={selected} />
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
