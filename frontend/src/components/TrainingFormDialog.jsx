@@ -19,7 +19,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, jumlah_peserta: 24,
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0,
   ruang: "HSSE 201", jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
 };
 
@@ -84,7 +84,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     const payload = {
       ...form,
       angkatan: Number(form.angkatan) || 1,
-      jumlah_peserta: Number(form.jumlah_peserta) || 0,
+      rencana_peserta: Number(form.rencana_peserta) || 0,
+      realisasi_peserta: Number(form.realisasi_peserta) || 0,
       jp: Number(form.jp) || 0,
       instruktur: form.instruktur.map((i) => ({
         nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: Number(i.jam_mengajar) || 0,
@@ -173,9 +174,14 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   onChange={(e) => set("angkatan", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Jumlah Peserta</Label>
-                <Input type="number" min="0" value={form.jumlah_peserta}
-                  onChange={(e) => set("jumlah_peserta", e.target.value)} />
+                <Label className="text-xs uppercase tracking-wider font-semibold">Rencana Peserta</Label>
+                <Input data-testid="form-rencana-peserta-input" type="number" min="0" value={form.rencana_peserta}
+                  onChange={(e) => set("rencana_peserta", e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase tracking-wider font-semibold">Realisasi Peserta</Label>
+                <Input data-testid="form-realisasi-peserta-input" type="number" min="0" value={form.realisasi_peserta}
+                  onChange={(e) => set("realisasi_peserta", e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">JP (Jam Pelajaran)</Label>

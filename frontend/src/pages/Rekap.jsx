@@ -172,13 +172,14 @@ export default function Rekap() {
                       <TableHead>Jenis</TableHead>
                       <TableHead className="whitespace-nowrap">Jadwal</TableHead>
                       <TableHead>Ruang</TableHead>
-                      <TableHead className="text-center">Peserta</TableHead>
+                      <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>
+                      <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.items.length === 0 ? (
-                      <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">Tidak ada kelas pada periode ini.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">Tidak ada kelas pada periode ini.</TableCell></TableRow>
                     ) : (
                       data.items.map((r) => (
                         <TableRow key={r.id} data-testid={`rekap-item-${r.id}`} className="hover:bg-muted/40">
@@ -186,7 +187,8 @@ export default function Rekap() {
                           <TableCell><Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge></TableCell>
                           <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)} → {formatTanggal(r.tgl_selesai)}</TableCell>
                           <TableCell className="text-sm whitespace-nowrap">{r.ruang}</TableCell>
-                          <TableCell className="text-center">{r.jumlah_peserta}</TableCell>
+                          <TableCell className="text-center">{r.rencana_peserta}</TableCell>
+                          <TableCell className="text-center">{r.realisasi_peserta}</TableCell>
                           <TableCell><Badge variant="outline" className={STATUS_COLOR[r.status] || ""}>{r.status}</Badge></TableCell>
                         </TableRow>
                       ))

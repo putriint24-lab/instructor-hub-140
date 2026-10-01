@@ -19,6 +19,11 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Features added — 2026-09-30 (lanjutan)
+- **Edit honor "Selesai"**: badge Selesai dapat diklik → Detail → tombol "Ubah Honor" membuka dialog pembayaran terisi otomatis untuk koreksi (tersimpan + tercatat di riwayat).
+- **Template import jadwal + Status Pembelajaran**: kolom "Status Pembelajaran" ditambahkan (Draft/Terjadwal/Berlangsung/Selesai, default Terjadwal).
+- **Rencana & Realisasi Peserta**: field `jumlah_peserta` di-rename menjadi `rencana_peserta`; ditambah field baru `realisasi_peserta`. Template import jadwal kini punya kolom "Rencana Peserta". Tabel Jadwal & Rekap menampilkan kolom Rencana + Realisasi; export rekap & rekap API disesuaikan (total_realisasi). Migrasi DB 38 data lama + seed_data.json diperbarui.
+
 ## Features added — 2026-09-30
 - **Nilai Bruto Honor per instruktur** pada dialog Proses Pembayaran Honor (field `nilai_bruto`, tampilan format ribuan titik). Ditampilkan juga di dialog Detail Honor.
 - **Halaman baru "Rekap Pembayaran Honor"** (`/rekap-honor`, nav `nav-rekap-honor`): tabel rekapitulasi semua instruktur dari jadwal yang honornya sudah diproses. Kolom: Kode, Judul Pembelajaran, Periode Pembelajaran, Nama Instruktur, Durasi Mengajar (JP), Jumlah Honor (Rp), Kode Transaksi, Tanggal Honor Diproses, Status Pembayaran. Ada filter (periode, nama instruktur, status) + summary card + Export Excel.

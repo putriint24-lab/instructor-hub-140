@@ -100,7 +100,8 @@ class TrainingBase(BaseModel):
     tgl_mulai: str
     tgl_selesai: str
     angkatan: int = 1
-    jumlah_peserta: int = 0
+    rencana_peserta: int = 0
+    realisasi_peserta: int = 0
     ruang: str = ""
     jp: int = 0
     status: str = "Terjadwal"
@@ -374,7 +375,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
     docs = await db.trainings.find({}).to_list(2000)
     total_kelas = len(docs)
     total_jp = sum(int(d.get("jp") or 0) for d in docs)
-    total_peserta = sum(int(d.get("jumlah_peserta") or 0) for d in docs)
+    total_peserta = sum(int(d.get("rencana_peserta") or 0) for d in docs)
     instr_set = set()
     total_jam_mengajar = 0
     by_jenis: dict = {}
@@ -415,6 +416,7 @@ async def _rekap_data(start: str, end: str):
     by_jenis: dict = {}
     total_jp = 0
     total_peserta = 0
+    total_realisasi = 0
     items = []
     for d in docs:
         room = d.get("ruang") or "Tanpa Ruang"
@@ -422,7 +424,8 @@ async def _rekap_data(start: str, end: str):
         j = d.get("jenis_diklat", "Lainnya")
         by_jenis[j] = by_jenis.get(j, 0) + 1
         total_jp += int(d.get("jp") or 0)
-        total_peserta += int(d.get("jumlah_peserta") or 0)
+        total_peserta += int(d.get("rencana_peserta") or 0)
+        total_realisasi += int(d.get("realisasi_peserta") or 0)
         items.append({
             "id": str(d["_id"]),
             "kode_judul": d.get("kode_judul"),
@@ -432,7 +435,8 @@ async def _rekap_data(start: str, end: str):
             "tgl_mulai": d.get("tgl_mulai"),
             "tgl_selesai": d.get("tgl_selesai"),
             "angkatan": d.get("angkatan"),
-            "jumlah_peserta": d.get("jumlah_peserta"),
+            "rencana_peserta": d.get("rencana_peserta"),
+            "realisasi_peserta": d.get("realisasi_peserta"),
             "ruang": room,
             "jp": d.get("jp"),
             "status": d.get("status"),
@@ -448,6 +452,7 @@ async def _rekap_data(start: str, end: str):
         "total_ruang": len(rooms),
         "total_jp": total_jp,
         "total_peserta": total_peserta,
+        "total_realisasi": total_realisasi,
         "rooms": rooms_list,
         "by_jenis": [{"name": k, "value": v} for k, v in by_jenis.items()],
         "items": items,
@@ -503,13 +508,13 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Peserta", "Ruang", "JP", "Status"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Ruang", "JP", "Status"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
     for ri, it in enumerate(data["items"], start=2):
         row = [ri - 1, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["metode"],
-               it["tgl_mulai"], it["tgl_selesai"], it["angkatan"], it["jumlah_peserta"],
+               it["tgl_mulai"], it["tgl_selesai"], it["angkatan"], it["rencana_peserta"], it["realisasi_peserta"],
                it["ruang"], it["jp"], it["status"]]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
@@ -890,9 +895,9 @@ def _norm_metode(v):
 @api_router.get("/jadwal/template")
 async def template_jadwal(current=Depends(get_current_user)):
     return _template_response(
-        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode", "Status Pembelajaran"],
-        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL", "Terjadwal"],
-         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL", "Berlangsung"]],
+        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode", "Status Pembelajaran", "Rencana Peserta"],
+        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL", "Terjadwal", 25],
+         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL", "Berlangsung", 30]],
         "Template Jadwal",
         "template_jadwal_pembelajaran.xlsx",
     )
@@ -933,6 +938,8 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             cols["metode"] = c
         elif "status" in h and "honor" not in h and "bayar" not in h:
             cols["status"] = c
+        elif "peserta" in h:
+            cols["peserta"] = c
         elif "nama" in h and "nama" not in cols:
             cols["nama"] = c
     if "nama" not in cols:
@@ -948,6 +955,11 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             jp = int(float(jp_raw)) if jp_raw else 0
         except ValueError:
             jp = 0
+        peserta_raw = _val(ws.cell(r, cols["peserta"]).value) if "peserta" in cols else "0"
+        try:
+            rencana = int(float(peserta_raw)) if peserta_raw else 0
+        except ValueError:
+            rencana = 0
         rows.append({
             "kode_judul": _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else "",
             "nm_judul": nama,
@@ -956,7 +968,8 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             "tgl_mulai": _parse_date(ws.cell(r, cols["mulai"]).value) if "mulai" in cols else "",
             "tgl_selesai": _parse_date(ws.cell(r, cols["selesai"]).value) if "selesai" in cols else "",
             "angkatan": 1,
-            "jumlah_peserta": 0,
+            "rencana_peserta": rencana,
+            "realisasi_peserta": 0,
             "ruang": "",
             "jp": jp,
             "status": _norm_status(ws.cell(r, cols["status"]).value) if "status" in cols else "Terjadwal",

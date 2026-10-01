@@ -1,926 +1,964 @@
 [
- {
-  "kode_judul": "B.1.126.011.3",
-  "nm_judul": "WORKSHOP REFRESHMENT COLONY BESS LEVEL 2 periode 1",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "SL",
-  "tgl_mulai": "2026-01-12",
-  "tgl_selesai": "2026-01-14",
-  "angkatan": 2,
-  "jumlah_peserta": 24,
-  "ruang": "EB 101",
-  "jp": 40,
-  "status": "Berlangsung",
-  "instruktur": [
-   {
-    "nama": "ZAINAL ARIFIN",
-    "nip": "6995013Z",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.237.118.4",
-  "nm_judul": "MANAJEMEN RISIKO PENGAMANAN periode 2",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "SL",
-  "tgl_mulai": "2026-01-18",
-  "tgl_selesai": "2026-01-21",
-  "angkatan": 3,
-  "jumlah_peserta": 16,
-  "ruang": "EB 101",
-  "jp": 40,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "WIDYATNO",
-    "nip": "6989017JA",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.255.110.2",
-  "nm_judul": "ASESMEN KONDISI SUTT/SUTET periode 2",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "DL",
-  "tgl_mulai": "2026-01-22",
-  "tgl_selesai": "2026-01-24",
-  "angkatan": 1,
-  "jumlah_peserta": 30,
-  "ruang": "HSSE 201",
-  "jp": 32,
-  "status": "Draft",
-  "instruktur": [
-   {
-    "nama": "CAHYONO WIDIADI",
-    "nip": "",
-    "no_hp": "",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "RIYANTO",
-    "nip": "6185376K3",
-    "no_hp": "",
-    "jam_mengajar": 24
-   },
-   {
-    "nama": "SUBRONTO",
-    "nip": "6792041K3",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.111.068.2",
-  "nm_judul": "TEKNIK ASESMEN RISIKO periode 2",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "SL",
-  "tgl_mulai": "2026-01-27",
-  "tgl_selesai": "2026-01-30",
-  "angkatan": 3,
-  "jumlah_peserta": 16,
-  "ruang": "EB 101",
-  "jp": 24,
-  "status": "Selesai",
-  "instruktur": [
-   {
-    "nama": "KHOIRUR ROHMAT",
-    "nip": "7094102G",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.174.058.2",
-  "nm_judul": "MANAJEMEN RISIKO DASAR LEVEL INDIVIDU periode 3",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "DL",
-  "tgl_mulai": "2026-01-30",
-  "tgl_selesai": "2026-02-03",
-  "angkatan": 1,
-  "jumlah_peserta": 24,
-  "ruang": "HSSE 201",
-  "jp": 16,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "JONATAN HALOMOAN",
-    "nip": "95171010ZY",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.162.120.4",
-  "nm_judul": "SISTEM MANAJEMEN KESELAMATAN DAN KESEHATAN KERJA (SMK3) TINGKAT DASAR periode 9",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "HL",
-  "tgl_mulai": "2026-02-02",
-  "tgl_selesai": "2026-02-06",
-  "angkatan": 4,
-  "jumlah_peserta": 40,
-  "ruang": "ONLINE ZOOM",
-  "jp": 40,
-  "status": "Draft",
-  "instruktur": [
-   {
-    "nama": "INDRIYANI WIDAYATI",
-    "nip": "6895009S",
-    "no_hp": "",
-    "jam_mengajar": 32
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.158.044.2",
-  "nm_judul": "TEKNIK PENGAWASAN K2/K3 PADA PEKERJAAN TRANSMISI periode 6",
-  "jenis_diklat": "ACADEMY",
-  "metode": "DL",
-  "tgl_mulai": "2026-02-07",
-  "tgl_selesai": "2026-02-11",
-  "angkatan": 3,
-  "jumlah_peserta": 16,
-  "ruang": "EB 101",
-  "jp": 16,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "SUBRONTO",
-    "nip": "6792041K3",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.121.086.4",
-  "nm_judul": "PEMELIHARAAN PEMUTUS TENAGA, PEMISAH DAN KOMPRESOR periode 13",
-  "jenis_diklat": "PENUGASAN",
-  "metode": "HL",
-  "tgl_mulai": "2026-02-11",
-  "tgl_selesai": "2026-02-14",
-  "angkatan": 3,
-  "jumlah_peserta": 32,
-  "ruang": "EB 201",
-  "jp": 32,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "IWAN TUMIRAN",
-    "nip": "ITTNPP301",
-    "no_hp": "",
-    "jam_mengajar": 16
-   },
-   {
-    "nama": "TUNJUNG SARONO",
-    "nip": "5778145K3",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.168.058.1",
-  "nm_judul": "PERHITUNGAN SETTING PROTEKSI GARDU INDUK periode 2",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "DL",
-  "tgl_mulai": "2026-02-16",
-  "tgl_selesai": "2026-02-18",
-  "angkatan": 3,
-  "jumlah_peserta": 32,
-  "ruang": "KELAS A",
-  "jp": 24,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "MOKHAMAD TOHA",
-    "nip": "6384645K3",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.146.001.3",
-  "nm_judul": "PEMBELAJARAN MANAJEMEN RiSIKO DASAR LEVEL ORGANISASI periode 3",
-  "jenis_diklat": "PIL",
-  "metode": "SL",
-  "tgl_mulai": "2026-02-19",
-  "tgl_selesai": "2026-02-21",
-  "angkatan": 4,
-  "jumlah_peserta": 24,
-  "ruang": "EB 201",
-  "jp": 24,
-  "status": "Draft",
-  "instruktur": [
-   {
-    "nama": "JONATAN HALOMOAN",
-    "nip": "95171010ZY",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.122.019.4",
-  "nm_judul": "MANAJEMEN RISIKO DASAR LEVEL INDIVIDU periode 6",
-  "jenis_diklat": "PENUGASAN",
-  "metode": "SL",
-  "tgl_mulai": "2026-02-21",
-  "tgl_selesai": "2026-02-23",
-  "angkatan": 4,
-  "jumlah_peserta": 16,
-  "ruang": "LAB SCADA",
-  "jp": 32,
-  "status": "Berlangsung",
-  "instruktur": [
-   {
-    "nama": "MARIO HADI KUSUMA",
-    "nip": "8711315Z",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.268.115.4",
-  "nm_judul": "APLIKASI YANBUNG MOBILE periode 1",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "HL",
-  "tgl_mulai": "2026-02-26",
-  "tgl_selesai": "2026-02-28",
-  "angkatan": 4,
-  "jumlah_peserta": 20,
-  "ruang": "LAB SCADA",
-  "jp": 24,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "BASITH FERY SETIAWAN",
-    "nip": "8406012J",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.121.004.1",
-  "nm_judul": "PEMELIHARAAN PROTEKSI TRANSMISI periode 2",
-  "jenis_diklat": "ACADEMY",
-  "metode": "HL",
-  "tgl_mulai": "2026-03-04",
-  "tgl_selesai": "2026-03-08",
-  "angkatan": 3,
-  "jumlah_peserta": 16,
-  "ruang": "KELAS B",
-  "jp": 40,
-  "status": "Draft",
-  "instruktur": [
-   {
-    "nama": "ERVIN SAPUTRA",
-    "nip": "8106354Z",
-    "no_hp": "",
-    "jam_mengajar": 16
-   },
-   {
-    "nama": "HERU PRIYATNO",
-    "nip": "",
-    "no_hp": "87101025Z",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "JOIN IKP KKJ",
-    "nip": "",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.260.069.2",
-  "nm_judul": "BILLING MANAGEMENT periode 1",
-  "jenis_diklat": "PIL",
-  "metode": "DL",
-  "tgl_mulai": "2026-03-05",
-  "tgl_selesai": "2026-03-09",
-  "angkatan": 1,
-  "jumlah_peserta": 30,
-  "ruang": "HSSE 301",
-  "jp": 16,
-  "status": "Berlangsung",
-  "instruktur": [
-   {
-    "nama": "DIKKI TESNA SANTOSA",
-    "nip": "90161099ZY",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.164.104.1",
-  "nm_judul": "TATA KELOLA PEMBANGKIT UNTUK ASSET MANAGER periode 2",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "SL",
-  "tgl_mulai": "2026-03-09",
-  "tgl_selesai": "2026-03-13",
-  "angkatan": 2,
-  "jumlah_peserta": 20,
-  "ruang": "ONLINE ZOOM",
-  "jp": 40,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "SATRIO WAHYUDI",
-    "nip": "7602006JA",
-    "no_hp": "",
-    "jam_mengajar": 32
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.296.006.2",
-  "nm_judul": "PERENCANAAN DAN EVALUASI DEFENSE SCHEME periode 1",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "HL",
-  "tgl_mulai": "2026-03-13",
-  "tgl_selesai": "2026-03-16",
-  "angkatan": 2,
-  "jumlah_peserta": 24,
-  "ruang": "LAB SCADA",
-  "jp": 32,
-  "status": "Draft",
-  "instruktur": [
-   {
-    "nama": "YONNY WICAKSONO",
-    "nip": "89161078ZY",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.168.087.1",
-  "nm_judul": "SUPERVISI PDKB GI/ GITET periode 2",
-  "jenis_diklat": "ACADEMY",
-  "metode": "HL",
-  "tgl_mulai": "2026-03-18",
-  "tgl_selesai": "2026-03-20",
-  "angkatan": 4,
-  "jumlah_peserta": 24,
-  "ruang": "LAB SCADA",
-  "jp": 40,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "ERI YAWANTORO",
-    "nip": "9008170P3B",
-    "no_hp": "",
-    "jam_mengajar": 32
-   },
-   {
-    "nama": "PETER PARADA MANJORANG (OPERATOR GI)",
-    "nip": "",
-    "no_hp": "",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "YULI KRISTIANTO",
-    "nip": "8404030P3B",
-    "no_hp": "",
-    "jam_mengajar": 32
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.121.120.4",
-  "nm_judul": "IDEATION & EXECUTION LDP IV - UJI IDP (Gelombang 2) periode 5",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "DL",
-  "tgl_mulai": "2026-03-24",
-  "tgl_selesai": "2026-03-26",
-  "angkatan": 4,
-  "jumlah_peserta": 16,
-  "ruang": "ONLINE ZOOM",
-  "jp": 32,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "DIAH KARIMA",
-    "nip": "8208133JAARDIYAN WISNU ADI",
-    "no_hp": "9419436ZY",
-    "jam_mengajar": 16
-   },
-   {
-    "nama": "SUNANDAR USMAN",
-    "nip": "8108433Z",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.248.012.2",
-  "nm_judul": "ANALISIS & EVALUASI DAMPAK HARMONISA PADA TRANSFORMATOR periode 1",
-  "jenis_diklat": "PENUGASAN",
-  "metode": "DL",
-  "tgl_mulai": "2026-03-26",
-  "tgl_selesai": "2026-03-28",
-  "angkatan": 3,
-  "jumlah_peserta": 20,
-  "ruang": "LAB SCADA",
-  "jp": 16,
-  "status": "Berlangsung",
-  "instruktur": [
-   {
-    "nama": "SUWADI",
-    "nip": "6284355K3",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.224.051.1",
-  "nm_judul": "MANAJEMEN RISIKO PENGAMANAN periode 6",
-  "jenis_diklat": "ACADEMY",
-  "metode": "SL",
-  "tgl_mulai": "2026-03-31",
-  "tgl_selesai": "2026-04-02",
-  "angkatan": 4,
-  "jumlah_peserta": 40,
-  "ruang": "ONLINE ZOOM",
-  "jp": 40,
-  "status": "Selesai",
-  "instruktur": [
-   {
-    "nama": "RAHMAT SUJARWADI",
-    "nip": "8206036B2",
-    "no_hp": "",
-    "jam_mengajar": 32
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.196.041.1",
-  "nm_judul": "FORMAL LEARNING STREAM RELIABILITY MANAGEMENT - PIL PLN IP UBP BARRU periode 1",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "SL",
-  "tgl_mulai": "2026-04-03",
-  "tgl_selesai": "2026-04-06",
-  "angkatan": 3,
-  "jumlah_peserta": 24,
-  "ruang": "KELAS B",
-  "jp": 16,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "IHSAN MULYAWAN",
-    "nip": "921632025I",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.164.048.1",
-  "nm_judul": "PERENCANAAN PELAYANAN PEMELIHARAAN JARINGAN DAN GARDU INDUK periode 3",
-  "jenis_diklat": "PIL",
-  "metode": "DL",
-  "tgl_mulai": "2026-04-06",
-  "tgl_selesai": "2026-04-10",
-  "angkatan": 5,
-  "jumlah_peserta": 16,
-  "ruang": "KELAS A",
-  "jp": 40,
-  "status": "Selesai",
-  "instruktur": [
-   {
-    "nama": "CAHYONO WIDIADI",
-    "nip": "6080019P2B",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.113.107.3",
-  "nm_judul": "PERENCANAAN PROTEKSI SISTEM periode 2",
-  "jenis_diklat": "ACADEMY",
-  "metode": "SL",
-  "tgl_mulai": "2026-04-10",
-  "tgl_selesai": "2026-04-13",
-  "angkatan": 3,
-  "jumlah_peserta": 30,
-  "ruang": "KELAS A",
-  "jp": 24,
-  "status": "Selesai",
-  "instruktur": [
-   {
-    "nama": "ERVIN SAPUTRA",
-    "nip": "8106354Z",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.284.011.1",
-  "nm_judul": "WIRING DAN PENGUJIAN APP TR TM PENGUKURAN LANGSUNG DAN TIDAK LANGSUNG periode 3",
-  "jenis_diklat": "PIL",
-  "metode": "DL",
-  "tgl_mulai": "2026-04-17",
-  "tgl_selesai": "2026-04-19",
-  "angkatan": 5,
-  "jumlah_peserta": 20,
-  "ruang": "LAB SCADA",
-  "jp": 40,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "ERIEK HARICAHYO",
-    "nip": "8406031K",
-    "no_hp": "",
-    "jam_mengajar": 32
-   },
-   {
-    "nama": "HUMAIDI HAMBALI",
-    "nip": "MAN UP3 BEKASI",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.165.095.3",
-  "nm_judul": "PEMBIDANGAN OJT-KEUANGAN DAN AKUNTANSI periode",
-  "jenis_diklat": "PIL",
-  "metode": "HL",
-  "tgl_mulai": "2026-04-19",
-  "tgl_selesai": "2026-04-21",
-  "angkatan": 2,
-  "jumlah_peserta": 24,
-  "ruang": "ONLINE ZOOM",
-  "jp": 40,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "JUDI WIRANTO",
-    "nip": "8106342Z",
-    "no_hp": "",
-    "jam_mengajar": 32
-   },
-   {
-    "nama": "JUWANTO",
-    "nip": "8206387Z",
-    "no_hp": "",
-    "jam_mengajar": 32
-   },
-   {
-    "nama": "LANNY WIJAYANTI",
-    "nip": "8209463Z",
-    "no_hp": "",
-    "jam_mengajar": 24
-   },
-   {
-    "nama": "MEI SULISTIYANI",
-    "nip": "9008092K",
-    "no_hp": "",
-    "jam_mengajar": 24
-   },
-   {
-    "nama": "SRI REZEKI HANDAYANI",
-    "nip": "7906106Z",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.228.116.4",
-  "nm_judul": "PEMELIHARAAN PROTEKSI TRANSMISI periode 1",
-  "jenis_diklat": "PENUGASAN",
-  "metode": "SL",
-  "tgl_mulai": "2026-04-23",
-  "tgl_selesai": "2026-04-27",
-  "angkatan": 4,
-  "jumlah_peserta": 24,
-  "ruang": "ONLINE ZOOM",
-  "jp": 40,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "HERU PRIYATNO",
-    "nip": "87101025Z",
-    "no_hp": "",
-    "jam_mengajar": 16
-   },
-   {
-    "nama": "JOIN IKP KKJ",
-    "nip": "",
-    "no_hp": "",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "MOKHAMAD TOHA",
-    "nip": "6384645K3",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.144.044.1",
-  "nm_judul": "SISTEM MANAJEMEN KESELAMATAN DAN KESEHATAN KERJA (SMK3) TINGKAT DASAR periode 3",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "SL",
-  "tgl_mulai": "2026-04-27",
-  "tgl_selesai": "2026-04-29",
-  "angkatan": 3,
-  "jumlah_peserta": 24,
-  "ruang": "EB 201",
-  "jp": 16,
-  "status": "Berlangsung",
-  "instruktur": [
-   {
-    "nama": "ANDHIP MAHDI MANGGALA",
-    "nip": "93151404ZY",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.290.068.2",
-  "nm_judul": "PERENCANAAN PELAYANAN PEMELIHARAAN JARINGAN DAN GARDU INDUK periode 1",
-  "jenis_diklat": "PIL",
-  "metode": "DL",
-  "tgl_mulai": "2026-05-03",
-  "tgl_selesai": "2026-05-06",
-  "angkatan": 3,
-  "jumlah_peserta": 16,
-  "ruang": "ONLINE ZOOM",
-  "jp": 32,
-  "status": "Draft",
-  "instruktur": [
-   {
-    "nama": "CAHYONO WIDIADI",
-    "nip": "6080019P2B",
-    "no_hp": "",
-    "jam_mengajar": 32
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.169.115.2",
-  "nm_judul": "IDEATION & EXECUTION LDP III - UJI IDP (Gelombang 3) periode 9",
-  "jenis_diklat": "PIL",
-  "metode": "DL",
-  "tgl_mulai": "2026-05-06",
-  "tgl_selesai": "2026-05-08",
-  "angkatan": 4,
-  "jumlah_peserta": 30,
-  "ruang": "LAB SCADA",
-  "jp": 16,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "FEBRIANA SARIATI MARPAUNG",
-    "nip": "8006197Z",
-    "no_hp": "",
-    "jam_mengajar": 16
-   },
-   {
-    "nama": "YUDI EKA SETIAWAN",
-    "nip": "7906136Z",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.250.063.1",
-  "nm_judul": "TEKNIK PENGAWASAN K2/K3 PADA PEKERJAAN TRANSMISI periode 4",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "DL",
-  "tgl_mulai": "2026-05-08",
-  "tgl_selesai": "2026-05-11",
-  "angkatan": 5,
-  "jumlah_peserta": 30,
-  "ruang": "ONLINE ZOOM",
-  "jp": 24,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "SUBRONTO",
-    "nip": "6792041K3",
-    "no_hp": "",
-    "jam_mengajar": 32
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.233.088.1",
-  "nm_judul": "TEKNIK ASESMEN RISIKO periode 8",
-  "jenis_diklat": "PIL",
-  "metode": "SL",
-  "tgl_mulai": "2026-05-13",
-  "tgl_selesai": "2026-05-15",
-  "angkatan": 5,
-  "jumlah_peserta": 16,
-  "ruang": "HSSE 201",
-  "jp": 24,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "DEDI SAFRIZA",
-    "nip": "7604001C",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.235.082.4",
-  "nm_judul": "WORKSHOP ETHOLOGY DAN DAMPAKNYA TERHADAP PERALATAN GI DAN JARINGAN periode 1",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "SL",
-  "tgl_mulai": "2026-05-16",
-  "tgl_selesai": "2026-05-20",
-  "angkatan": 1,
-  "jumlah_peserta": 24,
-  "ruang": "EB 201",
-  "jp": 40,
-  "status": "Selesai",
-  "instruktur": [
-   {
-    "nama": "1. MAMALIA (KANTHY ARUM .W",
-    "nip": "IPB) ,",
-    "no_hp": "",
-    "jam_mengajar": 24
-   },
-   {
-    "nama": "2. AVES (PRAMANA YUDA",
-    "nip": "ATMAJAYA)",
-    "no_hp": "",
-    "jam_mengajar": 16
-   },
-   {
-    "nama": "3. REPTIL (AMIR HAMIDI",
-    "nip": "BRIN)",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.217.036.3",
-  "nm_judul": "PEMELIHARAAN PROTEKSI GARDU INDUK periode 2",
-  "jenis_diklat": "ACADEMY",
-  "metode": "DL",
-  "tgl_mulai": "2026-05-21",
-  "tgl_selesai": "2026-05-25",
-  "angkatan": 5,
-  "jumlah_peserta": 20,
-  "ruang": "EB 201",
-  "jp": 16,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "HERU PRIYATNO",
-    "nip": "87101025Z",
-    "no_hp": "",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "JOIN IKP KKJ",
-    "nip": "",
-    "no_hp": "",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "MOKHAMAD TOHA",
-    "nip": "6384645K3",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.149.064.4",
-  "nm_judul": "P2TL UNTUK PEGAWAI PT PLN (PERSERO) TINGKAT ADMINISTRASI periode 2",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "DL",
-  "tgl_mulai": "2026-05-26",
-  "tgl_selesai": "2026-05-28",
-  "angkatan": 2,
-  "jumlah_peserta": 40,
-  "ruang": "KELAS B",
-  "jp": 32,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "MUHAMMAD ISNAINI NURUDDIN",
-    "nip": "7091065J",
-    "no_hp": "",
-    "jam_mengajar": 8
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.283.054.3",
-  "nm_judul": "PENYUSUNAN PROGRAM KERJA DAN ANGGARAN BERBASIS RISIKO periode 4",
-  "jenis_diklat": "PIL",
-  "metode": "SL",
-  "tgl_mulai": "2026-05-31",
-  "tgl_selesai": "2026-06-02",
-  "angkatan": 1,
-  "jumlah_peserta": 24,
-  "ruang": "HSSE 301",
-  "jp": 24,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "LISA FITRIANI",
-    "nip": "7594034W",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.159.060.2",
-  "nm_judul": "MANAJEMEN RISIKO DASAR LEVEL INDIVIDU periode 8",
-  "jenis_diklat": "LEADERSHIP",
-  "metode": "DL",
-  "tgl_mulai": "2026-06-02",
-  "tgl_selesai": "2026-06-05",
-  "angkatan": 1,
-  "jumlah_peserta": 32,
-  "ruang": "ONLINE ZOOM",
-  "jp": 24,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "BUDI FANI TARIGAN",
-    "nip": "8611480Z",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.200.007.2",
-  "nm_judul": "ANALISA SISTEM TENAGA MENGGUNAKAN PSS SINCAL LEVEL BASIC periode",
-  "jenis_diklat": "IKP-KKJ",
-  "metode": "HL",
-  "tgl_mulai": "2026-06-08",
-  "tgl_selesai": "2026-06-11",
-  "angkatan": 2,
-  "jumlah_peserta": 30,
-  "ruang": "HSSE 201",
-  "jp": 16,
-  "status": "Terjadwal",
-  "instruktur": [
-   {
-    "nama": "BASILIUS ADRIEL DHARMAPARAYANA",
-    "nip": "0024038ZY",
-    "no_hp": "",
-    "jam_mengajar": 8
-   },
-   {
-    "nama": "NUR ADI FIRAWAN",
-    "nip": "8508380Z",
-    "no_hp": "",
-    "jam_mengajar": 16
-   }
-  ]
- },
- {
-  "kode_judul": "B.1.287.015.1",
-  "nm_judul": "WORKSHOP PEMELIHARAAN DIGITAL SUBSTATION - PROCESS LEVEL periode 1",
-  "jenis_diklat": "ACADEMY",
-  "metode": "DL",
-  "tgl_mulai": "2026-06-12",
-  "tgl_selesai": "2026-06-15",
-  "angkatan": 2,
-  "jumlah_peserta": 20,
-  "ruang": "ONLINE ZOOM",
-  "jp": 16,
-  "status": "Selesai",
-  "instruktur": [
-   {
-    "nama": "WILMAR NOVIAR ARIF",
-    "nip": "PT NARI INDONESIA",
-    "no_hp": "",
-    "jam_mengajar": 24
-   }
-  ]
- }
+  {
+    "kode_judul": "B.1.126.011.3",
+    "nm_judul": "WORKSHOP REFRESHMENT COLONY BESS LEVEL 2 periode 1",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "SL",
+    "tgl_mulai": "2026-01-12",
+    "tgl_selesai": "2026-01-14",
+    "angkatan": 2,
+    "ruang": "EB 101",
+    "jp": 40,
+    "status": "Berlangsung",
+    "instruktur": [
+      {
+        "nama": "ZAINAL ARIFIN",
+        "nip": "6995013Z",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.237.118.4",
+    "nm_judul": "MANAJEMEN RISIKO PENGAMANAN periode 2",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "SL",
+    "tgl_mulai": "2026-01-18",
+    "tgl_selesai": "2026-01-21",
+    "angkatan": 3,
+    "ruang": "EB 101",
+    "jp": 40,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "WIDYATNO",
+        "nip": "6989017JA",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.255.110.2",
+    "nm_judul": "ASESMEN KONDISI SUTT/SUTET periode 2",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "DL",
+    "tgl_mulai": "2026-01-22",
+    "tgl_selesai": "2026-01-24",
+    "angkatan": 1,
+    "ruang": "HSSE 201",
+    "jp": 32,
+    "status": "Draft",
+    "instruktur": [
+      {
+        "nama": "CAHYONO WIDIADI",
+        "nip": "",
+        "no_hp": "",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "RIYANTO",
+        "nip": "6185376K3",
+        "no_hp": "",
+        "jam_mengajar": 24
+      },
+      {
+        "nama": "SUBRONTO",
+        "nip": "6792041K3",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 30,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.111.068.2",
+    "nm_judul": "TEKNIK ASESMEN RISIKO periode 2",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "SL",
+    "tgl_mulai": "2026-01-27",
+    "tgl_selesai": "2026-01-30",
+    "angkatan": 3,
+    "ruang": "EB 101",
+    "jp": 24,
+    "status": "Selesai",
+    "instruktur": [
+      {
+        "nama": "KHOIRUR ROHMAT",
+        "nip": "7094102G",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.174.058.2",
+    "nm_judul": "MANAJEMEN RISIKO DASAR LEVEL INDIVIDU periode 3",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "DL",
+    "tgl_mulai": "2026-01-30",
+    "tgl_selesai": "2026-02-03",
+    "angkatan": 1,
+    "ruang": "HSSE 201",
+    "jp": 16,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "JONATAN HALOMOAN",
+        "nip": "95171010ZY",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.162.120.4",
+    "nm_judul": "SISTEM MANAJEMEN KESELAMATAN DAN KESEHATAN KERJA (SMK3) TINGKAT DASAR periode 9",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "HL",
+    "tgl_mulai": "2026-02-02",
+    "tgl_selesai": "2026-02-06",
+    "angkatan": 4,
+    "ruang": "ONLINE ZOOM",
+    "jp": 40,
+    "status": "Draft",
+    "instruktur": [
+      {
+        "nama": "INDRIYANI WIDAYATI",
+        "nip": "6895009S",
+        "no_hp": "",
+        "jam_mengajar": 32
+      }
+    ],
+    "rencana_peserta": 40,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.158.044.2",
+    "nm_judul": "TEKNIK PENGAWASAN K2/K3 PADA PEKERJAAN TRANSMISI periode 6",
+    "jenis_diklat": "ACADEMY",
+    "metode": "DL",
+    "tgl_mulai": "2026-02-07",
+    "tgl_selesai": "2026-02-11",
+    "angkatan": 3,
+    "ruang": "EB 101",
+    "jp": 16,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "SUBRONTO",
+        "nip": "6792041K3",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.121.086.4",
+    "nm_judul": "PEMELIHARAAN PEMUTUS TENAGA, PEMISAH DAN KOMPRESOR periode 13",
+    "jenis_diklat": "PENUGASAN",
+    "metode": "HL",
+    "tgl_mulai": "2026-02-11",
+    "tgl_selesai": "2026-02-14",
+    "angkatan": 3,
+    "ruang": "EB 201",
+    "jp": 32,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "IWAN TUMIRAN",
+        "nip": "ITTNPP301",
+        "no_hp": "",
+        "jam_mengajar": 16
+      },
+      {
+        "nama": "TUNJUNG SARONO",
+        "nip": "5778145K3",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 32,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.168.058.1",
+    "nm_judul": "PERHITUNGAN SETTING PROTEKSI GARDU INDUK periode 2",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "DL",
+    "tgl_mulai": "2026-02-16",
+    "tgl_selesai": "2026-02-18",
+    "angkatan": 3,
+    "ruang": "KELAS A",
+    "jp": 24,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "MOKHAMAD TOHA",
+        "nip": "6384645K3",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 32,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.146.001.3",
+    "nm_judul": "PEMBELAJARAN MANAJEMEN RiSIKO DASAR LEVEL ORGANISASI periode 3",
+    "jenis_diklat": "PIL",
+    "metode": "SL",
+    "tgl_mulai": "2026-02-19",
+    "tgl_selesai": "2026-02-21",
+    "angkatan": 4,
+    "ruang": "EB 201",
+    "jp": 24,
+    "status": "Draft",
+    "instruktur": [
+      {
+        "nama": "JONATAN HALOMOAN",
+        "nip": "95171010ZY",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.122.019.4",
+    "nm_judul": "MANAJEMEN RISIKO DASAR LEVEL INDIVIDU periode 6",
+    "jenis_diklat": "PENUGASAN",
+    "metode": "SL",
+    "tgl_mulai": "2026-02-21",
+    "tgl_selesai": "2026-02-23",
+    "angkatan": 4,
+    "ruang": "LAB SCADA",
+    "jp": 32,
+    "status": "Berlangsung",
+    "instruktur": [
+      {
+        "nama": "MARIO HADI KUSUMA",
+        "nip": "8711315Z",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.268.115.4",
+    "nm_judul": "APLIKASI YANBUNG MOBILE periode 1",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "HL",
+    "tgl_mulai": "2026-02-26",
+    "tgl_selesai": "2026-02-28",
+    "angkatan": 4,
+    "ruang": "LAB SCADA",
+    "jp": 24,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "BASITH FERY SETIAWAN",
+        "nip": "8406012J",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 20,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.121.004.1",
+    "nm_judul": "PEMELIHARAAN PROTEKSI TRANSMISI periode 2",
+    "jenis_diklat": "ACADEMY",
+    "metode": "HL",
+    "tgl_mulai": "2026-03-04",
+    "tgl_selesai": "2026-03-08",
+    "angkatan": 3,
+    "ruang": "KELAS B",
+    "jp": 40,
+    "status": "Draft",
+    "instruktur": [
+      {
+        "nama": "ERVIN SAPUTRA",
+        "nip": "8106354Z",
+        "no_hp": "",
+        "jam_mengajar": 16
+      },
+      {
+        "nama": "HERU PRIYATNO",
+        "nip": "",
+        "no_hp": "87101025Z",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "JOIN IKP KKJ",
+        "nip": "",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.260.069.2",
+    "nm_judul": "BILLING MANAGEMENT periode 1",
+    "jenis_diklat": "PIL",
+    "metode": "DL",
+    "tgl_mulai": "2026-03-05",
+    "tgl_selesai": "2026-03-09",
+    "angkatan": 1,
+    "ruang": "HSSE 301",
+    "jp": 16,
+    "status": "Berlangsung",
+    "instruktur": [
+      {
+        "nama": "DIKKI TESNA SANTOSA",
+        "nip": "90161099ZY",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 30,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.164.104.1",
+    "nm_judul": "TATA KELOLA PEMBANGKIT UNTUK ASSET MANAGER periode 2",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "SL",
+    "tgl_mulai": "2026-03-09",
+    "tgl_selesai": "2026-03-13",
+    "angkatan": 2,
+    "ruang": "ONLINE ZOOM",
+    "jp": 40,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "SATRIO WAHYUDI",
+        "nip": "7602006JA",
+        "no_hp": "",
+        "jam_mengajar": 32
+      }
+    ],
+    "rencana_peserta": 20,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.296.006.2",
+    "nm_judul": "PERENCANAAN DAN EVALUASI DEFENSE SCHEME periode 1",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "HL",
+    "tgl_mulai": "2026-03-13",
+    "tgl_selesai": "2026-03-16",
+    "angkatan": 2,
+    "ruang": "LAB SCADA",
+    "jp": 32,
+    "status": "Draft",
+    "instruktur": [
+      {
+        "nama": "YONNY WICAKSONO",
+        "nip": "89161078ZY",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.168.087.1",
+    "nm_judul": "SUPERVISI PDKB GI/ GITET periode 2",
+    "jenis_diklat": "ACADEMY",
+    "metode": "HL",
+    "tgl_mulai": "2026-03-18",
+    "tgl_selesai": "2026-03-20",
+    "angkatan": 4,
+    "ruang": "LAB SCADA",
+    "jp": 40,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "ERI YAWANTORO",
+        "nip": "9008170P3B",
+        "no_hp": "",
+        "jam_mengajar": 32
+      },
+      {
+        "nama": "PETER PARADA MANJORANG (OPERATOR GI)",
+        "nip": "",
+        "no_hp": "",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "YULI KRISTIANTO",
+        "nip": "8404030P3B",
+        "no_hp": "",
+        "jam_mengajar": 32
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.121.120.4",
+    "nm_judul": "IDEATION & EXECUTION LDP IV - UJI IDP (Gelombang 2) periode 5",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "DL",
+    "tgl_mulai": "2026-03-24",
+    "tgl_selesai": "2026-03-26",
+    "angkatan": 4,
+    "ruang": "ONLINE ZOOM",
+    "jp": 32,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "DIAH KARIMA",
+        "nip": "8208133JAARDIYAN WISNU ADI",
+        "no_hp": "9419436ZY",
+        "jam_mengajar": 16
+      },
+      {
+        "nama": "SUNANDAR USMAN",
+        "nip": "8108433Z",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.248.012.2",
+    "nm_judul": "ANALISIS & EVALUASI DAMPAK HARMONISA PADA TRANSFORMATOR periode 1",
+    "jenis_diklat": "PENUGASAN",
+    "metode": "DL",
+    "tgl_mulai": "2026-03-26",
+    "tgl_selesai": "2026-03-28",
+    "angkatan": 3,
+    "ruang": "LAB SCADA",
+    "jp": 16,
+    "status": "Berlangsung",
+    "instruktur": [
+      {
+        "nama": "SUWADI",
+        "nip": "6284355K3",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 20,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.224.051.1",
+    "nm_judul": "MANAJEMEN RISIKO PENGAMANAN periode 6",
+    "jenis_diklat": "ACADEMY",
+    "metode": "SL",
+    "tgl_mulai": "2026-03-31",
+    "tgl_selesai": "2026-04-02",
+    "angkatan": 4,
+    "ruang": "ONLINE ZOOM",
+    "jp": 40,
+    "status": "Selesai",
+    "instruktur": [
+      {
+        "nama": "RAHMAT SUJARWADI",
+        "nip": "8206036B2",
+        "no_hp": "",
+        "jam_mengajar": 32
+      }
+    ],
+    "rencana_peserta": 40,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.196.041.1",
+    "nm_judul": "FORMAL LEARNING STREAM RELIABILITY MANAGEMENT - PIL PLN IP UBP BARRU periode 1",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "SL",
+    "tgl_mulai": "2026-04-03",
+    "tgl_selesai": "2026-04-06",
+    "angkatan": 3,
+    "ruang": "KELAS B",
+    "jp": 16,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "IHSAN MULYAWAN",
+        "nip": "921632025I",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.164.048.1",
+    "nm_judul": "PERENCANAAN PELAYANAN PEMELIHARAAN JARINGAN DAN GARDU INDUK periode 3",
+    "jenis_diklat": "PIL",
+    "metode": "DL",
+    "tgl_mulai": "2026-04-06",
+    "tgl_selesai": "2026-04-10",
+    "angkatan": 5,
+    "ruang": "KELAS A",
+    "jp": 40,
+    "status": "Selesai",
+    "instruktur": [
+      {
+        "nama": "CAHYONO WIDIADI",
+        "nip": "6080019P2B",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.113.107.3",
+    "nm_judul": "PERENCANAAN PROTEKSI SISTEM periode 2",
+    "jenis_diklat": "ACADEMY",
+    "metode": "SL",
+    "tgl_mulai": "2026-04-10",
+    "tgl_selesai": "2026-04-13",
+    "angkatan": 3,
+    "ruang": "KELAS A",
+    "jp": 24,
+    "status": "Selesai",
+    "instruktur": [
+      {
+        "nama": "ERVIN SAPUTRA",
+        "nip": "8106354Z",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 30,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.284.011.1",
+    "nm_judul": "WIRING DAN PENGUJIAN APP TR TM PENGUKURAN LANGSUNG DAN TIDAK LANGSUNG periode 3",
+    "jenis_diklat": "PIL",
+    "metode": "DL",
+    "tgl_mulai": "2026-04-17",
+    "tgl_selesai": "2026-04-19",
+    "angkatan": 5,
+    "ruang": "LAB SCADA",
+    "jp": 40,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "ERIEK HARICAHYO",
+        "nip": "8406031K",
+        "no_hp": "",
+        "jam_mengajar": 32
+      },
+      {
+        "nama": "HUMAIDI HAMBALI",
+        "nip": "MAN UP3 BEKASI",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 20,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.165.095.3",
+    "nm_judul": "PEMBIDANGAN OJT-KEUANGAN DAN AKUNTANSI periode",
+    "jenis_diklat": "PIL",
+    "metode": "HL",
+    "tgl_mulai": "2026-04-19",
+    "tgl_selesai": "2026-04-21",
+    "angkatan": 2,
+    "ruang": "ONLINE ZOOM",
+    "jp": 40,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "JUDI WIRANTO",
+        "nip": "8106342Z",
+        "no_hp": "",
+        "jam_mengajar": 32
+      },
+      {
+        "nama": "JUWANTO",
+        "nip": "8206387Z",
+        "no_hp": "",
+        "jam_mengajar": 32
+      },
+      {
+        "nama": "LANNY WIJAYANTI",
+        "nip": "8209463Z",
+        "no_hp": "",
+        "jam_mengajar": 24
+      },
+      {
+        "nama": "MEI SULISTIYANI",
+        "nip": "9008092K",
+        "no_hp": "",
+        "jam_mengajar": 24
+      },
+      {
+        "nama": "SRI REZEKI HANDAYANI",
+        "nip": "7906106Z",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.228.116.4",
+    "nm_judul": "PEMELIHARAAN PROTEKSI TRANSMISI periode 1",
+    "jenis_diklat": "PENUGASAN",
+    "metode": "SL",
+    "tgl_mulai": "2026-04-23",
+    "tgl_selesai": "2026-04-27",
+    "angkatan": 4,
+    "ruang": "ONLINE ZOOM",
+    "jp": 40,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "HERU PRIYATNO",
+        "nip": "87101025Z",
+        "no_hp": "",
+        "jam_mengajar": 16
+      },
+      {
+        "nama": "JOIN IKP KKJ",
+        "nip": "",
+        "no_hp": "",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "MOKHAMAD TOHA",
+        "nip": "6384645K3",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.144.044.1",
+    "nm_judul": "SISTEM MANAJEMEN KESELAMATAN DAN KESEHATAN KERJA (SMK3) TINGKAT DASAR periode 3",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "SL",
+    "tgl_mulai": "2026-04-27",
+    "tgl_selesai": "2026-04-29",
+    "angkatan": 3,
+    "ruang": "EB 201",
+    "jp": 16,
+    "status": "Berlangsung",
+    "instruktur": [
+      {
+        "nama": "ANDHIP MAHDI MANGGALA",
+        "nip": "93151404ZY",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.290.068.2",
+    "nm_judul": "PERENCANAAN PELAYANAN PEMELIHARAAN JARINGAN DAN GARDU INDUK periode 1",
+    "jenis_diklat": "PIL",
+    "metode": "DL",
+    "tgl_mulai": "2026-05-03",
+    "tgl_selesai": "2026-05-06",
+    "angkatan": 3,
+    "ruang": "ONLINE ZOOM",
+    "jp": 32,
+    "status": "Draft",
+    "instruktur": [
+      {
+        "nama": "CAHYONO WIDIADI",
+        "nip": "6080019P2B",
+        "no_hp": "",
+        "jam_mengajar": 32
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.169.115.2",
+    "nm_judul": "IDEATION & EXECUTION LDP III - UJI IDP (Gelombang 3) periode 9",
+    "jenis_diklat": "PIL",
+    "metode": "DL",
+    "tgl_mulai": "2026-05-06",
+    "tgl_selesai": "2026-05-08",
+    "angkatan": 4,
+    "ruang": "LAB SCADA",
+    "jp": 16,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "FEBRIANA SARIATI MARPAUNG",
+        "nip": "8006197Z",
+        "no_hp": "",
+        "jam_mengajar": 16
+      },
+      {
+        "nama": "YUDI EKA SETIAWAN",
+        "nip": "7906136Z",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 30,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.250.063.1",
+    "nm_judul": "TEKNIK PENGAWASAN K2/K3 PADA PEKERJAAN TRANSMISI periode 4",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "DL",
+    "tgl_mulai": "2026-05-08",
+    "tgl_selesai": "2026-05-11",
+    "angkatan": 5,
+    "ruang": "ONLINE ZOOM",
+    "jp": 24,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "SUBRONTO",
+        "nip": "6792041K3",
+        "no_hp": "",
+        "jam_mengajar": 32
+      }
+    ],
+    "rencana_peserta": 30,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.233.088.1",
+    "nm_judul": "TEKNIK ASESMEN RISIKO periode 8",
+    "jenis_diklat": "PIL",
+    "metode": "SL",
+    "tgl_mulai": "2026-05-13",
+    "tgl_selesai": "2026-05-15",
+    "angkatan": 5,
+    "ruang": "HSSE 201",
+    "jp": 24,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "DEDI SAFRIZA",
+        "nip": "7604001C",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 16,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.235.082.4",
+    "nm_judul": "WORKSHOP ETHOLOGY DAN DAMPAKNYA TERHADAP PERALATAN GI DAN JARINGAN periode 1",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "SL",
+    "tgl_mulai": "2026-05-16",
+    "tgl_selesai": "2026-05-20",
+    "angkatan": 1,
+    "ruang": "EB 201",
+    "jp": 40,
+    "status": "Selesai",
+    "instruktur": [
+      {
+        "nama": "1. MAMALIA (KANTHY ARUM .W",
+        "nip": "IPB) ,",
+        "no_hp": "",
+        "jam_mengajar": 24
+      },
+      {
+        "nama": "2. AVES (PRAMANA YUDA",
+        "nip": "ATMAJAYA)",
+        "no_hp": "",
+        "jam_mengajar": 16
+      },
+      {
+        "nama": "3. REPTIL (AMIR HAMIDI",
+        "nip": "BRIN)",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.217.036.3",
+    "nm_judul": "PEMELIHARAAN PROTEKSI GARDU INDUK periode 2",
+    "jenis_diklat": "ACADEMY",
+    "metode": "DL",
+    "tgl_mulai": "2026-05-21",
+    "tgl_selesai": "2026-05-25",
+    "angkatan": 5,
+    "ruang": "EB 201",
+    "jp": 16,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "HERU PRIYATNO",
+        "nip": "87101025Z",
+        "no_hp": "",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "JOIN IKP KKJ",
+        "nip": "",
+        "no_hp": "",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "MOKHAMAD TOHA",
+        "nip": "6384645K3",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 20,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.149.064.4",
+    "nm_judul": "P2TL UNTUK PEGAWAI PT PLN (PERSERO) TINGKAT ADMINISTRASI periode 2",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "DL",
+    "tgl_mulai": "2026-05-26",
+    "tgl_selesai": "2026-05-28",
+    "angkatan": 2,
+    "ruang": "KELAS B",
+    "jp": 32,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "MUHAMMAD ISNAINI NURUDDIN",
+        "nip": "7091065J",
+        "no_hp": "",
+        "jam_mengajar": 8
+      }
+    ],
+    "rencana_peserta": 40,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.283.054.3",
+    "nm_judul": "PENYUSUNAN PROGRAM KERJA DAN ANGGARAN BERBASIS RISIKO periode 4",
+    "jenis_diklat": "PIL",
+    "metode": "SL",
+    "tgl_mulai": "2026-05-31",
+    "tgl_selesai": "2026-06-02",
+    "angkatan": 1,
+    "ruang": "HSSE 301",
+    "jp": 24,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "LISA FITRIANI",
+        "nip": "7594034W",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 24,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.159.060.2",
+    "nm_judul": "MANAJEMEN RISIKO DASAR LEVEL INDIVIDU periode 8",
+    "jenis_diklat": "LEADERSHIP",
+    "metode": "DL",
+    "tgl_mulai": "2026-06-02",
+    "tgl_selesai": "2026-06-05",
+    "angkatan": 1,
+    "ruang": "ONLINE ZOOM",
+    "jp": 24,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "BUDI FANI TARIGAN",
+        "nip": "8611480Z",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 32,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.200.007.2",
+    "nm_judul": "ANALISA SISTEM TENAGA MENGGUNAKAN PSS SINCAL LEVEL BASIC periode",
+    "jenis_diklat": "IKP-KKJ",
+    "metode": "HL",
+    "tgl_mulai": "2026-06-08",
+    "tgl_selesai": "2026-06-11",
+    "angkatan": 2,
+    "ruang": "HSSE 201",
+    "jp": 16,
+    "status": "Terjadwal",
+    "instruktur": [
+      {
+        "nama": "BASILIUS ADRIEL DHARMAPARAYANA",
+        "nip": "0024038ZY",
+        "no_hp": "",
+        "jam_mengajar": 8
+      },
+      {
+        "nama": "NUR ADI FIRAWAN",
+        "nip": "8508380Z",
+        "no_hp": "",
+        "jam_mengajar": 16
+      }
+    ],
+    "rencana_peserta": 30,
+    "realisasi_peserta": 0
+  },
+  {
+    "kode_judul": "B.1.287.015.1",
+    "nm_judul": "WORKSHOP PEMELIHARAAN DIGITAL SUBSTATION - PROCESS LEVEL periode 1",
+    "jenis_diklat": "ACADEMY",
+    "metode": "DL",
+    "tgl_mulai": "2026-06-12",
+    "tgl_selesai": "2026-06-15",
+    "angkatan": 2,
+    "ruang": "ONLINE ZOOM",
+    "jp": 16,
+    "status": "Selesai",
+    "instruktur": [
+      {
+        "nama": "WILMAR NOVIAR ARIF",
+        "nip": "PT NARI INDONESIA",
+        "no_hp": "",
+        "jam_mengajar": 24
+      }
+    ],
+    "rencana_peserta": 20,
+    "realisasi_peserta": 0
+  }
 ]

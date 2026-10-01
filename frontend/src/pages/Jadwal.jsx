@@ -302,7 +302,8 @@ export default function Jadwal() {
                 <TableHead>Metode</TableHead>
                 <TableHead className="whitespace-nowrap">Jadwal</TableHead>
                 <TableHead className="text-center">Angk.</TableHead>
-                <TableHead className="text-center">Peserta</TableHead>
+                <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>
+                <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>
                 <TableHead>Ruang</TableHead>
                 <TableHead className="text-center">JP</TableHead>
                 <TableHead className="text-center">Instruktur</TableHead>
@@ -336,7 +337,8 @@ export default function Jadwal() {
                       {formatTanggal(r.tgl_mulai)}<span className="text-muted-foreground"> → </span>{formatTanggal(r.tgl_selesai)}
                     </TableCell>
                     <TableCell className="text-center">{r.angkatan}</TableCell>
-                    <TableCell className="text-center">{r.jumlah_peserta}</TableCell>
+                    <TableCell className="text-center">{r.rencana_peserta}</TableCell>
+                    <TableCell className="text-center">{r.realisasi_peserta}</TableCell>
                     <TableCell className="text-sm whitespace-nowrap">{r.ruang}</TableCell>
                     <TableCell className="text-center font-semibold">{r.jp}</TableCell>
                     <TableCell className="text-center">
