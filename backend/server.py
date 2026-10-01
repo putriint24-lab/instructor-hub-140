@@ -559,6 +559,7 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
             rows.append({
                 "kode_judul": d.get("kode_judul", ""),
                 "nm_judul": d.get("nm_judul", ""),
+                "jenis_diklat": d.get("jenis_diklat", ""),
                 "tgl_mulai": d.get("tgl_mulai", ""),
                 "tgl_selesai": d.get("tgl_selesai", ""),
                 "nama_instruktur": nm,
@@ -597,7 +598,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
     ws["A2"] = periode_txt
     ws["A2"].font = Font(italic=True, color="475569")
 
-    headers = ["No", "Kode", "Judul Pembelajaran", "Periode Pembelajaran", "Nama Instruktur",
+    headers = ["No", "Kode", "Judul Pembelajaran", "Jenis Pembelajaran", "Periode Pembelajaran", "Nama Instruktur",
                "Durasi Mengajar (JP)", "Jumlah Honor (Rp)", "Kode Transaksi",
                "Tanggal Honor Diproses", "Status Pembayaran"]
     hr = 4
@@ -612,18 +613,18 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
                 processed = datetime.fromisoformat(it["honor_processed_at"]).strftime("%d/%m/%Y %H:%M")
             except Exception:
                 processed = it["honor_processed_at"]
-        row = [ri - hr, it["kode_judul"], it["nm_judul"], periode, it["nama_instruktur"],
+        row = [ri - hr, it["kode_judul"], it["nm_judul"], it.get("jenis_diklat", ""), periode, it["nama_instruktur"],
                it["jam_mengajar"], it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"]]
         for ci, val in enumerate(row, 1):
             cell = ws.cell(ri, ci, val)
             cell.border = border
-            if ci == 7:
+            if ci == 8:
                 cell.number_format = '#,##0'
     # total row
     tr = hr + 1 + len(data["items"])
-    ws.cell(tr, 6, "TOTAL").font = Font(bold=True)
-    tc = ws.cell(tr, 7, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
-    widths = [5, 14, 40, 26, 26, 16, 18, 18, 20, 18]
+    ws.cell(tr, 7, "TOTAL").font = Font(bold=True)
+    tc = ws.cell(tr, 8, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
+    widths = [5, 14, 40, 20, 26, 26, 16, 18, 18, 20, 18]
     for ci, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "A5"

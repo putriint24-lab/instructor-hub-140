@@ -1,4 +1,4 @@
-export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGASAN"];
+export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGASAN", "PENUGASAN LCM", "PENUGASAN ILSAM", "PENUGASAN HCBP"];
 export const METODE_OPTIONS = ["SL", "DL", "HL", "ICT", "IHT", "BL"];
 export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
 export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
@@ -20,6 +20,9 @@ export const JENIS_COLOR = {
   LEADERSHIP: "bg-indigo-100 text-indigo-700 border-indigo-200",
   PIL: "bg-violet-100 text-violet-700 border-violet-200",
   PENUGASAN: "bg-teal-100 text-teal-700 border-teal-200",
+  "PENUGASAN LCM": "bg-emerald-100 text-emerald-700 border-emerald-200",
+  "PENUGASAN ILSAM": "bg-lime-100 text-lime-700 border-lime-200",
+  "PENUGASAN HCBP": "bg-amber-100 text-amber-700 border-amber-200",
 };
 
 export const STATUS_COLOR = {

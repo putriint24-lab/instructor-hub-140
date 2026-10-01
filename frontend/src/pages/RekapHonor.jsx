@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Wallet, Search, FileDown, Users, Banknote, X } from "lucide-react";
 import { toast } from "sonner";
-import { STATUS_BAYAR_OPTIONS, STATUS_BAYAR_COLOR, formatRupiah, formatTanggal } from "@/lib/constants";
+import { STATUS_BAYAR_OPTIONS, STATUS_BAYAR_COLOR, JENIS_COLOR, formatRupiah, formatTanggal } from "@/lib/constants";
 
 function fmtDateTime(iso) {
   if (!iso) return "-";
@@ -168,6 +168,7 @@ export default function RekapHonor() {
               <TableRow>
                 <TableHead className="whitespace-nowrap">Kode</TableHead>
                 <TableHead className="min-w-[220px]">Judul Pembelajaran</TableHead>
+                <TableHead className="whitespace-nowrap">Jenis Pembelajaran</TableHead>
                 <TableHead className="whitespace-nowrap">Periode Pembelajaran</TableHead>
                 <TableHead className="min-w-[160px]">Nama Instruktur</TableHead>
                 <TableHead className="text-center whitespace-nowrap">Durasi (JP)</TableHead>
@@ -179,12 +180,13 @@ export default function RekapHonor() {
             </TableHeader>
             <TableBody>
               {data.items.length === 0 ? (
-                <TableRow><TableCell colSpan={9} className="text-center py-10 text-muted-foreground">Belum ada data pembayaran honor.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="text-center py-10 text-muted-foreground">Belum ada data pembayaran honor.</TableCell></TableRow>
               ) : (
                 data.items.map((r, i) => (
                   <TableRow key={i} data-testid={`honor-row-${i}`} className="hover:bg-muted/40">
                     <TableCell className="font-mono text-sm whitespace-nowrap">{r.kode_judul || "-"}</TableCell>
                     <TableCell className="font-medium">{r.nm_judul}</TableCell>
+                    <TableCell className="whitespace-nowrap">{r.jenis_diklat ? <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge> : <span className="text-muted-foreground text-xs">-</span>}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)} → {formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="font-medium">{r.nama_instruktur}</TableCell>
                     <TableCell className="text-center tabular-nums">{r.jam_mengajar}</TableCell>
