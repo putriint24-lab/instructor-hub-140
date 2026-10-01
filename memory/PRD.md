@@ -19,6 +19,13 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Features added — 2026-10-01 (batch 2)
+- **Validasi rentang tanggal mengajar**: periode mengajar tiap instruktur wajib dalam rentang periode pembelajaran & mulai<=selesai (frontend toast + backend `validate_instructors(instr, tgl_mulai, tgl_selesai)`).
+- **Deteksi tumpang tindih (overlap)**: `detectOverlaps()` — banner peringatan amber di form (non-blok) & teks merah di timeline.
+- **Timeline mengajar visual**: komponen `InstrukturTimeline` (bar/Gantt per instruktur, overlap diberi outline merah). Muncul di popover detail instruktur (halaman Jadwal) & dialog detail Kalender (event bisa diklik).
+- **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
+- Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
+
 ## Features added — 2026-10-01 (lanjutan)
 - **Periode mengajar per instruktur di form Jadwal**: setiap baris instruktur pada Tambah/Edit Jadwal kini punya input "Mulai Mengajar" & "Selesai Mengajar" (membantu bila instruktur banyak & jadwalnya tidak berurutan/diselingi). Model `Instruktur` + `tgl_mulai_mengajar`, `tgl_selesai_mengajar`. Dialog honor otomatis mengisi tanggal dari periode mengajar instruktur tsb.
 

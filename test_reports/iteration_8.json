@@ -1,0 +1,20 @@
+{
+  "summary": "Frontend-only testing of RENDIKLAT new features: instructor teaching-period validation, overlap detection, timeline visualization, Rekap Honor 'Periode Mengajar' column. All 6 flows PASS: (1) Admin login OK. (2) Form overlap warning (data-testid=form-overlap-warning) appears in amber when two instructors have overlapping periods (A: 09-01..09-05, B: 09-03..09-07) and training IS still saveable. (3) Out-of-range date (instr tgl_mulai 2026-08-20, training 2026-09-01..10) is BLOCKED by frontend validation with toast 'Tanggal mulai mengajar TEST_Budi Santoso di luar periode pembelajaran' and form stays open; after fix to 2026-09-01 save succeeds and toast 'Judul pembelajaran ditambahkan'. (4) Jadwal popover (view-instructors-{id}) shows each instruktur with Mulai→Selesai range, renders InstrukturTimeline (data-testid=instruktur-timeline) with 2 colored bars (timeline-row-0/1), and timeline-overlap-warning appears in red with correct names. (5) Kalender bulan view: September 2026 contains clickable events; clicking opens kalender-detail-dialog with jadwal info (date, ruang, JP, instructor count) + instruktur-timeline including overlap warning text. Weekly view (view-minggu) renders week-grid. (6) Rekap Pembayaran Honor: new 'Periode Mengajar' column header present between Durasi (JP) and Jumlah Honor, Export Excel button triggers download of rekap_pembayaran_honor_all_sd_all.xlsx (200 OK, blob received).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "InstrukturTimeline.jsx uses Math.min/Math.max with spread of filtered arrays; if ALL dates are null/empty (seeded trainings), min/max become Infinity/-Infinity and span becomes negative — guarded by Math.max(..., DAY) so bars with no dates render as 'Tanggal belum diatur' placeholder; works correctly in practice. Minor: could early-return a cleaner empty state when training has no dates at all.",
+  "Overlap detection uses inclusive-boundary comparison (s<=e && s<=e) — a single-day touching (e.g., A ends 09-05, B starts 09-05) is flagged as overlap. If adjacent-day teaching is desirable, consider making it strict (<) or document the behavior.",
+  "Frontend validation only compares string dates (tm < form.tgl_mulai). Works because inputs use ISO yyyy-mm-dd. Backend already enforces the same, so defense-in-depth is intact."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026",
+  "seed_data_creation": "Created 2 temp master instruktur (TEST_Budi Santoso, TEST_Siti Aisyah) via POST /api/master/instruktur because master instruktur collection was EMPTY (seeded trainings embed instruktur data but master list was not seeded). Created 1 training 'ACTION LEARNING MULP LEAP ... periode 1' (2026-09-01..10) with 2 instructors having overlapping teaching dates. CLEANUP: deleted the created training and both TEST_ master instruktur after testing. DB restored to original state.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Master Instruktur collection was empty on this environment — tester may need to seed temporary master instruktur to exercise TrainingFormDialog's instructor combobox. Form validation order on submit(): (1) judul required, (2) tgl_mulai/selesai required, (3) instruktur nama non-empty per row, (4) jam_mengajar<=150, (5) per-instructor tm<=ts, (6) per-instructor tm>=form.tgl_mulai, (7) per-instructor ts<=form.tgl_selesai. Overlap warning is advisory ONLY (not blocking). InstrukturTimeline bars position/width calculated against the training's full date span; overlapping bars get red outline + warning list.",
+  "rca of the issue": "No bugs found; all requested features behave as specified."
+}
