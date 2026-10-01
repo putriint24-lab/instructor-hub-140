@@ -890,12 +890,22 @@ def _norm_metode(v):
 @api_router.get("/jadwal/template")
 async def template_jadwal(current=Depends(get_current_user)):
     return _template_response(
-        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode"],
-        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL"],
-         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL"]],
+        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode", "Status Pembelajaran"],
+        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL", "Terjadwal"],
+         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL", "Berlangsung"]],
         "Template Jadwal",
         "template_jadwal_pembelajaran.xlsx",
     )
+
+def _norm_status(v):
+    s = str(v or "").strip().lower()
+    mapping = {
+        "draft": "Draft",
+        "terjadwal": "Terjadwal",
+        "berlangsung": "Berlangsung",
+        "selesai": "Selesai",
+    }
+    return mapping.get(s, "Terjadwal")
 
 @api_router.post("/jadwal/import")
 async def import_jadwal(file: UploadFile = File(...), current=Depends(get_current_user)):
@@ -921,6 +931,8 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             cols["jp"] = c
         elif "metode" in h or "metoda" in h:
             cols["metode"] = c
+        elif "status" in h and "honor" not in h and "bayar" not in h:
+            cols["status"] = c
         elif "nama" in h and "nama" not in cols:
             cols["nama"] = c
     if "nama" not in cols:
@@ -947,7 +959,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             "jumlah_peserta": 0,
             "ruang": "",
             "jp": jp,
-            "status": "Terjadwal",
+            "status": _norm_status(ws.cell(r, cols["status"]).value) if "status" in cols else "Terjadwal",
             "honor_status": "Belum Diproses",
             "instruktur": [],
             "created_at": now,
