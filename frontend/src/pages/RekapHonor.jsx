@@ -10,7 +10,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Wallet, Search, FileDown, Users, Banknote, X } from "lucide-react";
+import { Wallet, Search, FileDown, Users, Banknote, X, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { STATUS_BAYAR_OPTIONS, STATUS_BAYAR_COLOR, JENIS_COLOR, formatRupiah, formatTanggal } from "@/lib/constants";
 
@@ -114,6 +114,35 @@ export default function RekapHonor() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <SummaryCard testid="honor-total-instruktur" icon={Users} label="Jumlah Instruktur" value={(data.total_instruktur || 0).toLocaleString("id-ID")} accent="#007AFF" />
         <SummaryCard testid="honor-total-bruto" icon={Banknote} label="Total Honor Bruto" value={formatRupiah(data.total_bruto)} accent="#14B8A6" />
+      </div>
+
+      {/* Total Honor per Jenis Pembelajaran */}
+      <div className="bg-card border border-border rounded-md p-5" data-testid="honor-by-jenis">
+        <div className="flex items-center gap-2 mb-4">
+          <Layers className="h-4 w-4 text-primary" />
+          <h2 className="font-display text-lg font-semibold">Total Honor per Jenis Pembelajaran</h2>
+        </div>
+        {(data.by_jenis || []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada data.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {data.by_jenis.map((j, i) => {
+              const pct = data.total_bruto > 0 ? Math.round((j.total_bruto / data.total_bruto) * 100) : 0;
+              return (
+                <div key={i} data-testid={`honor-jenis-${i}`} className="border border-border rounded-md p-4 hover:border-primary/40 transition-colors">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <Badge variant="outline" className={JENIS_COLOR[j.jenis] || ""}>{j.jenis}</Badge>
+                    <span className="text-xs text-muted-foreground">{j.count} instruktur · {pct}%</span>
+                  </div>
+                  <div className="font-display text-xl font-bold tabular-nums">{formatRupiah(j.total_bruto)}</div>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Filter */}

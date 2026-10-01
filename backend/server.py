@@ -570,7 +570,14 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
                 "status_bayar": p.get("status_bayar", ""),
             })
     total_bruto = sum(r["nilai_bruto"] for r in rows)
-    return {"items": rows, "total_instruktur": len(rows), "total_bruto": total_bruto}
+    by_jenis_map: dict = {}
+    for r in rows:
+        j = r.get("jenis_diklat") or "Lainnya"
+        agg = by_jenis_map.setdefault(j, {"jenis": j, "total_bruto": 0.0, "count": 0})
+        agg["total_bruto"] += r["nilai_bruto"]
+        agg["count"] += 1
+    by_jenis = sorted(by_jenis_map.values(), key=lambda x: -x["total_bruto"])
+    return {"items": rows, "total_instruktur": len(rows), "total_bruto": total_bruto, "by_jenis": by_jenis}
 
 @api_router.get("/rekap/pembayaran-honor")
 async def rekap_pembayaran_honor(start: Optional[str] = None, end: Optional[str] = None,
