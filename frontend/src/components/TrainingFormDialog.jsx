@@ -58,7 +58,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       toast.warning("Maksimal 10 instruktur per judul pembelajaran");
       return;
     }
-    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, master_id: "" }]);
+    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, tgl_mulai_mengajar: "", tgl_selesai_mengajar: "", master_id: "" }]);
   };
   const updInstruktur = (i, patch) =>
     set("instruktur", form.instruktur.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -89,6 +89,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       jp: Number(form.jp) || 0,
       instruktur: form.instruktur.map((i) => ({
         nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: Number(i.jam_mengajar) || 0,
+        tgl_mulai_mengajar: i.tgl_mulai_mengajar || "", tgl_selesai_mengajar: i.tgl_selesai_mengajar || "",
       })),
     };
     setSaving(true);
@@ -224,31 +225,45 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 )}
                 {form.instruktur.map((it, i) => (
                   <div key={i} data-testid={`instructor-row-${i}`}
-                    className="grid grid-cols-12 gap-2 items-center bg-background rounded-md border border-border p-2">
-                    <div className="col-span-12 md:col-span-5">
-                      <Combobox testid={`instructor-nama-${i}`} options={instrukturOptions} value={rowMasterId(it)}
-                        onChange={(id) => onSelectInstruktur(i, id)} placeholder="Pilih instruktur..."
-                        empty="Belum ada master instruktur." />
-                    </div>
-                    <div className="col-span-6 md:col-span-2">
-                      <Input placeholder="NIP" value={it.nip} readOnly className="h-9 bg-muted/50 text-xs" title="NIP (otomatis)" />
-                    </div>
-                    <div className="col-span-6 md:col-span-2">
-                      <Input placeholder="No. HP" value={it.no_hp} readOnly className="h-9 bg-muted/50 text-xs" title="No. HP (otomatis)" />
-                    </div>
-                    <div className="col-span-10 md:col-span-2">
-                      <div className="relative">
-                        <Input data-testid={`instructor-jam-${i}`} type="number" min="0" max="150" placeholder="0"
-                          value={it.jam_mengajar} onChange={(e) => updInstruktur(i, { jam_mengajar: e.target.value })}
-                          className="h-9 pr-10 text-center font-medium" title="Jam mengajar (maks. 150)" />
-                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">jam</span>
+                    className="bg-background rounded-md border border-border p-2 space-y-2">
+                    <div className="grid grid-cols-12 gap-2 items-center">
+                      <div className="col-span-12 md:col-span-5">
+                        <Combobox testid={`instructor-nama-${i}`} options={instrukturOptions} value={rowMasterId(it)}
+                          onChange={(id) => onSelectInstruktur(i, id)} placeholder="Pilih instruktur..."
+                          empty="Belum ada master instruktur." />
+                      </div>
+                      <div className="col-span-6 md:col-span-2">
+                        <Input placeholder="NIP" value={it.nip} readOnly className="h-9 bg-muted/50 text-xs" title="NIP (otomatis)" />
+                      </div>
+                      <div className="col-span-6 md:col-span-2">
+                        <Input placeholder="No. HP" value={it.no_hp} readOnly className="h-9 bg-muted/50 text-xs" title="No. HP (otomatis)" />
+                      </div>
+                      <div className="col-span-10 md:col-span-2">
+                        <div className="relative">
+                          <Input data-testid={`instructor-jam-${i}`} type="number" min="0" max="150" placeholder="0"
+                            value={it.jam_mengajar} onChange={(e) => updInstruktur(i, { jam_mengajar: e.target.value })}
+                            className="h-9 pr-10 text-center font-medium" title="Jam mengajar (maks. 150)" />
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">jam</span>
+                        </div>
+                      </div>
+                      <div className="col-span-2 md:col-span-1 flex justify-end">
+                        <Button type="button" size="icon" variant="ghost" data-testid={`remove-instructor-${i}`}
+                          onClick={() => delInstruktur(i)} className="h-9 w-9 text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </div>
-                    <div className="col-span-2 md:col-span-1 flex justify-end">
-                      <Button type="button" size="icon" variant="ghost" data-testid={`remove-instructor-${i}`}
-                        onClick={() => delInstruktur(i)} className="h-9 w-9 text-muted-foreground hover:text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Mulai Mengajar</Label>
+                        <Input data-testid={`instructor-tgl-mulai-${i}`} type="date" value={it.tgl_mulai_mengajar || ""}
+                          onChange={(e) => updInstruktur(i, { tgl_mulai_mengajar: e.target.value })} className="h-9" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Selesai Mengajar</Label>
+                        <Input data-testid={`instructor-tgl-selesai-${i}`} type="date" value={it.tgl_selesai_mengajar || ""}
+                          onChange={(e) => updInstruktur(i, { tgl_selesai_mengajar: e.target.value })} className="h-9" />
+                      </div>
                     </div>
                   </div>
                 ))}

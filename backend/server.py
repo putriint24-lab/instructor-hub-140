@@ -85,6 +85,8 @@ class Instruktur(BaseModel):
     nip: Optional[str] = ""
     no_hp: Optional[str] = ""
     jam_mengajar: int = 0
+    tgl_mulai_mengajar: Optional[str] = ""
+    tgl_selesai_mengajar: Optional[str] = ""
 
 class InstrukturPembayaran(BaseModel):
     nama: str

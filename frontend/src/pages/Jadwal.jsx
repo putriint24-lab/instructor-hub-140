@@ -226,8 +226,8 @@ export default function Jadwal() {
         kode_transaksi: ex.kode_transaksi || "",
         status_bayar: ex.status_bayar || "Dibayar Penuh",
         nilai_bruto: ex.nilai_bruto ? String(Math.round(ex.nilai_bruto)) : "",
-        tgl_mulai_mengajar: ex.tgl_mulai_mengajar || r.tgl_mulai || "",
-        tgl_selesai_mengajar: ex.tgl_selesai_mengajar || r.tgl_selesai || "",
+        tgl_mulai_mengajar: ex.tgl_mulai_mengajar || it.tgl_mulai_mengajar || r.tgl_mulai || "",
+        tgl_selesai_mengajar: ex.tgl_selesai_mengajar || it.tgl_selesai_mengajar || r.tgl_selesai || "",
         diproses: wasProcessed,
       };
     }));

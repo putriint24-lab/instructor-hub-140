@@ -19,6 +19,9 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Features added — 2026-10-01 (lanjutan)
+- **Periode mengajar per instruktur di form Jadwal**: setiap baris instruktur pada Tambah/Edit Jadwal kini punya input "Mulai Mengajar" & "Selesai Mengajar" (membantu bila instruktur banyak & jadwalnya tidak berurutan/diselingi). Model `Instruktur` + `tgl_mulai_mengajar`, `tgl_selesai_mengajar`. Dialog honor otomatis mengisi tanggal dari periode mengajar instruktur tsb.
+
 ## Features added — 2026-10-01
 - **Honor status 3 tingkat + proses per-instruktur**: status honor kini `Belum Diproses` / `Diproses Sebagian` / `Selesai`, dihitung otomatis dari jumlah instruktur yang diproses. Dialog honor jadi per-instruktur (checkbox "Sudah diproses") dengan field wajib: Kode Transaksi, Status Bayar, Nilai Bruto, **Tanggal Mulai & Selesai Mengajar**. Badge 3 warna (merah/amber/hijau), semua bisa diklik untuk kelola/lanjutkan.
 - **Riwayat pembayaran per instruktur**: koleksi `honor_instruktur_history`; endpoint `GET /api/trainings/{tid}/instruktur-history?nama=`; ikon riwayat (History) di tiap baris instruktur dalam dialog honor.
