@@ -458,6 +458,19 @@ export default function Jadwal() {
                               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Mengajar</div>
                               <InstrukturTimeline training={r} />
                             </div>
+                            {(r.ruang_jadwal?.length || 0) > 0 && (
+                              <div className="px-3 py-2.5 border-t border-border">
+                                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Jadwal Penggunaan Ruangan</div>
+                                <div className="space-y-1">
+                                  {r.ruang_jadwal.map((rj, k) => (
+                                    <div key={k} className="flex items-center justify-between gap-2 text-xs">
+                                      <span className="inline-flex items-center gap-1 font-medium"><DoorOpen className="h-3 w-3 text-primary" />{rj.ruang}</span>
+                                      <span className="text-muted-foreground">{formatTanggal(rj.tgl_mulai)} → {formatTanggal(rj.tgl_selesai)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </PopoverContent>
                         </Popover>
                       ) : <span className="text-muted-foreground text-xs">—</span>}

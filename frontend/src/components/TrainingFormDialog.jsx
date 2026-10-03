@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Combobox } from "@/components/Combobox";
-import { Trash2, UserPlus, Users, AlertTriangle } from "lucide-react";
+import { Trash2, UserPlus, Users, AlertTriangle, DoorOpen } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { detectOverlaps } from "@/components/InstrukturTimeline";
@@ -21,7 +21,7 @@ import {
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0,
-  ruang: "HSSE 201", jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
+  ruang: "HSSE 201", ruang_jadwal: [], jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
 };
 
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
@@ -66,6 +66,13 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   const delInstruktur = (i) =>
     set("instruktur", form.instruktur.filter((_, idx) => idx !== i));
 
+  const addRuangJadwal = () =>
+    set("ruang_jadwal", [...(form.ruang_jadwal || []), { ruang: form.ruang || RUANG_OPTIONS[0], tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }]);
+  const updRuangJadwal = (i, patch) =>
+    set("ruang_jadwal", form.ruang_jadwal.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  const delRuangJadwal = (i) =>
+    set("ruang_jadwal", form.ruang_jadwal.filter((_, idx) => idx !== i));
+
   const onSelectInstruktur = (i, id) => {
     const m = masterInstruktur.find((x) => x.id === id);
     if (!m) return;
@@ -89,6 +96,13 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       if (tm && tm < form.tgl_mulai) return toast.error(`Tanggal mulai mengajar ${i.nama} di luar periode pembelajaran`);
       if (ts && ts > form.tgl_selesai) return toast.error(`Tanggal selesai mengajar ${i.nama} di luar periode pembelajaran`);
     }
+    for (const rj of (form.ruang_jadwal || [])) {
+      if (!rj.ruang) return toast.error("Pilih ruangan pada setiap baris jadwal penggunaan ruangan");
+      if (!rj.tgl_mulai || !rj.tgl_selesai) return toast.error(`Tanggal penggunaan ruangan ${rj.ruang} wajib diisi`);
+      if (rj.tgl_mulai > rj.tgl_selesai) return toast.error(`Jadwal ${rj.ruang}: tanggal mulai tidak boleh melewati tanggal selesai`);
+      if (rj.tgl_mulai < form.tgl_mulai || rj.tgl_selesai > form.tgl_selesai)
+        return toast.error(`Jadwal penggunaan ${rj.ruang} di luar periode pembelajaran`);
+    }
     const payload = {
       ...form,
       angkatan: Number(form.angkatan) || 1,
@@ -98,6 +112,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       instruktur: form.instruktur.map((i) => ({
         nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: Number(i.jam_mengajar) || 0,
         tgl_mulai_mengajar: i.tgl_mulai_mengajar || "", tgl_selesai_mengajar: i.tgl_selesai_mengajar || "",
+      })),
+      ruang_jadwal: (form.ruang_jadwal || []).map((r) => ({
+        ruang: r.ruang || "", tgl_mulai: r.tgl_mulai || "", tgl_selesai: r.tgl_selesai || "",
       })),
     };
     setSaving(true);
@@ -278,6 +295,59 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                         <Input data-testid={`instructor-tgl-selesai-${i}`} type="date" value={it.tgl_selesai_mengajar || ""}
                           onChange={(e) => updInstruktur(i, { tgl_selesai_mengajar: e.target.value })} className="h-9" />
                       </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Jadwal Penggunaan Ruangan */}
+            <div className="border border-border rounded-md">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/50">
+                <div className="flex items-center gap-2">
+                  <DoorOpen className="h-4 w-4 text-primary" />
+                  <span className="font-display font-semibold text-sm">Jadwal Penggunaan Ruangan</span>
+                  <span className="text-xs text-muted-foreground">(opsional · {(form.ruang_jadwal || []).length})</span>
+                </div>
+                <Button type="button" size="sm" variant="outline" data-testid="add-ruang-btn"
+                  onClick={addRuangJadwal}
+                  className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5">
+                  <UserPlus className="h-3.5 w-3.5" /> Tambah
+                </Button>
+              </div>
+              <div className="p-3 space-y-2">
+                {(form.ruang_jadwal || []).length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Ruang utama di atas dipakai sepanjang periode. Tambahkan baris bila memakai ruangan berbeda pada tanggal tertentu.
+                  </p>
+                )}
+                {(form.ruang_jadwal || []).map((rj, i) => (
+                  <div key={i} data-testid={`ruang-row-${i}`}
+                    className="grid grid-cols-12 gap-2 items-end bg-background rounded-md border border-border p-2">
+                    <div className="col-span-12 md:col-span-5 space-y-1">
+                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Ruangan</Label>
+                      <Select value={rj.ruang} onValueChange={(v) => updRuangJadwal(i, { ruang: v })}>
+                        <SelectTrigger data-testid={`ruang-select-${i}`} className="h-9"><SelectValue placeholder="Pilih ruangan" /></SelectTrigger>
+                        <SelectContent>
+                          {RUANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="col-span-5 md:col-span-3 space-y-1">
+                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Mulai Pakai</Label>
+                      <Input data-testid={`ruang-tgl-mulai-${i}`} type="date" value={rj.tgl_mulai || ""}
+                        onChange={(e) => updRuangJadwal(i, { tgl_mulai: e.target.value })} className="h-9" />
+                    </div>
+                    <div className="col-span-5 md:col-span-3 space-y-1">
+                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Selesai Pakai</Label>
+                      <Input data-testid={`ruang-tgl-selesai-${i}`} type="date" value={rj.tgl_selesai || ""}
+                        onChange={(e) => updRuangJadwal(i, { tgl_selesai: e.target.value })} className="h-9" />
+                    </div>
+                    <div className="col-span-2 md:col-span-1 flex justify-end">
+                      <Button type="button" size="icon" variant="ghost" data-testid={`remove-ruang-${i}`}
+                        onClick={() => delRuangJadwal(i)} className="h-9 w-9 text-muted-foreground hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 ))}

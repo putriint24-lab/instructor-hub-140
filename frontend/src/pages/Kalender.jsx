@@ -216,6 +216,19 @@ export default function Kalender() {
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Mengajar Instruktur</div>
                 <InstrukturTimeline training={selected} />
               </div>
+              {(selected.ruang_jadwal?.length || 0) > 0 && (
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Jadwal Penggunaan Ruangan</div>
+                  <div className="space-y-1">
+                    {selected.ruang_jadwal.map((rj, k) => (
+                      <div key={k} className="flex items-center justify-between gap-2 text-sm">
+                        <span className="inline-flex items-center gap-1 font-medium"><MapPin className="h-3.5 w-3.5 text-primary" />{rj.ruang}</span>
+                        <span className="text-muted-foreground">{formatTanggal(rj.tgl_mulai)} → {formatTanggal(rj.tgl_selesai)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </DialogContent>

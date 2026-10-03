@@ -97,6 +97,11 @@ class InstrukturPembayaran(BaseModel):
     tgl_mulai_mengajar: str = ""
     tgl_selesai_mengajar: str = ""
 
+class RuangJadwal(BaseModel):
+    ruang: str = ""
+    tgl_mulai: str = ""
+    tgl_selesai: str = ""
+
 class TrainingBase(BaseModel):
     kode_judul: str
     nm_judul: str
@@ -108,6 +113,7 @@ class TrainingBase(BaseModel):
     rencana_peserta: int = 0
     realisasi_peserta: int = 0
     ruang: str = ""
+    ruang_jadwal: List[RuangJadwal] = Field(default_factory=list)
     jp: int = 0
     status: str = "Terjadwal"
     honor_status: str = "Belum Diproses"
@@ -180,6 +186,18 @@ def validate_instructors(instr: List[Instruktur], tgl_mulai: Optional[str] = Non
         if tgl_selesai and ts and ts > tgl_selesai:
             raise HTTPException(status_code=400, detail=f"Tanggal selesai mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
 
+def validate_ruang_jadwal(items, tgl_mulai=None, tgl_selesai=None):
+    for rj in items:
+        tm = (rj.tgl_mulai or "").strip()
+        ts = (rj.tgl_selesai or "").strip()
+        label = rj.ruang or "ruangan"
+        if tm and ts and tm > ts:
+            raise HTTPException(status_code=400, detail=f"Jadwal {label}: tanggal mulai tidak boleh melewati tanggal selesai")
+        if tgl_mulai and tm and tm < tgl_mulai:
+            raise HTTPException(status_code=400, detail=f"Jadwal penggunaan {label} di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
+        if tgl_selesai and ts and ts > tgl_selesai:
+            raise HTTPException(status_code=400, detail=f"Jadwal penggunaan {label} di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
+
 # ------------------------------------------------------------------ auth routes
 @api_router.post("/auth/login")
 async def login(body: LoginRequest):
@@ -227,6 +245,7 @@ async def list_trainings(
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
+    validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     doc = body.model_dump()
     now = datetime.now(timezone.utc).isoformat()
     doc["created_at"] = now
@@ -291,6 +310,7 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
+    validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
