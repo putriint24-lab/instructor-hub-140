@@ -19,6 +19,13 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Features added — 2026-10-01 (batch 4)
+- **Kalender per-ruangan (mingguan)**: WeekView memakai segmen ruang (`expandRoomSegments`) sehingga jadwal muncul di baris ruang sesuai `ruang_jadwal` per tanggal (bukan hanya ruang utama).
+- **Deteksi bentrok ruangan** (`detectRoomConflicts`): banner merah di Kalender (`room-conflict-banner`) + highlight sel bentrok (ruangan sama, tanggal tumpang tindih, jadwal berbeda).
+- **Timeline Ruangan** (`RuangTimeline`): bar penggunaan ruangan di popover detail halaman Jadwal (trigger kolom Ruang `view-ruang-{id}` & tombol instruktur) dan dialog detail Kalender.
+- **Rincian ruangan di Rekap Periode**: kolom Ruang menampilkan ruang utama + daftar `ruang_jadwal` (ruang: tgl–tgl); backend `_rekap_data` menambah field `ruang_jadwal`.
+- Diuji: iteration_9.json frontend 100% pass; backend via curl.
+
 ## Features added — 2026-10-01 (batch 3)
 - **Jadwal Penggunaan Ruangan (multi-ruang per periode)**: field `ruang` (ruang utama) dipertahankan; ditambah list `ruang_jadwal: [{ruang, tgl_mulai, tgl_selesai}]` di form Jadwal (opsional) sehingga bisa memakai ruangan berbeda pada tanggal berbeda dalam satu periode. Tanggal wajib dalam rentang periode pembelajaran (validasi frontend + backend `validate_ruang_jadwal`). Kalender tetap mengelompokkan per ruang utama. Daftar penggunaan ruangan ditampilkan di popover detail (Jadwal) & dialog detail (Kalender).
 - Diuji: backend via curl (out-of-range 400 / valid 2 booking tersimpan). Frontend compile OK (pola sama dgn section instruktur yang sudah lolos uji).

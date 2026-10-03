@@ -419,7 +419,30 @@ export default function Jadwal() {
                     <TableCell className="text-center">{r.angkatan}</TableCell>
                     <TableCell className="text-center">{r.rencana_peserta}</TableCell>
                     <TableCell className="text-center">{r.realisasi_peserta}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{r.ruang}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">
+                      {(r.ruang_jadwal?.length || 0) > 0 ? (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button data-testid={`view-ruang-${r.id}`}
+                              className="inline-flex items-center gap-1 text-primary hover:underline">
+                              <DoorOpen className="h-3.5 w-3.5" /> {r.ruang} +{r.ruang_jadwal.length}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-80 p-0" align="start">
+                            <div className="px-3 py-2 border-b border-border bg-muted/50 font-display font-semibold text-sm">Jadwal Penggunaan Ruangan</div>
+                            <div className="px-3 py-2 space-y-1">
+                              {r.ruang_jadwal.map((rj, k) => (
+                                <div key={k} className="flex items-center justify-between gap-2 text-xs">
+                                  <span className="inline-flex items-center gap-1 font-medium"><DoorOpen className="h-3 w-3 text-primary" />{rj.ruang}</span>
+                                  <span className="text-muted-foreground">{formatTanggal(rj.tgl_mulai)} → {formatTanggal(rj.tgl_selesai)}</span>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="px-3 pb-3"><RuangTimeline training={r} /></div>
+                          </PopoverContent>
+                        </Popover>
+                      ) : r.ruang}
+                    </TableCell>
                     <TableCell className="text-center font-semibold">{r.jp}</TableCell>
                     <TableCell className="text-center">
                       {(r.instruktur?.length || 0) > 0 ? (
