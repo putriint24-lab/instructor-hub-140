@@ -19,6 +19,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Features updated — 2026-10-01 (batch 5)
+- **Input Ruang jadi dropdown + tanggal langsung**: field "Ruang" tunggal dihapus dari form; input ruang kini via bagian "Ruang & Tanggal Penggunaan" (dropdown ruang + Mulai/Selesai Pakai, bisa banyak baris). Mendukung Blended Learning (mis. ONLINE ZOOM untuk teori, lalu ruang kelas untuk praktik). `ruang` utama otomatis diturunkan dari entri pertama (untuk Kalender/Rekap/Dashboard). EMPTY.ruang="", add default ruang=RUANG_OPTIONS[0].
+- Diverifikasi via curl (ruang utama terderivasi benar + segmen tersimpan). Compile OK.
+
 ## Features added — 2026-10-01 (batch 4)
 - **Kalender per-ruangan (mingguan)**: WeekView memakai segmen ruang (`expandRoomSegments`) sehingga jadwal muncul di baris ruang sesuai `ruang_jadwal` per tanggal (bukan hanya ruang utama).
 - **Deteksi bentrok ruangan** (`detectRoomConflicts`): banner merah di Kalender (`room-conflict-banner`) + highlight sel bentrok (ruangan sama, tanggal tumpang tindih, jadwal berbeda).

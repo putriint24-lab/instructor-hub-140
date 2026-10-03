@@ -21,7 +21,7 @@ import {
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0,
-  ruang: "HSSE 201", ruang_jadwal: [], jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
+  ruang: "", ruang_jadwal: [], jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
 };
 
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
@@ -67,7 +67,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     set("instruktur", form.instruktur.filter((_, idx) => idx !== i));
 
   const addRuangJadwal = () =>
-    set("ruang_jadwal", [...(form.ruang_jadwal || []), { ruang: form.ruang || RUANG_OPTIONS[0], tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }]);
+    set("ruang_jadwal", [...(form.ruang_jadwal || []), { ruang: RUANG_OPTIONS[0], tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }]);
   const updRuangJadwal = (i, patch) =>
     set("ruang_jadwal", form.ruang_jadwal.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   const delRuangJadwal = (i) =>
@@ -105,6 +105,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     }
     const payload = {
       ...form,
+      ruang: (form.ruang_jadwal || [])[0]?.ruang || form.ruang || "",
       angkatan: Number(form.angkatan) || 1,
       rencana_peserta: Number(form.rencana_peserta) || 0,
       realisasi_peserta: Number(form.realisasi_peserta) || 0,
@@ -214,15 +215,6 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 <Input data-testid="form-jp-input" type="number" min="0" value={form.jp}
                   onChange={(e) => set("jp", e.target.value)} />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Ruang</Label>
-                <Select value={form.ruang} onValueChange={(v) => set("ruang", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {RUANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
             {/* Instruktur */}
@@ -301,24 +293,24 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               </div>
             </div>
 
-            {/* Jadwal Penggunaan Ruangan */}
+            {/* Ruang & Tanggal Penggunaan */}
             <div className="border border-border rounded-md">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/50">
                 <div className="flex items-center gap-2">
                   <DoorOpen className="h-4 w-4 text-primary" />
-                  <span className="font-display font-semibold text-sm">Jadwal Penggunaan Ruangan</span>
-                  <span className="text-xs text-muted-foreground">(opsional · {(form.ruang_jadwal || []).length})</span>
+                  <span className="font-display font-semibold text-sm">Ruang & Tanggal Penggunaan</span>
+                  <span className="text-xs text-muted-foreground">({(form.ruang_jadwal || []).length})</span>
                 </div>
                 <Button type="button" size="sm" variant="outline" data-testid="add-ruang-btn"
                   onClick={addRuangJadwal}
                   className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5">
-                  <UserPlus className="h-3.5 w-3.5" /> Tambah
+                  <UserPlus className="h-3.5 w-3.5" /> Tambah Ruang
                 </Button>
               </div>
               <div className="p-3 space-y-2">
                 {(form.ruang_jadwal || []).length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    Ruang utama di atas dipakai sepanjang periode. Tambahkan baris bila memakai ruangan berbeda pada tanggal tertentu.
+                    Tambahkan ruang beserta tanggal pemakaiannya. Mis. Blended Learning: ONLINE ZOOM untuk periode teori, lalu ruang kelas untuk periode praktik.
                   </p>
                 )}
                 {(form.ruang_jadwal || []).map((rj, i) => (
