@@ -186,7 +186,16 @@ export default function Rekap() {
                           <TableCell className="font-medium">{r.nm_judul}</TableCell>
                           <TableCell><Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge></TableCell>
                           <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)} → {formatTanggal(r.tgl_selesai)}</TableCell>
-                          <TableCell className="text-sm whitespace-nowrap">{r.ruang}</TableCell>
+                          <TableCell className="text-sm whitespace-nowrap">
+                            {r.ruang}
+                            {(r.ruang_jadwal?.length || 0) > 0 && (
+                              <div className="text-[11px] text-muted-foreground mt-0.5">
+                                {r.ruang_jadwal.map((rj, k) => (
+                                  <div key={k}>{rj.ruang}: {formatTanggal(rj.tgl_mulai)}–{formatTanggal(rj.tgl_selesai)}</div>
+                                ))}
+                              </div>
+                            )}
+                          </TableCell>
                           <TableCell className="text-center">{r.rencana_peserta}</TableCell>
                           <TableCell className="text-center">{r.realisasi_peserta}</TableCell>
                           <TableCell><Badge variant="outline" className={STATUS_COLOR[r.status] || ""}>{r.status}</Badge></TableCell>

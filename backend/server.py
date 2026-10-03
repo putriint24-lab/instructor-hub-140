@@ -553,6 +553,7 @@ async def _rekap_data(start: str, end: str):
             "rencana_peserta": d.get("rencana_peserta"),
             "realisasi_peserta": d.get("realisasi_peserta"),
             "ruang": room,
+            "ruang_jadwal": d.get("ruang_jadwal", []) or [],
             "jp": d.get("jp"),
             "status": d.get("status"),
         })

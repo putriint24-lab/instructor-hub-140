@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert } from "lucide-react";
 import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
+import { RuangTimeline } from "@/components/RuangTimeline";
+import { expandRoomSegments, detectRoomConflicts } from "@/lib/roomUtils";
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const DAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -87,16 +89,23 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect }) {
   const weekEnd = days[6];
   const today = toDate(new Date()).getTime();
 
+  // expand each training into room-usage segments (follows ruang_jadwal if set)
+  const segments = useMemo(() => {
+    const out = [];
+    rows.forEach((r) => expandRoomSegments(r).forEach((seg) => out.push({ ...seg, training: r })));
+    return out;
+  }, [rows]);
+
   // rooms that have events this week, plus keep a stable order from RUANG_OPTIONS
   const activeRooms = useMemo(() => {
     const set = new Set();
-    rows.forEach((r) => {
-      if (days.some((d) => inRange(d, r))) set.add(r.ruang || "Tanpa Ruang");
+    segments.forEach((s) => {
+      if (days.some((d) => inRange(d, s))) set.add(s.ruang || "Tanpa Ruang");
     });
     const ordered = RUANG_OPTIONS.filter((x) => set.has(x));
     const extra = [...set].filter((x) => !RUANG_OPTIONS.includes(x));
     return [...ordered, ...extra];
-  }, [rows, days]);
+  }, [segments, days]);
 
   const shift = (delta) => setWeekStart(addDays(weekStart, delta * 7));
 
@@ -135,17 +144,21 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect }) {
               <div key={room} className="grid border-b border-border last:border-b-0" style={{ gridTemplateColumns: "160px repeat(7, 1fr)" }}>
                 <div className="px-3 py-2 text-sm font-medium flex items-center bg-muted/30 border-r border-border">{room}</div>
                 {days.map((d, i) => {
-                  const evs = rows.filter((r) => (r.ruang || "Tanpa Ruang") === room && inRange(d, r));
+                  const segs = segments.filter((s) => (s.ruang || "Tanpa Ruang") === room && inRange(d, s));
+                  const conflict = new Set(segs.map((s) => s.training.id)).size > 1;
                   const isToday = toDate(d).getTime() === today;
                   return (
-                    <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${isToday ? "bg-primary/5" : ""}`}>
-                      {evs.map((e) => (
-                        <button key={e.id} title={`${e.nm_judul} · ${METODE_LABEL[e.metode] || e.metode} · ${e.jp} JP`} onClick={() => onSelect?.(e)}
-                          className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
-                          <div className="font-semibold truncate">{e.nm_judul}</div>
-                          <div className="opacity-70">{e.metode} · {e.jp} JP · Angk.{e.angkatan}</div>
-                        </button>
-                      ))}
+                    <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${conflict ? "bg-rose-50 ring-1 ring-inset ring-rose-300" : isToday ? "bg-primary/5" : ""}`}>
+                      {segs.map((s, si) => {
+                        const e = s.training;
+                        return (
+                          <button key={`${e.id}-${si}`} title={`${e.nm_judul} · ${METODE_LABEL[e.metode] || e.metode} · ${e.jp} JP`} onClick={() => onSelect?.(e)}
+                            className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
+                            <div className="font-semibold truncate">{e.nm_judul}</div>
+                            <div className="opacity-70">{e.metode} · {e.jp} JP · Angk.{e.angkatan}</div>
+                          </button>
+                        );
+                      })}
                     </div>
                   );
                 })}
@@ -167,6 +180,8 @@ export default function Kalender() {
 
   useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
 
+  const conflicts = useMemo(() => detectRoomConflicts(rows), [rows]);
+
   return (
     <div className="space-y-6" data-testid="kalender-page">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -185,6 +200,21 @@ export default function Kalender() {
           </button>
         </div>
       </div>
+
+      {conflicts.length > 0 && (
+        <div data-testid="room-conflict-banner" className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <TriangleAlert className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-semibold">Bentrok penggunaan ruangan terdeteksi ({conflicts.length})</div>
+            <ul className="mt-1 space-y-0.5 text-xs">
+              {conflicts.slice(0, 5).map((c, i) => (
+                <li key={i}>{c.ruang}: "{c.a}" &amp; "{c.b}" ({formatTanggal(new Date(c.start))} → {formatTanggal(new Date(c.end))})</li>
+              ))}
+              {conflicts.length > 5 && <li>+{conflicts.length - 5} bentrok lainnya</li>}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {mode === "bulan" ? (
         <MonthView rows={rows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} />
@@ -218,15 +248,8 @@ export default function Kalender() {
               </div>
               {(selected.ruang_jadwal?.length || 0) > 0 && (
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Jadwal Penggunaan Ruangan</div>
-                  <div className="space-y-1">
-                    {selected.ruang_jadwal.map((rj, k) => (
-                      <div key={k} className="flex items-center justify-between gap-2 text-sm">
-                        <span className="inline-flex items-center gap-1 font-medium"><MapPin className="h-3.5 w-3.5 text-primary" />{rj.ruang}</span>
-                        <span className="text-muted-foreground">{formatTanggal(rj.tgl_mulai)} → {formatTanggal(rj.tgl_selesai)}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Penggunaan Ruangan</div>
+                  <RuangTimeline training={selected} />
                 </div>
               )}
             </div>
