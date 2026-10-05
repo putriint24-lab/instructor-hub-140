@@ -246,6 +246,7 @@ async def list_trainings(
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
+    await check_instruktur_conflicts(body)
     doc = body.model_dump()
     now = datetime.now(timezone.utc).isoformat()
     doc["created_at"] = now
@@ -279,6 +280,34 @@ async def get_training(tid: str, current=Depends(get_current_user)):
 def is_overdue(d: dict) -> bool:
     return d.get("status") == "Selesai" and d.get("honor_status", "Belum Diproses") != "Selesai"
 
+async def check_instruktur_conflicts(body: TrainingCreate, exclude_id: Optional[str] = None):
+    """Block the same instructor from teaching in two DIFFERENT trainings on overlapping dates."""
+    for i in body.instruktur:
+        nama = (i.nama or "").strip()
+        if not nama:
+            continue
+        istart = (i.tgl_mulai_mengajar or "").strip() or body.tgl_mulai
+        iend = (i.tgl_selesai_mengajar or "").strip() or body.tgl_selesai
+        if not istart or not iend:
+            continue
+        query: dict = {"instruktur.nama": nama}
+        if exclude_id:
+            query["_id"] = {"$ne": ObjectId(exclude_id)}
+        others = await db.trainings.find(query).to_list(3000)
+        for o in others:
+            for oi in (o.get("instruktur", []) or []):
+                if (oi.get("nama") or "").strip() != nama:
+                    continue
+                ostart = (oi.get("tgl_mulai_mengajar") or "").strip() or o.get("tgl_mulai", "")
+                oend = (oi.get("tgl_selesai_mengajar") or "").strip() or o.get("tgl_selesai", "")
+                if not ostart or not oend:
+                    continue
+                if istart <= oend and ostart <= iend:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Instruktur '{nama}' bentrok jadwal: sudah mengajar di diklat lain '{o.get('nm_judul')}' ({ostart} s/d {oend}). Seorang instruktur tidak dapat mengajar di 2 diklat berbeda pada tanggal yang sama.",
+                    )
+
 async def record_honor_history(training: dict, frm, to, user: dict, catatan: str = ""):
     await db.honor_history.insert_one({
         "training_id": str(training["_id"]),
@@ -311,6 +340,7 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
+    await check_instruktur_conflicts(body, exclude_id=tid)
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
