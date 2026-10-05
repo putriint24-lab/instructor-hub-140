@@ -80,6 +80,10 @@ async def get_current_user(
 # ------------------------------------------------------------------ models
 PyObjectId = Annotated[str, BeforeValidator(str)]
 
+class PeriodeMengajar(BaseModel):
+    tgl_mulai: str = ""
+    tgl_selesai: str = ""
+
 class Instruktur(BaseModel):
     nama: str
     nip: Optional[str] = ""
@@ -87,6 +91,7 @@ class Instruktur(BaseModel):
     jam_mengajar: int = 0
     tgl_mulai_mengajar: Optional[str] = ""
     tgl_selesai_mengajar: Optional[str] = ""
+    periode: List[PeriodeMengajar] = Field(default_factory=list)
 
 class InstrukturPembayaran(BaseModel):
     nama: str
@@ -171,18 +176,44 @@ def serialize(doc: dict) -> dict:
     doc["id"] = str(doc.pop("_id"))
     return doc
 
+def _instr_intervals(i):
+    """Return list of (start,end) date-string pairs for an Instruktur (model or dict)."""
+    if isinstance(i, dict):
+        per = i.get("periode") or []
+        pairs = [((p.get("tgl_mulai") or "").strip(), (p.get("tgl_selesai") or "").strip()) for p in per]
+        if not pairs:
+            pairs = [((i.get("tgl_mulai_mengajar") or "").strip(), (i.get("tgl_selesai_mengajar") or "").strip())]
+    else:
+        per = i.periode or []
+        pairs = [((p.tgl_mulai or "").strip(), (p.tgl_selesai or "").strip()) for p in per]
+        if not pairs:
+            pairs = [((i.tgl_mulai_mengajar or "").strip(), (i.tgl_selesai_mengajar or "").strip())]
+    return [(s, e) for (s, e) in pairs if s and e]
+
+def derive_instruktur_periode(body: "TrainingCreate"):
+    """Keep legacy tgl_mulai/selesai in sync with periode list (min/max)."""
+    for i in body.instruktur:
+        if i.periode:
+            starts = [(p.tgl_mulai or "").strip() for p in i.periode if (p.tgl_mulai or "").strip()]
+            ends = [(p.tgl_selesai or "").strip() for p in i.periode if (p.tgl_selesai or "").strip()]
+            if starts:
+                i.tgl_mulai_mengajar = min(starts)
+            if ends:
+                i.tgl_selesai_mengajar = max(ends)
+        elif (i.tgl_mulai_mengajar or "").strip() and (i.tgl_selesai_mengajar or "").strip():
+            i.periode = [PeriodeMengajar(tgl_mulai=i.tgl_mulai_mengajar, tgl_selesai=i.tgl_selesai_mengajar)]
+
 def validate_instructors(instr: List[Instruktur], tgl_mulai: Optional[str] = None, tgl_selesai: Optional[str] = None):
     for i in instr:
         if i.jam_mengajar < 0 or i.jam_mengajar > 150:
             raise HTTPException(status_code=400, detail="Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran")
-        tm = (i.tgl_mulai_mengajar or "").strip()
-        ts = (i.tgl_selesai_mengajar or "").strip()
-        if tm and ts and tm > ts:
-            raise HTTPException(status_code=400, detail=f"Tanggal mulai mengajar '{i.nama}' tidak boleh melewati tanggal selesai mengajar")
-        if tgl_mulai and tm and tm < tgl_mulai:
-            raise HTTPException(status_code=400, detail=f"Tanggal mulai mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
-        if tgl_selesai and ts and ts > tgl_selesai:
-            raise HTTPException(status_code=400, detail=f"Tanggal selesai mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
+        for (tm, ts) in _instr_intervals(i):
+            if tm > ts:
+                raise HTTPException(status_code=400, detail=f"Periode mengajar '{i.nama}': tanggal mulai tidak boleh melewati tanggal selesai")
+            if tgl_mulai and tm < tgl_mulai:
+                raise HTTPException(status_code=400, detail=f"Periode mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
+            if tgl_selesai and ts > tgl_selesai:
+                raise HTTPException(status_code=400, detail=f"Periode mengajar '{i.nama}' di luar periode pembelajaran ({tgl_mulai} s/d {tgl_selesai})")
 
 def validate_ruang_jadwal(items, tgl_mulai=None, tgl_selesai=None):
     for rj in items:
@@ -242,6 +273,7 @@ async def list_trainings(
 
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
+    derive_instruktur_periode(body)
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body)
@@ -284,9 +316,9 @@ async def check_instruktur_conflicts(body: TrainingCreate, exclude_id: Optional[
         nama = (i.nama or "").strip()
         if not nama:
             continue
-        istart = (i.tgl_mulai_mengajar or "").strip() or body.tgl_mulai
-        iend = (i.tgl_selesai_mengajar or "").strip() or body.tgl_selesai
-        if not istart or not iend:
+        my = _instr_intervals(i) or [((body.tgl_mulai or ""), (body.tgl_selesai or ""))]
+        my = [(s, e) for (s, e) in my if s and e]
+        if not my:
             continue
         query: dict = {"instruktur.nama": nama}
         if exclude_id:
@@ -296,15 +328,16 @@ async def check_instruktur_conflicts(body: TrainingCreate, exclude_id: Optional[
             for oi in (o.get("instruktur", []) or []):
                 if (oi.get("nama") or "").strip() != nama:
                     continue
-                ostart = (oi.get("tgl_mulai_mengajar") or "").strip() or o.get("tgl_mulai", "")
-                oend = (oi.get("tgl_selesai_mengajar") or "").strip() or o.get("tgl_selesai", "")
-                if not ostart or not oend:
-                    continue
-                if istart <= oend and ostart <= iend:
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"Instruktur '{nama}' bentrok jadwal: sudah mengajar di diklat lain '{o.get('nm_judul')}' ({ostart} s/d {oend}). Seorang instruktur tidak dapat mengajar di 2 diklat berbeda pada tanggal yang sama.",
-                    )
+                other = _instr_intervals(oi) or [(o.get("tgl_mulai", ""), o.get("tgl_selesai", ""))]
+                for (istart, iend) in my:
+                    for (ostart, oend) in other:
+                        if not ostart or not oend:
+                            continue
+                        if istart <= oend and ostart <= iend:
+                            raise HTTPException(
+                                status_code=400,
+                                detail=f"Instruktur '{nama}' bentrok jadwal: sudah mengajar di diklat lain '{o.get('nm_judul')}' ({ostart} s/d {oend}). Seorang instruktur tidak dapat mengajar di 2 diklat berbeda pada tanggal yang sama.",
+                            )
 
 async def record_honor_history(training: dict, frm, to, user: dict, catatan: str = ""):
     await db.honor_history.insert_one({
@@ -336,6 +369,7 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
 
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
+    derive_instruktur_periode(body)
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body, exclude_id=tid)

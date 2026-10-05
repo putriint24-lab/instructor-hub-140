@@ -32,8 +32,8 @@ export function InstrukturTimeline({ training }) {
   const instruktur = training?.instruktur || [];
   const tStart = toTs(training?.tgl_mulai);
   const tEnd = toTs(training?.tgl_selesai);
-  const starts = instruktur.map((i) => toTs(i.tgl_mulai_mengajar)).filter((x) => x != null);
-  const ends = instruktur.map((i) => toTs(i.tgl_selesai_mengajar)).filter((x) => x != null);
+  const starts = instruktur.flatMap((i) => (i.periode && i.periode.length ? i.periode.map((p) => toTs(p.tgl_mulai)) : [toTs(i.tgl_mulai_mengajar)])).filter((x) => x != null);
+  const ends = instruktur.flatMap((i) => (i.periode && i.periode.length ? i.periode.map((p) => toTs(p.tgl_selesai)) : [toTs(i.tgl_selesai_mengajar)])).filter((x) => x != null);
   const min = Math.min(...[tStart, ...starts].filter((x) => x != null));
   const max = Math.max(...[tEnd, ...ends].filter((x) => x != null));
   const span = Math.max(max - min + DAY, DAY);
@@ -50,27 +50,30 @@ export function InstrukturTimeline({ training }) {
       </div>
       <div className="space-y-1.5">
         {instruktur.map((it, i) => {
-          const s = toTs(it.tgl_mulai_mengajar);
-          const e = toTs(it.tgl_selesai_mengajar);
           const color = BAR_COLORS[i % BAR_COLORS.length];
-          const hasDates = s != null && e != null;
-          const left = hasDates ? ((s - min) / span) * 100 : 0;
-          const width = hasDates ? Math.max(((e - s + DAY) / span) * 100, 2) : 0;
+          const periods = (it.periode && it.periode.length)
+            ? it.periode
+            : [{ tgl_mulai: it.tgl_mulai_mengajar, tgl_selesai: it.tgl_selesai_mengajar }];
+          const valid = periods.filter((p) => toTs(p.tgl_mulai) != null && toTs(p.tgl_selesai) != null);
           return (
             <div key={i} className="flex items-center gap-2" data-testid={`timeline-row-${i}`}>
               <div className="w-28 shrink-0 truncate text-xs font-medium" title={it.nama}>{it.nama}</div>
               <div className="relative flex-1 h-5 rounded bg-muted/70 overflow-hidden">
-                {hasDates ? (
-                  <div
-                    className="absolute top-0 h-full rounded flex items-center px-1.5"
-                    style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color }}
-                    title={`${formatTanggal(it.tgl_mulai_mengajar)} → ${formatTanggal(it.tgl_selesai_mengajar)}`}
-                  >
-                    <span className="text-[9px] font-semibold text-white truncate">{it.jam_mengajar} jam</span>
-                  </div>
-                ) : (
+                {valid.length === 0 ? (
                   <span className="absolute inset-0 flex items-center pl-2 text-[10px] text-muted-foreground italic">Tanggal belum diatur</span>
-                )}
+                ) : valid.map((p, k) => {
+                  const s = toTs(p.tgl_mulai);
+                  const e = toTs(p.tgl_selesai);
+                  const left = ((s - min) / span) * 100;
+                  const width = Math.max(((e - s + DAY) / span) * 100, 2);
+                  return (
+                    <div key={k} className="absolute top-0 h-full rounded flex items-center px-1.5"
+                      style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color }}
+                      title={`${formatTanggal(p.tgl_mulai)} → ${formatTanggal(p.tgl_selesai)}`}>
+                      <span className="text-[9px] font-semibold text-white truncate">{formatTanggal(p.tgl_mulai)}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           );

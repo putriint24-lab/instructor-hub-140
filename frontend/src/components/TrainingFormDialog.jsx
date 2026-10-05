@@ -31,7 +31,15 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
   useEffect(() => {
     if (open) {
-      setForm(editing ? { ...EMPTY, ...editing, instruktur: editing.instruktur || [] } : EMPTY);
+      const norm = (list) => (list || []).map((it) => ({
+        ...it,
+        periode: (it.periode && it.periode.length)
+          ? it.periode
+          : ((it.tgl_mulai_mengajar || it.tgl_selesai_mengajar)
+              ? [{ tgl_mulai: it.tgl_mulai_mengajar || "", tgl_selesai: it.tgl_selesai_mengajar || "" }]
+              : []),
+      }));
+      setForm(editing ? { ...EMPTY, ...editing, instruktur: norm(editing.instruktur) } : EMPTY);
       Promise.all([api.get("/master/judul"), api.get("/master/instruktur")])
         .then(([j, i]) => { setMasterJudul(j.data); setMasterInstruktur(i.data); })
         .catch(() => {});
@@ -54,12 +62,22 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   };
 
   const addInstruktur = () => {
-    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, tgl_mulai_mengajar: "", tgl_selesai_mengajar: "", master_id: "" }]);
+    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, periode: [{ tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }], master_id: "" }]);
   };
   const updInstruktur = (i, patch) =>
     set("instruktur", form.instruktur.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
   const delInstruktur = (i) =>
     set("instruktur", form.instruktur.filter((_, idx) => idx !== i));
+
+  const addPeriode = (i) =>
+    set("instruktur", form.instruktur.map((it, idx) => idx === i
+      ? { ...it, periode: [...(it.periode || []), { tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }] } : it));
+  const updPeriode = (i, k, patch) =>
+    set("instruktur", form.instruktur.map((it, idx) => idx === i
+      ? { ...it, periode: (it.periode || []).map((p, pk) => (pk === k ? { ...p, ...patch } : p)) } : it));
+  const delPeriode = (i, k) =>
+    set("instruktur", form.instruktur.map((it, idx) => idx === i
+      ? { ...it, periode: (it.periode || []).filter((_, pk) => pk !== k) } : it));
 
   const addRuangJadwal = () =>
     set("ruang_jadwal", [...(form.ruang_jadwal || []), { ruang: RUANG_OPTIONS[0], tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }]);
@@ -85,10 +103,12 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     if (form.instruktur.some((i) => (Number(i.jam_mengajar) || 0) > 150))
       return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
     for (const i of form.instruktur) {
-      const tm = i.tgl_mulai_mengajar, ts = i.tgl_selesai_mengajar;
-      if (tm && ts && tm > ts) return toast.error(`Tanggal mulai mengajar ${i.nama} tidak boleh melewati tanggal selesai`);
-      if (tm && tm < form.tgl_mulai) return toast.error(`Tanggal mulai mengajar ${i.nama} di luar periode pembelajaran`);
-      if (ts && ts > form.tgl_selesai) return toast.error(`Tanggal selesai mengajar ${i.nama} di luar periode pembelajaran`);
+      for (const p of (i.periode || [])) {
+        const tm = p.tgl_mulai, ts = p.tgl_selesai;
+        if (!tm || !ts) return toast.error(`Periode mengajar ${i.nama || "instruktur"} wajib diisi lengkap`);
+        if (tm > ts) return toast.error(`Periode mengajar ${i.nama}: tanggal mulai tidak boleh melewati selesai`);
+        if (tm < form.tgl_mulai || ts > form.tgl_selesai) return toast.error(`Periode mengajar ${i.nama} di luar periode pembelajaran`);
+      }
     }
     for (const rj of (form.ruang_jadwal || [])) {
       if (!rj.ruang) return toast.error("Pilih ruangan pada setiap baris jadwal penggunaan ruangan");
@@ -104,10 +124,17 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       rencana_peserta: Number(form.rencana_peserta) || 0,
       realisasi_peserta: Number(form.realisasi_peserta) || 0,
       jp: Number(form.jp) || 0,
-      instruktur: form.instruktur.map((i) => ({
-        nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: Number(i.jam_mengajar) || 0,
-        tgl_mulai_mengajar: i.tgl_mulai_mengajar || "", tgl_selesai_mengajar: i.tgl_selesai_mengajar || "",
-      })),
+      instruktur: form.instruktur.map((i) => {
+        const per = (i.periode || []).filter((p) => p.tgl_mulai && p.tgl_selesai);
+        const starts = per.map((p) => p.tgl_mulai);
+        const ends = per.map((p) => p.tgl_selesai);
+        return {
+          nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: Number(i.jam_mengajar) || 0,
+          periode: per.map((p) => ({ tgl_mulai: p.tgl_mulai, tgl_selesai: p.tgl_selesai })),
+          tgl_mulai_mengajar: starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : "",
+          tgl_selesai_mengajar: ends.length ? ends.reduce((a, b) => (a > b ? a : b)) : "",
+        };
+      }),
       ruang_jadwal: (form.ruang_jadwal || []).map((r) => ({
         ruang: r.ruang || "", tgl_mulai: r.tgl_mulai || "", tgl_selesai: r.tgl_selesai || "",
       })),
@@ -264,17 +291,29 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                         </Button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Mulai Mengajar</Label>
-                        <Input data-testid={`instructor-tgl-mulai-${i}`} type="date" value={it.tgl_mulai_mengajar || ""}
-                          onChange={(e) => updInstruktur(i, { tgl_mulai_mengajar: e.target.value })} className="h-9" />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Selesai Mengajar</Label>
-                        <Input data-testid={`instructor-tgl-selesai-${i}`} type="date" value={it.tgl_selesai_mengajar || ""}
-                          onChange={(e) => updInstruktur(i, { tgl_selesai_mengajar: e.target.value })} className="h-9" />
-                      </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Periode Mengajar</Label>
+                      {(it.periode || []).map((p, k) => (
+                        <div key={k} className="grid grid-cols-12 gap-2 items-center">
+                          <Input data-testid={`instructor-tgl-mulai-${i}-${k}`} type="date" value={p.tgl_mulai || ""}
+                            onChange={(e) => updPeriode(i, k, { tgl_mulai: e.target.value })} className="h-9 col-span-5" />
+                          <span className="col-span-1 text-center text-muted-foreground text-xs">s/d</span>
+                          <Input data-testid={`instructor-tgl-selesai-${i}-${k}`} type="date" value={p.tgl_selesai || ""}
+                            onChange={(e) => updPeriode(i, k, { tgl_selesai: e.target.value })} className="h-9 col-span-5" />
+                          <div className="col-span-1 flex justify-end">
+                            {(it.periode || []).length > 1 && (
+                              <Button type="button" size="icon" variant="ghost" data-testid={`remove-periode-${i}-${k}`}
+                                onClick={() => delPeriode(i, k)} className="h-9 w-9 text-muted-foreground hover:text-destructive">
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      <Button type="button" size="sm" variant="outline" data-testid={`add-periode-${i}`}
+                        onClick={() => addPeriode(i)} className="gap-1.5 h-8 border-primary/40 text-primary hover:bg-primary/5">
+                        <UserPlus className="h-3.5 w-3.5" /> Tambah Periode
+                      </Button>
                     </div>
                   </div>
                 ))}
