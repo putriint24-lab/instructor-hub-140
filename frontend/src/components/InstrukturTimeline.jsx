@@ -38,9 +38,6 @@ export function InstrukturTimeline({ training }) {
   const max = Math.max(...[tEnd, ...ends].filter((x) => x != null));
   const span = Math.max(max - min + DAY, DAY);
 
-  const overlaps = detectOverlaps(instruktur);
-  const overlapNames = new Set(overlaps.flat());
-
   if (instruktur.length === 0) {
     return <p className="text-xs text-muted-foreground py-2">Belum ada instruktur.</p>;
   }
@@ -59,7 +56,6 @@ export function InstrukturTimeline({ training }) {
           const hasDates = s != null && e != null;
           const left = hasDates ? ((s - min) / span) * 100 : 0;
           const width = hasDates ? Math.max(((e - s + DAY) / span) * 100, 2) : 0;
-          const clash = overlapNames.has(it.nama);
           return (
             <div key={i} className="flex items-center gap-2" data-testid={`timeline-row-${i}`}>
               <div className="w-28 shrink-0 truncate text-xs font-medium" title={it.nama}>{it.nama}</div>
@@ -67,7 +63,7 @@ export function InstrukturTimeline({ training }) {
                 {hasDates ? (
                   <div
                     className="absolute top-0 h-full rounded flex items-center px-1.5"
-                    style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color, outline: clash ? "1.5px solid #DC2626" : "none" }}
+                    style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color }}
                     title={`${formatTanggal(it.tgl_mulai_mengajar)} → ${formatTanggal(it.tgl_selesai_mengajar)}`}
                   >
                     <span className="text-[9px] font-semibold text-white truncate">{it.jam_mengajar} jam</span>
@@ -80,11 +76,6 @@ export function InstrukturTimeline({ training }) {
           );
         })}
       </div>
-      {overlaps.length > 0 && (
-        <p className="text-[11px] text-rose-600 font-medium pt-1" data-testid="timeline-overlap-warning">
-          ⚠ Periode mengajar tumpang tindih: {overlaps.map((p) => p.join(" & ")).join(", ")}
-        </p>
-      )}
     </div>
   );
 }

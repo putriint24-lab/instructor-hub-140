@@ -10,10 +10,9 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Combobox } from "@/components/Combobox";
-import { Trash2, UserPlus, Users, AlertTriangle, DoorOpen } from "lucide-react";
+import { Trash2, UserPlus, Users, DoorOpen } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
-import { detectOverlaps } from "@/components/InstrukturTimeline";
 import {
   JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, RUANG_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
 } from "@/lib/constants";
@@ -82,7 +81,6 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     it.master_id || masterInstruktur.find((m) => m.nama === it.nama && (m.nip || "") === (it.nip || ""))?.id || "";
 
   const totalJamMengajar = form.instruktur.reduce((s, i) => s + (Number(i.jam_mengajar) || 0), 0);
-  const overlaps = detectOverlaps(form.instruktur);
 
   const submit = async () => {
     if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
@@ -235,12 +233,6 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               </div>
 
               <div className="p-3 space-y-2">
-                {overlaps.length > 0 && (
-                  <div data-testid="form-overlap-warning" className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>Periode mengajar tumpang tindih: {overlaps.map((p) => p.join(" & ")).join(", ")}. Pastikan ini memang disengaja.</span>
-                  </div>
-                )}
                 {form.instruktur.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-4">
                     Belum ada instruktur. Klik "Tambah" lalu pilih dari master instruktur (maks. 10).
