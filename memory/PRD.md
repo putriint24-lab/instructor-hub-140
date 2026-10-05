@@ -19,6 +19,9 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Feature — 2026-10-03 (periode mengajar ganda)
+- **Instruktur dgn banyak periode mengajar**: tiap instruktur kini punya daftar `periode: [{tgl_mulai, tgl_selesai}]`. Nama/jam tampil sekali di atas, periode bisa ditambah banyak (untuk kasus mengajar >1 kali diselingi instruktur lain). Backend: model `PeriodeMengajar` + `Instruktur.periode`; `derive_instruktur_periode` menyinkronkan tgl_mulai/selesai (min/max) utk kompatibilitas; `validate_instructors` & `check_instruktur_conflicts` kini iterasi tiap periode. Form: per instruktur ada "Tambah Periode" (data-testid add-periode-{i}, instructor-tgl-mulai-{i}-{k}). InstrukturTimeline menampilkan beberapa bar per instruktur. Diverifikasi via curl.
+
 ## Fix/Update — 2026-10-03
 - **Batas jumlah instruktur dihapus**: sebelumnya maksimal 10 instruktur per pembelajaran (backend `validate_instructors` + frontend form guard/label/disabled). Sekarang jumlah instruktur bebas (2,3,...,N) termasuk banyak instruktur di hari yang sama dalam satu pembelajaran. Diverifikasi via curl (13 instruktur same-day tersimpan).
 - **Fix halaman Jadwal blank**: `DoorOpen` belum diimpor di Jadwal.jsx → ReferenceError. Ditambahkan ke import lucide-react. Diverifikasi testing agent iteration_10 (frontend 100%).

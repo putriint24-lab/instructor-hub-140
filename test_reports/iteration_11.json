@@ -1,0 +1,30 @@
+{
+  "summary": "Frontend-only verification for the new 'multi-periode per instruktur' feature on Jadwal Pembelajaran. All 7 requested scenarios pass: (1) admin login + /jadwal renders normal, (2) Tambah Jadwal dialog opens, judul/instruktur comboboxes populated (235 judul, 219 instruktur), (3) each instructor card shows nama+NIP+no_hp+jam exactly once with a 'Periode Mengajar' subsection, (4) add-periode-0 creates a 2nd periode, remove-periode-0-0/1 is hidden with 1 periode and visible with 2 periode, nama still rendered once, (5) saving with 2 periode (2026-10-01..02 and 2026-10-05..06) succeeds with toast 'Judul pembelajaran ditambahkan', (6) reopening Edit correctly re-hydrates both periode (2026-10-01..02 and 2026-10-05..06) and still a single nama field, (7) setting periode[1] end to 2026-10-10 (outside 10-01..10-06) triggers toast 'Periode mengajar ADANG DARADJAT di luar periode pembelajaran', (8) InstrukturTimeline popover renders 1 row with 2 absolute bar segments for the 2 periode, (9) cross-training block still works: 2nd diklat with same instruktur on overlapping dates rejected with Indonesian bentrok message. Cleanup: created training was deleted at the end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Jadwal (dev overlay)", "issues": ["Benign 'ResizeObserver loop completed with undelivered notifications' error overlay appears in the dev preview after rapid popover/combobox interactions. It is a known webpack-dev-server overlay (not a real bug) but is user-visible in preview. Consider swallowing it via a window.addEventListener('error', ...) guard or disabling the webpack overlay for this specific message in setupProxy/CRA config so testers/users don't see a scary red screen."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "No functional fix required — the multi-periode feature works end-to-end on the frontend and integrates correctly with the backend (save, reload, validation, cross-training block, timeline).",
+    "Optional: suppress the dev-mode 'ResizeObserver loop completed' overlay as it is purely cosmetic and triggered by Radix Popover/Command inside the dialog."
+  ],
+  "critical_code_review_comments": [
+    "TrainingFormDialog.jsx submit still derives tgl_mulai_mengajar / tgl_selesai_mengajar from min/max of periode[]. Backend already does derive_instruktur_periode — the frontend derivation is duplicate logic; consider dropping it to keep a single source of truth.",
+    "InstrukturTimeline.jsx: Math.min/Math.max over possibly-empty arrays using spread can yield Infinity when both arrays are empty (currently guarded by the length check above, but a Number.isFinite guard would be safer).",
+    "Combobox options list for Instruktur (219) and Judul (235) is rendered without virtualization — fine today, but will degrade when master grows. Consider cmdk virtualization or a top-N filter.",
+    "TrainingFormDialog is now 390 lines and nests three editable collections (instruktur, periode, ruang_jadwal). Extract <InstrukturCard /> and <PeriodeRow /> for maintainability."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026 (worked)",
+  "seed_data_creation": "Created 1 training (ACTION LEARNING MULP LEAP, 2026-10-01..06, instruktur ADANG DARADJAT with 2 periode) for the full flow; deleted at end of test via delete-training-{id} + confirm-delete-btn.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Multi-periode feature verified. Key data-testids used: form-judul-combobox, form-tglmulai-input, form-tglselesai-input, add-instructor-btn, instructor-nama-{i} (combobox), instructor-jam-{i}, instructor-tgl-mulai-{i}-{k}, instructor-tgl-selesai-{i}-{k}, add-periode-{i}, remove-periode-{i}-{k}, form-save-btn, view-instructors-{id}, instruktur-timeline, timeline-row-{i}. Combobox options use '[cmdk-item]' selector (click force=True after a 400ms settle). Preview URL: https://instructor-hub-140.preview.emergentagent.com.",
+  "rca of the issue": "No bug found. Feature implementation (periode[] array on each instruktur, independent add/remove, name rendered once, validation per-periode against training range, timeline rendering multiple bars per instruktur, backend conflict check iterating periodes) all behave as specified."
+}
