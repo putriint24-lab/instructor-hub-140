@@ -48,6 +48,9 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-05 (sorting kolom Jadwal)
+- **Sorting per kolom di tabel Jadwal Pembelajaran**: klik judul kolom untuk mengurutkan (toggle asc/desc, indikator panah). Kolom yang bisa diurut: Kode, Nama Judul, Jenis, Metode, Mulai, Selesai, Ruang, Instruktur (jumlah), Status (urutan Draft→Selesai), Honor (urutan Belum→Selesai). Kolom tanggal gabungan dipisah menjadi "Mulai" & "Selesai". Sorting client-side (`useMemo` di Jadwal.jsx), tidak memengaruhi filter/pencarian server. Diuji via screenshot.
+
 ## Features added — 2026-10-05 (validasi & ringkasan)
 - **Deteksi bentrok internal antar periode**: peringatan amber pada form Jadwal bila periode milik instruktur yang sama saling tumpang tindih (non-blocking). Helper `periodeOverlap` di TrainingFormDialog.
 - **Validasi JP vs Hari (maks 8 JP/hari)**: tiap periode menampilkan "jumlah hari · maks (hari×8) JP"; bila JP melebihi, info berubah amber + ikon peringatan + border input amber. Non-blocking. Helper `periodeDays` / `periodeJpExceeds`.

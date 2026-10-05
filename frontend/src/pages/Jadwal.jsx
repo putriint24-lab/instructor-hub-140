@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
@@ -159,6 +159,54 @@ export default function Jadwal() {
   const [payPic, setPayPic] = useState("");
   const [payRows, setPayRows] = useState([]);
   const [savingPay, setSavingPay] = useState(false);
+
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("asc");
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
+  };
+  const STATUS_RANK = { "Draft": 0, "Terjadwal": 1, "Berlangsung": 2, "Selesai": 3 };
+  const HONOR_RANK = { "Belum Diproses": 0, "Diproses Sebagian": 1, "Selesai": 2 };
+  const sortVal = (r, key) => {
+    switch (key) {
+      case "kode_judul": return (r.kode_judul || "").toLowerCase();
+      case "nm_judul": return (r.nm_judul || "").toLowerCase();
+      case "jenis_diklat": return (r.jenis_diklat || "").toLowerCase();
+      case "metode": return (r.metode || "").toLowerCase();
+      case "tgl_mulai": return r.tgl_mulai || "";
+      case "tgl_selesai": return r.tgl_selesai || "";
+      case "ruang": return (r.ruang || "").toLowerCase();
+      case "instruktur": return r.instruktur?.length || 0;
+      case "status": return STATUS_RANK[r.status] ?? -1;
+      case "honor_status": return HONOR_RANK[r.honor_status || "Belum Diproses"] ?? -1;
+      default: return "";
+    }
+  };
+  const sortedRows = useMemo(() => {
+    if (!sortKey) return rows;
+    const arr = [...rows];
+    arr.sort((a, b) => {
+      const va = sortVal(a, sortKey), vb = sortVal(b, sortKey);
+      const cmp = (typeof va === "number" && typeof vb === "number")
+        ? va - vb : String(va).localeCompare(String(vb), "id");
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return arr;
+  }, [rows, sortKey, sortDir]);
+  const SortHead = ({ k, children, className = "" }) => {
+    const active = sortKey === k;
+    const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return (
+      <TableHead className={className}>
+        <button type="button" data-testid={`sort-${k}`} onClick={() => toggleSort(k)}
+          className={`inline-flex items-center gap-1 select-none hover:text-foreground transition-colors ${active ? "text-foreground font-semibold" : ""}`}>
+          {children}
+          <Icon className={`h-3.5 w-3.5 ${active ? "opacity-100" : "opacity-40"}`} />
+        </button>
+      </TableHead>
+    );
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -394,29 +442,30 @@ export default function Jadwal() {
                 <TableHead className="w-10">
                   <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} data-testid="select-all-checkbox" aria-label="Pilih semua" />
                 </TableHead>
-                <TableHead className="whitespace-nowrap">Kode</TableHead>
-                <TableHead className="min-w-[240px]">Nama Judul</TableHead>
-                <TableHead>Jenis</TableHead>
-                <TableHead>Metode</TableHead>
-                <TableHead className="whitespace-nowrap">Jadwal</TableHead>
+                <SortHead k="kode_judul" className="whitespace-nowrap">Kode</SortHead>
+                <SortHead k="nm_judul" className="min-w-[240px]">Nama Judul</SortHead>
+                <SortHead k="jenis_diklat">Jenis</SortHead>
+                <SortHead k="metode">Metode</SortHead>
+                <SortHead k="tgl_mulai" className="whitespace-nowrap">Mulai</SortHead>
+                <SortHead k="tgl_selesai" className="whitespace-nowrap">Selesai</SortHead>
                 <TableHead className="text-center">Angk.</TableHead>
                 <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>
                 <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>
-                <TableHead>Ruang</TableHead>
+                <SortHead k="ruang">Ruang</SortHead>
                 <TableHead className="text-center">JP</TableHead>
-                <TableHead className="text-center">Instruktur</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Honor</TableHead>
+                <SortHead k="instruktur" className="text-center">Instruktur</SortHead>
+                <SortHead k="status">Status</SortHead>
+                <SortHead k="honor_status">Honor</SortHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={14} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={16} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={14} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={16} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
-                rows.map((r) => (
+                sortedRows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
                     className={`hover:bg-muted/40 ${selected.includes(r.id) ? "bg-primary/5" : ""} ${isOverdue(r) ? "bg-red-50/60" : ""}`}>
                     <TableCell className="w-10">
@@ -431,9 +480,8 @@ export default function Jadwal() {
                         : <span className="text-muted-foreground text-xs">-</span>}
                     </TableCell>
                     <TableCell><span className="font-mono text-xs">{r.metode}</span></TableCell>
-                    <TableCell className="whitespace-nowrap text-sm">
-                      {formatTanggal(r.tgl_mulai)}<span className="text-muted-foreground"> → </span>{formatTanggal(r.tgl_selesai)}
-                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="text-center">{r.angkatan}</TableCell>
                     <TableCell className="text-center">{r.rencana_peserta}</TableCell>
                     <TableCell className="text-center">{r.realisasi_peserta}</TableCell>
