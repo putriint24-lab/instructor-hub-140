@@ -54,10 +54,6 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   };
 
   const addInstruktur = () => {
-    if (form.instruktur.length >= 10) {
-      toast.warning("Maksimal 10 instruktur per judul pembelajaran");
-      return;
-    }
     set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, tgl_mulai_mengajar: "", tgl_selesai_mengajar: "", master_id: "" }]);
   };
   const updInstruktur = (i, patch) =>
@@ -222,11 +218,11 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   <Users className="h-4 w-4 text-primary" />
                   <span className="font-display font-semibold text-sm">Instruktur</span>
                   <span className="text-xs text-muted-foreground">
-                    ({form.instruktur.length}/10) · Total {totalJamMengajar} jam
+                    ({form.instruktur.length}) · Total {totalJamMengajar} jam
                   </span>
                 </div>
                 <Button type="button" size="sm" variant="outline" data-testid="add-instructor-btn"
-                  onClick={addInstruktur} disabled={form.instruktur.length >= 10}
+                  onClick={addInstruktur}
                   className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5">
                   <UserPlus className="h-3.5 w-3.5" /> Tambah
                 </Button>

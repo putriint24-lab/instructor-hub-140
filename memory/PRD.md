@@ -19,6 +19,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Rekap Periode + Export Excel.
 - Proses Pembayaran Honor PER INSTRUKTUR: Kode Transaksi + Status Pembayaran (Dibayar Penuh/Sebagian/Tidak Dibayar/Ditunda) + **Nilai Bruto (Rp)** per instruktur. Honor history logging.
 
+## Fix/Update — 2026-10-03
+- **Batas jumlah instruktur dihapus**: sebelumnya maksimal 10 instruktur per pembelajaran (backend `validate_instructors` + frontend form guard/label/disabled). Sekarang jumlah instruktur bebas (2,3,...,N) termasuk banyak instruktur di hari yang sama dalam satu pembelajaran. Diverifikasi via curl (13 instruktur same-day tersimpan).
+- **Fix halaman Jadwal blank**: `DoorOpen` belum diimpor di Jadwal.jsx → ReferenceError. Ditambahkan ke import lucide-react. Diverifikasi testing agent iteration_10 (frontend 100%).
+
 ## Features updated — 2026-10-01 (batch 5)
 - **Input Ruang jadi dropdown + tanggal langsung**: field "Ruang" tunggal dihapus dari form; input ruang kini via bagian "Ruang & Tanggal Penggunaan" (dropdown ruang + Mulai/Selesai Pakai, bisa banyak baris). Mendukung Blended Learning (mis. ONLINE ZOOM untuk teori, lalu ruang kelas untuk praktik). `ruang` utama otomatis diturunkan dari entri pertama (untuk Kalender/Rekap/Dashboard). EMPTY.ruang="", add default ruang=RUANG_OPTIONS[0].
 - Diverifikasi via curl (ruang utama terderivasi benar + segmen tersimpan). Compile OK.
