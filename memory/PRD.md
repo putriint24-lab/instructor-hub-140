@@ -48,6 +48,12 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-05 (validasi & ringkasan)
+- **Deteksi bentrok internal antar periode**: peringatan amber pada form Jadwal bila periode milik instruktur yang sama saling tumpang tindih (non-blocking). Helper `periodeOverlap` di TrainingFormDialog.
+- **Validasi JP vs Hari (maks 8 JP/hari)**: tiap periode menampilkan "jumlah hari · maks (hari×8) JP"; bila JP melebihi, info berubah amber + ikon peringatan + border input amber. Non-blocking. Helper `periodeDays` / `periodeJpExceeds`.
+- **Kartu Total JP di Rekap Pembayaran Honor**: `_rekap_honor_data` kini mengembalikan `total_jp`; ditambah SummaryCard "Total JP Terproses" (grid jadi 3 kolom), label kartu instruktur → "Baris Pembayaran".
+- Diuji: backend curl (field `total_jp` ada); frontend screenshot (peringatan bentrok + info hari/JP di form, kartu Total JP di Rekap).
+
 ## Features added — 2026-10-05 (JP per periode + honor per periode)
 - **Durasi (JP) per periode mengajar**: tiap periode pada baris instruktur (form Tambah/Edit Jadwal) kini punya input JP sendiri. Total JP instruktur (badge atas) dihitung otomatis = jumlah JP semua periode (read-only). Model `PeriodeMengajar` + `jp`; `derive_instruktur_periode` set `jam_mengajar = sum(periode.jp)`.
 - **Proses Pembayaran Honor per-PERIODE**: dialog honor kini menampilkan tiap periode mengajar instruktur dengan checkbox, rentang tanggal, badge JP, dan field Kode Transaksi/Status/Nilai Bruto per periode. Status honor (Belum/Diproses Sebagian/Selesai) dihitung dari jumlah PERIODE yang diproses vs total periode. Model `PeriodePembayaran`; `InstrukturPembayaran.periode[]` (field agregat lama tetap disimpan utk kompat & dipakai badge).

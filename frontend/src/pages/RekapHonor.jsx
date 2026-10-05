@@ -10,7 +10,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Wallet, Search, FileDown, Users, Banknote, X, Layers } from "lucide-react";
+import { Wallet, Search, FileDown, Users, Banknote, X, Layers, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { STATUS_BAYAR_OPTIONS, STATUS_BAYAR_COLOR, JENIS_COLOR, formatRupiah, formatTanggal } from "@/lib/constants";
 
@@ -42,7 +42,7 @@ export default function RekapHonor() {
   const [end, setEnd] = useState("");
   const [nama, setNama] = useState("");
   const [status, setStatus] = useState("all");
-  const [data, setData] = useState({ items: [], total_instruktur: 0, total_bruto: 0 });
+  const [data, setData] = useState({ items: [], total_instruktur: 0, total_bruto: 0, total_jp: 0 });
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -111,8 +111,9 @@ export default function RekapHonor() {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <SummaryCard testid="honor-total-instruktur" icon={Users} label="Jumlah Instruktur" value={(data.total_instruktur || 0).toLocaleString("id-ID")} accent="#007AFF" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <SummaryCard testid="honor-total-instruktur" icon={Users} label="Baris Pembayaran" value={(data.total_instruktur || 0).toLocaleString("id-ID")} accent="#007AFF" />
+        <SummaryCard testid="honor-total-jp" icon={Clock} label="Total JP Terproses" value={`${(data.total_jp || 0).toLocaleString("id-ID")} JP`} accent="#8B5CF6" />
         <SummaryCard testid="honor-total-bruto" icon={Banknote} label="Total Honor Bruto" value={formatRupiah(data.total_bruto)} accent="#14B8A6" />
       </div>
 

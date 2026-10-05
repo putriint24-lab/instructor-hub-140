@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Combobox } from "@/components/Combobox";
-import { Trash2, UserPlus, Users, DoorOpen } from "lucide-react";
+import { Trash2, UserPlus, Users, DoorOpen, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import {
@@ -96,6 +96,26 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
   const instrukturJam = (it) => (it.periode || []).reduce((s, p) => s + (Number(p.jp) || 0), 0);
   const totalJamMengajar = form.instruktur.reduce((s, it) => s + instrukturJam(it), 0);
+
+  const MAX_JP_PER_DAY = 8;
+  const periodeDays = (p) => {
+    if (!p.tgl_mulai || !p.tgl_selesai) return 0;
+    const s = new Date(p.tgl_mulai), e = new Date(p.tgl_selesai);
+    if (isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return 0;
+    return Math.round((e - s) / 86400000) + 1;
+  };
+  const periodeJpExceeds = (p) => {
+    const d = periodeDays(p);
+    return d > 0 && (Number(p.jp) || 0) > d * MAX_JP_PER_DAY;
+  };
+
+  const periodeOverlap = (periode = []) => {
+    const items = periode.map((p) => ({ s: p.tgl_mulai, e: p.tgl_selesai })).filter((x) => x.s && x.e);
+    for (let a = 0; a < items.length; a++)
+      for (let b = a + 1; b < items.length; b++)
+        if (items[a].s <= items[b].e && items[b].s <= items[a].e) return true;
+    return false;
+  };
 
   const submit = async () => {
     if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
@@ -293,28 +313,49 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Periode Mengajar & Durasi (JP)</Label>
-                      {(it.periode || []).map((p, k) => (
-                        <div key={k} className="grid grid-cols-12 gap-2 items-center">
-                          <Input data-testid={`instructor-tgl-mulai-${i}-${k}`} type="date" value={p.tgl_mulai || ""}
-                            onChange={(e) => updPeriode(i, k, { tgl_mulai: e.target.value })} className="h-9 col-span-4" />
-                          <span className="col-span-1 text-center text-muted-foreground text-xs">s/d</span>
-                          <Input data-testid={`instructor-tgl-selesai-${i}-${k}`} type="date" value={p.tgl_selesai || ""}
-                            onChange={(e) => updPeriode(i, k, { tgl_selesai: e.target.value })} className="h-9 col-span-4" />
-                          <div className="col-span-2 relative">
-                            <Input data-testid={`instructor-jp-${i}-${k}`} type="number" min="0" placeholder="0" value={p.jp ?? ""}
-                              onChange={(e) => updPeriode(i, k, { jp: e.target.value })} className="h-9 pr-8 text-center font-medium" title="JP periode ini" />
-                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">JP</span>
+                      {(it.periode || []).map((p, k) => {
+                        const days = periodeDays(p);
+                        const exceeds = periodeJpExceeds(p);
+                        return (
+                        <div key={k} className="space-y-1">
+                          <div className="grid grid-cols-12 gap-2 items-center">
+                            <Input data-testid={`instructor-tgl-mulai-${i}-${k}`} type="date" value={p.tgl_mulai || ""}
+                              onChange={(e) => updPeriode(i, k, { tgl_mulai: e.target.value })} className="h-9 col-span-4" />
+                            <span className="col-span-1 text-center text-muted-foreground text-xs">s/d</span>
+                            <Input data-testid={`instructor-tgl-selesai-${i}-${k}`} type="date" value={p.tgl_selesai || ""}
+                              onChange={(e) => updPeriode(i, k, { tgl_selesai: e.target.value })} className="h-9 col-span-4" />
+                            <div className="col-span-2 relative">
+                              <Input data-testid={`instructor-jp-${i}-${k}`} type="number" min="0" placeholder="0" value={p.jp ?? ""}
+                                onChange={(e) => updPeriode(i, k, { jp: e.target.value })}
+                                className={`h-9 pr-8 text-center font-medium ${exceeds ? "border-amber-400 focus-visible:ring-amber-400" : ""}`} title="JP periode ini" />
+                              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">JP</span>
+                            </div>
+                            <div className="col-span-1 flex justify-end">
+                              {(it.periode || []).length > 1 && (
+                                <Button type="button" size="icon" variant="ghost" data-testid={`remove-periode-${i}-${k}`}
+                                  onClick={() => delPeriode(i, k)} className="h-9 w-9 text-muted-foreground hover:text-destructive">
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
                           </div>
-                          <div className="col-span-1 flex justify-end">
-                            {(it.periode || []).length > 1 && (
-                              <Button type="button" size="icon" variant="ghost" data-testid={`remove-periode-${i}-${k}`}
-                                onClick={() => delPeriode(i, k)} className="h-9 w-9 text-muted-foreground hover:text-destructive">
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                          </div>
+                          {days > 0 && (
+                            <div data-testid={`periode-info-${i}-${k}`}
+                              className={`text-[11px] pl-0.5 flex items-center gap-1 ${exceeds ? "text-amber-700" : "text-muted-foreground"}`}>
+                              {exceeds && <AlertTriangle className="h-3 w-3 shrink-0" />}
+                              <span>{days} hari · maks {days * MAX_JP_PER_DAY} JP{exceeds ? ` — ${Number(p.jp) || 0} JP melebihi batas (${MAX_JP_PER_DAY} JP/hari)` : ""}</span>
+                            </div>
+                          )}
                         </div>
-                      ))}
+                        );
+                      })}
+                      {periodeOverlap(it.periode) && (
+                        <div data-testid={`periode-overlap-warning-${i}`}
+                          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
+                          <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                          <span>Peringatan: ada periode mengajar <strong>{it.nama || "instruktur ini"}</strong> yang saling tumpang tindih. Periksa kembali tanggalnya.</span>
+                        </div>
+                      )}
                       <Button type="button" size="sm" variant="outline" data-testid={`add-periode-${i}`}
                         onClick={() => addPeriode(i)} className="gap-1.5 h-8 border-primary/40 text-primary hover:bg-primary/5">
                         <UserPlus className="h-3.5 w-3.5" /> Tambah Periode
