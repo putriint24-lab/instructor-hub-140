@@ -1,0 +1,32 @@
+{
+  "summary": "Reproduced the reported bug: Jadwal Pembelajaran page crashed with React error overlay 'DoorOpen is not defined' (ReferenceError inside <Jadwal> Array.map). Root cause: Jadwal.jsx imported many lucide-react icons but omitted DoorOpen, while DoorOpen is used in three places (Ruang cell button, Ruang popover list, and inside the Instruktur popover's room schedule section). Backend GET /api/trainings returned 200 OK — bug was purely a frontend missing import. Applied a one-line fix (added DoorOpen to the lucide-react import). Re-verified end-to-end as admin: page renders, 1 training row shows, view-instructors popover opens with instruktur-timeline, view-ruang popover opens with ruang-timeline, honor filter works, Tambah Jadwal dialog opens. 0 pageerrors after fix.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "pages/Jadwal.jsx", "issue": "FIXED: Missing `DoorOpen` icon import from lucide-react caused ReferenceError and full page crash whenever any training row with ruang data rendered. Stack: ReferenceError: DoorOpen is not defined at Jadwal (bundle.js:9722) via Array.map (rows). Fix: added `DoorOpen` to the import list on line 25.", "selector": "[data-testid='jadwal-page']", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix is already applied by testing agent (added DoorOpen to lucide-react import in Jadwal.jsx). Main agent only needs to confirm acceptance; no further action required for this bug.",
+    "Add a lint rule or pre-commit (eslint no-undef with React globals) to catch missing icon imports earlier — Jadwal.jsx has grown large and is at risk of similar issues.",
+    "Consider wrapping route components (/jadwal, /kalender, etc.) in an ErrorBoundary so a single ReferenceError doesn't leave users on a blank/dark overlay with no recovery."
+  ],
+  "critical_code_review_comments": [
+    "Jadwal.jsx is 683 lines and mixes list page, honor payment dialog, two history popovers, bulk delete, import/export, timelines, and filters. Split into: JadwalTable, HonorPayDialog, HonorHistoryPopover, InstrukturHistoryPopover, JadwalFilters, JadwalImportExport.",
+    "DoorOpen icon markup is duplicated in 3 locations (ruang button, ruang popover list, instruktur popover room block) — extract a <RuangBadge/> or <RuangList/> component to DRY.",
+    "No ErrorBoundary around routes — a missing import in one page nukes the entire route with a non-user-friendly overlay (production users would see a blank screen).",
+    "InstrukturTimeline / RuangTimeline compute Math.min/Math.max over possibly-empty arrays (results in Infinity); works today because empty case is guarded, but a safer `Number.isFinite` check would be more defensive.",
+    "`useEffect` reload is debounced only for `q` but recomputes on every filter change via load dep — fine, but combine with AbortController to avoid stale responses when filters change rapidly."
+  ],
+  "updated_files": ["/app/frontend/src/pages/Jadwal.jsx"],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "100% after fix"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026 (worked)",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Jadwal page bug was a missing `DoorOpen` import from lucide-react in /app/frontend/src/pages/Jadwal.jsx line 25. Fixed and verified. All interactive elements on /jadwal (view-instructors-{id}, view-ruang-{id}, filter-honor, add-training-btn) now work. Backend /api/trainings returns 1 record as expected.",
+  "rca of the issue": "RCA: In a recent change the author added UI usages of the DoorOpen lucide icon (Ruang table cell button and room schedule blocks inside two popovers) but forgot to add DoorOpen to the destructured import from 'lucide-react' on Jadwal.jsx line 25. Because the symbol was used inside the row-mapping render path, every attempt to render the trainings list threw `ReferenceError: DoorOpen is not defined`, which React surfaced as an uncaught runtime error overlay — exactly matching the user's 'tidak bisa tampil / blank' report. Reproduction: login as admin → navigate to /jadwal → red error overlay with the ReferenceError stack. Mitigation applied: added DoorOpen to the import list. Prevention: enable ESLint `no-undef` (already available via react-app config), add an ErrorBoundary wrapper around route components, and split Jadwal.jsx into smaller files so icon imports stay in sync with usage."
+}
