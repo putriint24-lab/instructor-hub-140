@@ -34,9 +34,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       const norm = (list) => (list || []).map((it) => ({
         ...it,
         periode: (it.periode && it.periode.length)
-          ? it.periode
+          ? it.periode.map((p) => ({ ...p, jp: p.jp != null ? p.jp : 0 }))
           : ((it.tgl_mulai_mengajar || it.tgl_selesai_mengajar)
-              ? [{ tgl_mulai: it.tgl_mulai_mengajar || "", tgl_selesai: it.tgl_selesai_mengajar || "" }]
+              ? [{ tgl_mulai: it.tgl_mulai_mengajar || "", tgl_selesai: it.tgl_selesai_mengajar || "", jp: it.jam_mengajar || 0 }]
               : []),
       }));
       setForm(editing ? { ...EMPTY, ...editing, instruktur: norm(editing.instruktur) } : EMPTY);
@@ -62,7 +62,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   };
 
   const addInstruktur = () => {
-    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, periode: [{ tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }], master_id: "" }]);
+    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, periode: [{ tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "", jp: 0 }], master_id: "" }]);
   };
   const updInstruktur = (i, patch) =>
     set("instruktur", form.instruktur.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -71,7 +71,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
   const addPeriode = (i) =>
     set("instruktur", form.instruktur.map((it, idx) => idx === i
-      ? { ...it, periode: [...(it.periode || []), { tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }] } : it));
+      ? { ...it, periode: [...(it.periode || []), { tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "", jp: 0 }] } : it));
   const updPeriode = (i, k, patch) =>
     set("instruktur", form.instruktur.map((it, idx) => idx === i
       ? { ...it, periode: (it.periode || []).map((p, pk) => (pk === k ? { ...p, ...patch } : p)) } : it));
@@ -94,13 +94,14 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   const rowMasterId = (it) =>
     it.master_id || masterInstruktur.find((m) => m.nama === it.nama && (m.nip || "") === (it.nip || ""))?.id || "";
 
-  const totalJamMengajar = form.instruktur.reduce((s, i) => s + (Number(i.jam_mengajar) || 0), 0);
+  const instrukturJam = (it) => (it.periode || []).reduce((s, p) => s + (Number(p.jp) || 0), 0);
+  const totalJamMengajar = form.instruktur.reduce((s, it) => s + instrukturJam(it), 0);
 
   const submit = async () => {
     if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
     if (!form.tgl_mulai || !form.tgl_selesai) return toast.error("Tanggal mulai & selesai wajib diisi");
     if (form.instruktur.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
-    if (form.instruktur.some((i) => (Number(i.jam_mengajar) || 0) > 150))
+    if (form.instruktur.some((i) => instrukturJam(i) > 150))
       return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
     for (const i of form.instruktur) {
       for (const p of (i.periode || [])) {
@@ -129,8 +130,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
         const starts = per.map((p) => p.tgl_mulai);
         const ends = per.map((p) => p.tgl_selesai);
         return {
-          nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: Number(i.jam_mengajar) || 0,
-          periode: per.map((p) => ({ tgl_mulai: p.tgl_mulai, tgl_selesai: p.tgl_selesai })),
+          nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: per.reduce((s, p) => s + (Number(p.jp) || 0), 0),
+          periode: per.map((p) => ({ tgl_mulai: p.tgl_mulai, tgl_selesai: p.tgl_selesai, jp: Number(p.jp) || 0 })),
           tgl_mulai_mengajar: starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : "",
           tgl_selesai_mengajar: ends.length ? ends.reduce((a, b) => (a > b ? a : b)) : "",
         };
@@ -245,7 +246,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   <Users className="h-4 w-4 text-primary" />
                   <span className="font-display font-semibold text-sm">Instruktur</span>
                   <span className="text-xs text-muted-foreground">
-                    ({form.instruktur.length}) · Total {totalJamMengajar} jam
+                    ({form.instruktur.length}) · Total {totalJamMengajar} JP
                   </span>
                 </div>
                 <Button type="button" size="sm" variant="outline" data-testid="add-instructor-btn"
@@ -278,10 +279,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                       </div>
                       <div className="col-span-10 md:col-span-2">
                         <div className="relative">
-                          <Input data-testid={`instructor-jam-${i}`} type="number" min="0" max="150" placeholder="0"
-                            value={it.jam_mengajar} onChange={(e) => updInstruktur(i, { jam_mengajar: e.target.value })}
-                            className="h-9 pr-10 text-center font-medium" title="Jam mengajar (maks. 150)" />
-                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">jam</span>
+                          <Input data-testid={`instructor-jam-${i}`} type="number" readOnly value={instrukturJam(it)}
+                            className="h-9 pr-10 text-center font-semibold bg-muted/50 cursor-not-allowed" title="Total JP (otomatis dari jumlah JP semua periode)" />
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">JP</span>
                         </div>
                       </div>
                       <div className="col-span-2 md:col-span-1 flex justify-end">
@@ -292,14 +292,19 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Periode Mengajar</Label>
+                      <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Periode Mengajar & Durasi (JP)</Label>
                       {(it.periode || []).map((p, k) => (
                         <div key={k} className="grid grid-cols-12 gap-2 items-center">
                           <Input data-testid={`instructor-tgl-mulai-${i}-${k}`} type="date" value={p.tgl_mulai || ""}
-                            onChange={(e) => updPeriode(i, k, { tgl_mulai: e.target.value })} className="h-9 col-span-5" />
+                            onChange={(e) => updPeriode(i, k, { tgl_mulai: e.target.value })} className="h-9 col-span-4" />
                           <span className="col-span-1 text-center text-muted-foreground text-xs">s/d</span>
                           <Input data-testid={`instructor-tgl-selesai-${i}-${k}`} type="date" value={p.tgl_selesai || ""}
-                            onChange={(e) => updPeriode(i, k, { tgl_selesai: e.target.value })} className="h-9 col-span-5" />
+                            onChange={(e) => updPeriode(i, k, { tgl_selesai: e.target.value })} className="h-9 col-span-4" />
+                          <div className="col-span-2 relative">
+                            <Input data-testid={`instructor-jp-${i}-${k}`} type="number" min="0" placeholder="0" value={p.jp ?? ""}
+                              onChange={(e) => updPeriode(i, k, { jp: e.target.value })} className="h-9 pr-8 text-center font-medium" title="JP periode ini" />
+                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">JP</span>
+                          </div>
                           <div className="col-span-1 flex justify-end">
                             {(it.periode || []).length > 1 && (
                               <Button type="button" size="icon" variant="ghost" data-testid={`remove-periode-${i}-${k}`}

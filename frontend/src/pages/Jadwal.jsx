@@ -221,41 +221,59 @@ export default function Jadwal() {
     const pays = r.honor_pembayaran || [];
     setPayPic(r.pic_pembuat_honor || "");
     setPayRows((r.instruktur || []).map((it) => {
-      const ex = pays.find((p) => p.nama === it.nama) || {};
-      const wasProcessed = ex.diproses != null ? !!ex.diproses : !!ex.kode_transaksi;
-      return {
-        nama: it.nama,
-        kode_transaksi: ex.kode_transaksi || "",
-        status_bayar: ex.status_bayar || "Dibayar Penuh",
-        nilai_bruto: ex.nilai_bruto ? String(Math.round(ex.nilai_bruto)) : "",
-        tgl_mulai_mengajar: ex.tgl_mulai_mengajar || it.tgl_mulai_mengajar || r.tgl_mulai || "",
-        tgl_selesai_mengajar: ex.tgl_selesai_mengajar || it.tgl_selesai_mengajar || r.tgl_selesai || "",
-        diproses: wasProcessed,
-      };
+      const exPay = pays.find((p) => p.nama === it.nama) || {};
+      const oldPeriods = exPay.periode || [];
+      const basePeriods = (it.periode && it.periode.length)
+        ? it.periode
+        : [{ tgl_mulai: it.tgl_mulai_mengajar, tgl_selesai: it.tgl_selesai_mengajar, jp: it.jam_mengajar }];
+      const periode = basePeriods.map((p, idx) => {
+        const op = oldPeriods.find((o) => o.tgl_mulai === p.tgl_mulai && o.tgl_selesai === p.tgl_selesai)
+          || (!exPay.periode?.length && idx === 0 && exPay.kode_transaksi
+                ? { diproses: exPay.diproses, kode_transaksi: exPay.kode_transaksi, status_bayar: exPay.status_bayar, nilai_bruto: exPay.nilai_bruto }
+                : null);
+        return {
+          tgl_mulai: p.tgl_mulai || "",
+          tgl_selesai: p.tgl_selesai || "",
+          jp: Number(p.jp) || 0,
+          diproses: op ? (op.diproses != null ? !!op.diproses : !!op.kode_transaksi) : false,
+          kode_transaksi: op?.kode_transaksi || "",
+          status_bayar: op?.status_bayar || "Dibayar Penuh",
+          nilai_bruto: op?.nilai_bruto ? String(Math.round(op.nilai_bruto)) : "",
+        };
+      });
+      return { nama: it.nama, jam_mengajar: it.jam_mengajar || 0, periode };
     }));
     setHonorPay(r);
   };
 
+  const updPeriodePay = (ri, pi, patch) =>
+    setPayRows((rs) => rs.map((row, idx) => idx === ri
+      ? { ...row, periode: row.periode.map((pp, pk) => (pk === pi ? { ...pp, ...patch } : pp)) } : row));
+
   const processHonor = async () => {
     if (!honorPay) return;
     if (!payPic.trim()) return toast.error("PIC Pembuat Honor wajib diisi");
-    for (const p of payRows) {
-      if (!p.diproses) continue;
-      if (!p.kode_transaksi.trim()) return toast.error(`Kode Transaksi wajib untuk instruktur ${p.nama}`);
-      if (!p.tgl_mulai_mengajar || !p.tgl_selesai_mengajar) return toast.error(`Tanggal mulai & selesai mengajar wajib untuk instruktur ${p.nama}`);
+    for (const row of payRows) {
+      for (const pp of row.periode) {
+        if (!pp.diproses) continue;
+        if (!pp.kode_transaksi.trim()) return toast.error(`Kode Transaksi wajib untuk ${row.nama} (periode ${formatTanggal(pp.tgl_mulai)})`);
+      }
     }
     setSavingPay(true);
     try {
       const { data } = await api.post(`/trainings/${honorPay.id}/honor/process`, {
         pic_pembuat_honor: payPic,
-        pembayaran: payRows.map((p) => ({
-          nama: p.nama,
-          kode_transaksi: p.kode_transaksi,
-          status_bayar: p.status_bayar,
-          nilai_bruto: Number(String(p.nilai_bruto).replace(/\D/g, "")) || 0,
-          diproses: !!p.diproses,
-          tgl_mulai_mengajar: p.tgl_mulai_mengajar || "",
-          tgl_selesai_mengajar: p.tgl_selesai_mengajar || "",
+        pembayaran: payRows.map((row) => ({
+          nama: row.nama,
+          periode: row.periode.map((pp) => ({
+            tgl_mulai: pp.tgl_mulai,
+            tgl_selesai: pp.tgl_selesai,
+            jp: Number(pp.jp) || 0,
+            diproses: !!pp.diproses,
+            kode_transaksi: pp.kode_transaksi,
+            status_bayar: pp.status_bayar,
+            nilai_bruto: Number(String(pp.nilai_bruto).replace(/\D/g, "")) || 0,
+          })),
         })),
       });
       setRows((rs) => rs.map((r) => (r.id === honorPay.id ? { ...r, ...data } : r)));
@@ -463,14 +481,23 @@ export default function Jadwal() {
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="font-medium">{it.nama}</span>
                                     <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
-                                      {it.jam_mengajar} jam
+                                      {it.jam_mengajar} JP
                                     </Badge>
                                   </div>
                                   <div className="flex flex-wrap gap-3 text-xs text-muted-foreground mt-0.5">
                                     {it.nip && <span className="inline-flex items-center gap-1"><IdCard className="h-3 w-3" />{it.nip}</span>}
                                     {it.no_hp && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{it.no_hp}</span>}
                                   </div>
-                                  {(it.tgl_mulai_mengajar || it.tgl_selesai_mengajar) && (
+                                  {(it.periode && it.periode.length) ? (
+                                    <div className="mt-1 space-y-0.5">
+                                      {it.periode.map((p, k) => (
+                                        <div key={k} className="text-xs text-muted-foreground flex items-center justify-between gap-2">
+                                          <span className="inline-flex items-center gap-1"><CalendarRange className="h-3 w-3" />{formatTanggal(p.tgl_mulai)} → {formatTanggal(p.tgl_selesai)}</span>
+                                          <span className="font-semibold text-foreground">{p.jp || 0} JP</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (it.tgl_mulai_mengajar || it.tgl_selesai_mengajar) && (
                                     <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1">
                                       <CalendarRange className="h-3 w-3" /> {formatTanggal(it.tgl_mulai_mengajar)} → {formatTanggal(it.tgl_selesai_mengajar)}
                                     </div>
@@ -557,7 +584,7 @@ export default function Jadwal() {
               <Wallet className="h-5 w-5 text-primary" /> Pembayaran Honor Instruktur
             </DialogTitle>
             <DialogDescription>
-              {honorPay && <>Centang instruktur yang pembayarannya diproses lalu lengkapi Kode Transaksi, nilai, & tanggal mengajar untuk "{honorPay.nm_judul}". Bisa diproses sebagian lalu dilanjutkan.</>}
+              {honorPay && <>Centang tiap <strong>periode mengajar</strong> yang honornya diproses lalu lengkapi Kode Transaksi, status, & nilai untuk "{honorPay.nm_judul}". Bisa diproses per periode lalu dilanjutkan.</>}
             </DialogDescription>
           </DialogHeader>
 
@@ -567,63 +594,62 @@ export default function Jadwal() {
                 <div className="px-3 py-2 bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Pembayaran per Instruktur ({payRows.length})
                 </div>
-                <div className="divide-y divide-border max-h-72 overflow-y-auto">
+                <div className="divide-y divide-border max-h-[26rem] overflow-y-auto">
                   {payRows.length === 0 ? (
                     <div className="px-3 py-3 text-sm text-muted-foreground">Belum ada instruktur pada pembelajaran ini.</div>
                   ) : (
-                    payRows.map((p, i) => (
-                      <div key={i} data-testid={`pay-row-${i}`} className="px-3 py-3 space-y-2.5">
+                    payRows.map((row, i) => (
+                      <div key={i} data-testid={`pay-row-${i}`} className="px-3 py-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Checkbox data-testid={`pay-diproses-${i}`} checked={!!p.diproses}
-                              onCheckedChange={(v) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, diproses: !!v } : x))} />
-                            <span className="font-medium text-sm truncate">{p.nama}</span>
-                            {honorPay.instruktur?.[i]?.jam_mengajar != null && (
-                              <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 shrink-0">{honorPay.instruktur[i].jam_mengajar} jam</Badge>
-                            )}
-                          </div>
+                          <span className="font-medium text-sm truncate">{row.nama}</span>
                           <div className="flex items-center gap-1 shrink-0">
-                            <Badge variant="outline" className={p.diproses ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}>
-                              {p.diproses ? "Diproses" : "Belum"}
-                            </Badge>
-                            <InstrukturHistory trainingId={honorPay.id} nama={p.nama} />
+                            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">{row.jam_mengajar} JP</Badge>
+                            <InstrukturHistory trainingId={honorPay.id} nama={row.nama} />
                           </div>
                         </div>
-                        {p.diproses && (
-                          <div className="space-y-2 pl-6">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              <Input data-testid={`pay-kode-${i}`} value={p.kode_transaksi}
-                                onChange={(e) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, kode_transaksi: e.target.value } : x))}
-                                placeholder="Kode Transaksi *" className="h-9" />
-                              <Select value={p.status_bayar}
-                                onValueChange={(v) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, status_bayar: v } : x))}>
-                                <SelectTrigger data-testid={`pay-status-${i}`} className="h-9"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {STATUS_BAYAR_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">Rp</span>
-                              <Input data-testid={`pay-bruto-${i}`}
-                                value={p.nilai_bruto ? Number(String(p.nilai_bruto).replace(/\D/g, "")).toLocaleString("id-ID") : ""}
-                                onChange={(e) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, nilai_bruto: e.target.value.replace(/\D/g, "") } : x))}
-                                placeholder="Nilai Bruto Honor" className="h-9 pl-9" inputMode="numeric" />
-                            </div>
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="space-y-1">
-                                <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Mulai Mengajar *</Label>
-                                <Input data-testid={`pay-tgl-mulai-${i}`} type="date" value={p.tgl_mulai_mengajar}
-                                  onChange={(e) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, tgl_mulai_mengajar: e.target.value } : x))} className="h-9" />
+                        <div className="space-y-2">
+                          {row.periode.map((pp, k) => (
+                            <div key={k} data-testid={`pay-periode-${i}-${k}`} className="rounded-md border border-border bg-muted/20 p-2 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Checkbox data-testid={`pay-diproses-${i}-${k}`} checked={!!pp.diproses}
+                                    onCheckedChange={(v) => updPeriodePay(i, k, { diproses: !!v })} />
+                                  <span className="text-xs font-medium inline-flex items-center gap-1 truncate">
+                                    <CalendarRange className="h-3 w-3 text-muted-foreground shrink-0" />
+                                    {formatTanggal(pp.tgl_mulai)} → {formatTanggal(pp.tgl_selesai)}
+                                  </span>
+                                  <Badge variant="outline" className="bg-secondary text-secondary-foreground border-border shrink-0 text-[10px]">{pp.jp} JP</Badge>
+                                </div>
+                                <Badge variant="outline" className={pp.diproses ? "bg-emerald-100 text-emerald-700 border-emerald-200 shrink-0" : "bg-slate-100 text-slate-600 border-slate-200 shrink-0"}>
+                                  {pp.diproses ? "Diproses" : "Belum"}
+                                </Badge>
                               </div>
-                              <div className="space-y-1">
-                                <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Selesai Mengajar *</Label>
-                                <Input data-testid={`pay-tgl-selesai-${i}`} type="date" value={p.tgl_selesai_mengajar}
-                                  onChange={(e) => setPayRows((rs) => rs.map((x, idx) => idx === i ? { ...x, tgl_selesai_mengajar: e.target.value } : x))} className="h-9" />
-                              </div>
+                              {pp.diproses && (
+                                <div className="space-y-2 pl-6">
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <Input data-testid={`pay-kode-${i}-${k}`} value={pp.kode_transaksi}
+                                      onChange={(e) => updPeriodePay(i, k, { kode_transaksi: e.target.value })}
+                                      placeholder="Kode Transaksi *" className="h-9" />
+                                    <Select value={pp.status_bayar}
+                                      onValueChange={(v) => updPeriodePay(i, k, { status_bayar: v })}>
+                                      <SelectTrigger data-testid={`pay-status-${i}-${k}`} className="h-9"><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                        {STATUS_BAYAR_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">Rp</span>
+                                    <Input data-testid={`pay-bruto-${i}-${k}`}
+                                      value={pp.nilai_bruto ? Number(String(pp.nilai_bruto).replace(/\D/g, "")).toLocaleString("id-ID") : ""}
+                                      onChange={(e) => updPeriodePay(i, k, { nilai_bruto: e.target.value.replace(/\D/g, "") })}
+                                      placeholder="Nilai Bruto Honor" className="h-9 pl-9" inputMode="numeric" />
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                          </div>
-                        )}
+                          ))}
+                        </div>
                       </div>
                     ))
                   )}

@@ -69,8 +69,8 @@ export function InstrukturTimeline({ training }) {
                   return (
                     <div key={k} className="absolute top-0 h-full rounded flex items-center px-1.5"
                       style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color }}
-                      title={`${formatTanggal(p.tgl_mulai)} → ${formatTanggal(p.tgl_selesai)}`}>
-                      <span className="text-[9px] font-semibold text-white truncate">{formatTanggal(p.tgl_mulai)}</span>
+                      title={`${formatTanggal(p.tgl_mulai)} → ${formatTanggal(p.tgl_selesai)}${p.jp != null ? ` · ${p.jp} JP` : ""}`}>
+                      <span className="text-[9px] font-semibold text-white truncate">{p.jp != null ? `${p.jp} JP` : formatTanggal(p.tgl_mulai)}</span>
                     </div>
                   );
                 })}

@@ -48,6 +48,12 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-05 (JP per periode + honor per periode)
+- **Durasi (JP) per periode mengajar**: tiap periode pada baris instruktur (form Tambah/Edit Jadwal) kini punya input JP sendiri. Total JP instruktur (badge atas) dihitung otomatis = jumlah JP semua periode (read-only). Model `PeriodeMengajar` + `jp`; `derive_instruktur_periode` set `jam_mengajar = sum(periode.jp)`.
+- **Proses Pembayaran Honor per-PERIODE**: dialog honor kini menampilkan tiap periode mengajar instruktur dengan checkbox, rentang tanggal, badge JP, dan field Kode Transaksi/Status/Nilai Bruto per periode. Status honor (Belum/Diproses Sebagian/Selesai) dihitung dari jumlah PERIODE yang diproses vs total periode. Model `PeriodePembayaran`; `InstrukturPembayaran.periode[]` (field agregat lama tetap disimpan utk kompat & dipakai badge).
+- **Rekap Pembayaran Honor**: satu baris per periode terproses (Durasi JP = JP periode, Periode Mengajar = tanggal periode). Fallback legacy (tanpa `periode`) tetap didukung. Timeline instruktur kini menampilkan JP pada tiap bar.
+- Diuji: backend via curl (jam_mengajar auto-sum, proses sebagian→"Diproses Sebagian", proses penuh→"Selesai", rekap 1 baris/periode). Frontend via screenshot (form JP per periode + dialog honor per periode).
+
 ## Features added — 2026-10-01 (lanjutan)
 - **Periode mengajar per instruktur di form Jadwal**: setiap baris instruktur pada Tambah/Edit Jadwal kini punya input "Mulai Mengajar" & "Selesai Mengajar" (membantu bila instruktur banyak & jadwalnya tidak berurutan/diselingi). Model `Instruktur` + `tgl_mulai_mengajar`, `tgl_selesai_mengajar`. Dialog honor otomatis mengisi tanggal dari periode mengajar instruktur tsb.
 

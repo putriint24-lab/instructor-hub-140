@@ -83,6 +83,7 @@ PyObjectId = Annotated[str, BeforeValidator(str)]
 class PeriodeMengajar(BaseModel):
     tgl_mulai: str = ""
     tgl_selesai: str = ""
+    jp: int = 0
 
 class Instruktur(BaseModel):
     nama: str
@@ -93,6 +94,15 @@ class Instruktur(BaseModel):
     tgl_selesai_mengajar: Optional[str] = ""
     periode: List[PeriodeMengajar] = Field(default_factory=list)
 
+class PeriodePembayaran(BaseModel):
+    tgl_mulai: str = ""
+    tgl_selesai: str = ""
+    jp: int = 0
+    diproses: bool = False
+    kode_transaksi: str = ""
+    status_bayar: str = "Tidak Dibayar"
+    nilai_bruto: float = 0
+
 class InstrukturPembayaran(BaseModel):
     nama: str
     kode_transaksi: str = ""
@@ -101,6 +111,7 @@ class InstrukturPembayaran(BaseModel):
     diproses: bool = False
     tgl_mulai_mengajar: str = ""
     tgl_selesai_mengajar: str = ""
+    periode: List[PeriodePembayaran] = Field(default_factory=list)
 
 class RuangJadwal(BaseModel):
     ruang: str = ""
@@ -200,8 +211,9 @@ def derive_instruktur_periode(body: "TrainingCreate"):
                 i.tgl_mulai_mengajar = min(starts)
             if ends:
                 i.tgl_selesai_mengajar = max(ends)
+            i.jam_mengajar = sum(int(p.jp or 0) for p in i.periode)
         elif (i.tgl_mulai_mengajar or "").strip() and (i.tgl_selesai_mengajar or "").strip():
-            i.periode = [PeriodeMengajar(tgl_mulai=i.tgl_mulai_mengajar, tgl_selesai=i.tgl_selesai_mengajar)]
+            i.periode = [PeriodeMengajar(tgl_mulai=i.tgl_mulai_mengajar, tgl_selesai=i.tgl_selesai_mengajar, jp=i.jam_mengajar)]
 
 def validate_instructors(instr: List[Instruktur], tgl_mulai: Optional[str] = None, tgl_selesai: Optional[str] = None):
     for i in instr:
@@ -426,48 +438,79 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
     old_pay = {p.get("nama"): p for p in (existing.get("honor_pembayaran", []) or [])}
     pic = body.pic_pembuat_honor.strip()
     pembayaran = []
-    processed_count = 0
+    total_periode = 0
+    processed_periode = 0
     changed_entries = []
     for p in body.pembayaran:
-        diproses = bool(p.diproses)
-        if diproses:
-            if not p.kode_transaksi.strip():
-                raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' wajib diisi")
-            if p.status_bayar not in STATUS_BAYAR_OPTS:
-                raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
-            if not (p.tgl_mulai_mengajar or "").strip() or not (p.tgl_selesai_mengajar or "").strip():
-                raise HTTPException(status_code=400, detail=f"Tanggal mulai & selesai mengajar wajib diisi untuk instruktur '{p.nama}'")
-            processed_count += 1
+        o = old_pay.get(p.nama) or {}
+        old_periods = {(pp.get("tgl_mulai", ""), pp.get("tgl_selesai", "")): pp for pp in (o.get("periode") or [])}
+        periode_entries = []
+        proc_codes, proc_status, proc_starts, proc_ends = [], [], [], []
+        proc_bruto = 0.0
+        for pp in p.periode:
+            total_periode += 1
+            diproses = bool(pp.diproses)
+            if diproses:
+                if not pp.kode_transaksi.strip():
+                    raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' (periode {pp.tgl_mulai} s/d {pp.tgl_selesai}) wajib diisi")
+                if pp.status_bayar not in STATUS_BAYAR_OPTS:
+                    raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
+                if not (pp.tgl_mulai or "").strip() or not (pp.tgl_selesai or "").strip():
+                    raise HTTPException(status_code=400, detail=f"Tanggal periode mengajar wajib diisi untuk instruktur '{p.nama}'")
+                processed_periode += 1
+            pentry = {
+                "tgl_mulai": (pp.tgl_mulai or "").strip(),
+                "tgl_selesai": (pp.tgl_selesai or "").strip(),
+                "jp": int(pp.jp or 0),
+                "diproses": diproses,
+                "kode_transaksi": pp.kode_transaksi.strip(),
+                "status_bayar": pp.status_bayar,
+                "nilai_bruto": float(pp.nilai_bruto or 0),
+            }
+            periode_entries.append(pentry)
+            if diproses:
+                proc_codes.append(pentry["kode_transaksi"])
+                proc_status.append(pentry["status_bayar"])
+                proc_starts.append(pentry["tgl_mulai"])
+                proc_ends.append(pentry["tgl_selesai"])
+                proc_bruto += pentry["nilai_bruto"]
+                old_pp = old_periods.get((pentry["tgl_mulai"], pentry["tgl_selesai"]))
+                was = bool(old_pp.get("diproses")) if old_pp else False
+                diff = (
+                    old_pp is None or not was
+                    or (old_pp.get("kode_transaksi") or "") != pentry["kode_transaksi"]
+                    or (old_pp.get("status_bayar") or "") != pentry["status_bayar"]
+                    or float(old_pp.get("nilai_bruto", 0) or 0) != pentry["nilai_bruto"]
+                )
+                if diff:
+                    changed_entries.append(({
+                        "nama": p.nama,
+                        "kode_transaksi": pentry["kode_transaksi"],
+                        "status_bayar": pentry["status_bayar"],
+                        "nilai_bruto": pentry["nilai_bruto"],
+                        "tgl_mulai_mengajar": pentry["tgl_mulai"],
+                        "tgl_selesai_mengajar": pentry["tgl_selesai"],
+                    }, "Diproses" if (old_pp is None or not was) else "Diubah"))
+        any_proc = len(proc_codes) > 0
+        agg_status = (proc_status[0] if len(set(proc_status)) == 1 else "Dibayar Sebagian") if proc_status else "Tidak Dibayar"
         entry = {
             "nama": p.nama,
-            "kode_transaksi": p.kode_transaksi.strip(),
-            "status_bayar": p.status_bayar,
-            "nilai_bruto": float(p.nilai_bruto or 0),
-            "diproses": diproses,
-            "tgl_mulai_mengajar": (p.tgl_mulai_mengajar or "").strip(),
-            "tgl_selesai_mengajar": (p.tgl_selesai_mengajar or "").strip(),
+            "kode_transaksi": "; ".join(proc_codes),
+            "status_bayar": agg_status,
+            "nilai_bruto": proc_bruto,
+            "diproses": any_proc,
+            "tgl_mulai_mengajar": min(proc_starts) if proc_starts else "",
+            "tgl_selesai_mengajar": max(proc_ends) if proc_ends else "",
+            "periode": periode_entries,
         }
         pembayaran.append(entry)
-        if diproses:
-            o = old_pay.get(p.nama)
-            was_processed = bool(o.get("diproses")) if o else False
-            diff = (
-                o is None
-                or not was_processed
-                or (o.get("kode_transaksi") or "") != entry["kode_transaksi"]
-                or (o.get("status_bayar") or "") != entry["status_bayar"]
-                or float(o.get("nilai_bruto", 0) or 0) != entry["nilai_bruto"]
-                or (o.get("tgl_mulai_mengajar") or "") != entry["tgl_mulai_mengajar"]
-                or (o.get("tgl_selesai_mengajar") or "") != entry["tgl_selesai_mengajar"]
-            )
-            if diff:
-                changed_entries.append((entry, "Diproses" if (o is None or not was_processed) else "Diubah"))
-    if processed_count == 0:
+    if processed_periode == 0:
         new_status = "Belum Diproses"
-    elif processed_count == jumlah_instruktur:
+    elif total_periode > 0 and processed_periode == total_periode:
         new_status = "Selesai"
     else:
         new_status = "Diproses Sebagian"
+    processed_count = processed_periode
     now = datetime.now(timezone.utc).isoformat()
     old_honor = existing.get("honor_status", "Belum Diproses")
     await db.trainings.update_one(
@@ -487,7 +530,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
         kode_gabungan = "; ".join(f"{e['nama']}:{e['kode_transaksi']} ({e['status_bayar']})" for e in pembayaran if e["diproses"])
         await record_honor_history(
             existing, old_honor, new_status, current,
-            f"PIC: {pic}; Diproses {processed_count}/{jumlah_instruktur}" + (f"; {kode_gabungan}" if kode_gabungan else ""),
+            f"PIC: {pic}; Diproses {processed_periode}/{total_periode} periode" + (f"; {kode_gabungan}" if kode_gabungan else ""),
         )
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
@@ -729,28 +772,48 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
             continue
         jam_map = {i.get("nama"): i.get("jam_mengajar", 0) for i in (d.get("instruktur", []) or [])}
         for p in pembayaran:
-            if not p.get("diproses", True):
-                continue
             nm = p.get("nama", "")
             if nama and nama.lower() not in nm.lower():
                 continue
-            if status and p.get("status_bayar") != status:
-                continue
-            rows.append({
+            base_row = {
                 "kode_judul": d.get("kode_judul", ""),
                 "nm_judul": d.get("nm_judul", ""),
                 "jenis_diklat": d.get("jenis_diklat", ""),
                 "tgl_mulai": d.get("tgl_mulai", ""),
                 "tgl_selesai": d.get("tgl_selesai", ""),
                 "nama_instruktur": nm,
-                "jam_mengajar": jam_map.get(nm, 0),
-                "nilai_bruto": float(p.get("nilai_bruto", 0) or 0),
-                "kode_transaksi": p.get("kode_transaksi", ""),
-                "tgl_mulai_mengajar": p.get("tgl_mulai_mengajar", ""),
-                "tgl_selesai_mengajar": p.get("tgl_selesai_mengajar", ""),
                 "honor_processed_at": d.get("honor_processed_at"),
-                "status_bayar": p.get("status_bayar", ""),
-            })
+            }
+            periods = p.get("periode") or []
+            if periods:
+                for pp in periods:
+                    if not pp.get("diproses"):
+                        continue
+                    if status and pp.get("status_bayar") != status:
+                        continue
+                    rows.append({
+                        **base_row,
+                        "jam_mengajar": int(pp.get("jp", 0) or 0),
+                        "nilai_bruto": float(pp.get("nilai_bruto", 0) or 0),
+                        "kode_transaksi": pp.get("kode_transaksi", ""),
+                        "tgl_mulai_mengajar": pp.get("tgl_mulai", ""),
+                        "tgl_selesai_mengajar": pp.get("tgl_selesai", ""),
+                        "status_bayar": pp.get("status_bayar", ""),
+                    })
+            else:
+                if not p.get("diproses", True):
+                    continue
+                if status and p.get("status_bayar") != status:
+                    continue
+                rows.append({
+                    **base_row,
+                    "jam_mengajar": jam_map.get(nm, 0),
+                    "nilai_bruto": float(p.get("nilai_bruto", 0) or 0),
+                    "kode_transaksi": p.get("kode_transaksi", ""),
+                    "tgl_mulai_mengajar": p.get("tgl_mulai_mengajar", ""),
+                    "tgl_selesai_mengajar": p.get("tgl_selesai_mengajar", ""),
+                    "status_bayar": p.get("status_bayar", ""),
+                })
     total_bruto = sum(r["nilai_bruto"] for r in rows)
     by_jenis_map: dict = {}
     for r in rows:
