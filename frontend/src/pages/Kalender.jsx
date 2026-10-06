@@ -198,6 +198,25 @@ export default function Kalender() {
   const [instrukturFilter, setInstrukturFilter] = useState("ALL");
   const [exporting, setExporting] = useState(false);
   const [showBeban, setShowBeban] = useState(false);
+  const [exportingBeban, setExportingBeban] = useState(false);
+
+  const exportBeban = async () => {
+    setExportingBeban(true);
+    try {
+      const params = { year: cursor.getFullYear(), month: cursor.getMonth() + 1 };
+      const res = await api.get("/kalender/beban-instruktur/export", { params, responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `beban_instruktur_${cursor.getFullYear()}_${String(cursor.getMonth() + 1).padStart(2, "0")}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error("Gagal mengekspor beban instruktur");
+    } finally {
+      setExportingBeban(false);
+    }
+  };
 
   const exportExcel = async () => {
     setExporting(true);
@@ -367,7 +386,14 @@ export default function Kalender() {
             <div className="font-display font-semibold text-sm flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" /> Beban Mengajar Semua Instruktur · {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
             </div>
-            <span className="text-xs text-muted-foreground shrink-0">{bebanAll.length} instruktur</span>
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-xs text-muted-foreground">{bebanAll.length} instruktur</span>
+              {bebanAll.length > 0 && (
+                <Button variant="outline" size="sm" onClick={exportBeban} disabled={exportingBeban} data-testid="beban-export" className="gap-1.5 h-8">
+                  <FileDown className="h-3.5 w-3.5" /> {exportingBeban ? "Mengekspor..." : "Export"}
+                </Button>
+              )}
+            </div>
           </div>
           {bebanAll.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada jadwal pada bulan ini.</div>

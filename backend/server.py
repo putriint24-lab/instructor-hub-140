@@ -1340,6 +1340,62 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
         headers={"Content-Disposition": f'attachment; filename="kalender_{year}_{month:02d}.xlsx"'},
     )
 
+@api_router.get("/kalender/beban-instruktur/export")
+async def export_beban_instruktur(year: int, month: int, current=Depends(get_current_user)):
+    import calendar as _cal
+    last_day = _cal.monthrange(year, month)[1]
+    m_start = f"{year:04d}-{month:02d}-01"
+    m_end = f"{year:04d}-{month:02d}-{last_day:02d}"
+    MONTHS_ID = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+    docs = await db.trainings.find({}).to_list(3000)
+    agg = {}
+    for d in docs:
+        tm = (d.get("tgl_mulai") or "").strip()
+        ts = (d.get("tgl_selesai") or "").strip()
+        if not tm or not ts or ts < m_start or tm > m_end:
+            continue
+        for ins in (d.get("instruktur") or []):
+            nama = ins.get("nama")
+            if not nama:
+                continue
+            periods = ins.get("periode") or []
+            jp = sum(int(p.get("jp") or 0) for p in periods) if periods else int(ins.get("jam_mengajar") or 0)
+            a = agg.setdefault(nama, {"nama": nama, "jp": 0, "diklat": 0})
+            a["jp"] += jp
+            a["diklat"] += 1
+    rows = sorted(agg.values(), key=lambda x: (-x["jp"], x["nama"]))
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Beban Instruktur"
+    head = PatternFill("solid", fgColor="007AFF")
+    white = Font(color="FFFFFF", bold=True)
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center")
+    ws.cell(1, 1, f"BEBAN MENGAJAR INSTRUKTUR — {MONTHS_ID[month]} {year}").font = Font(bold=True, size=14, color="0A2463")
+    headers = ["No", "Instruktur", "Jumlah Diklat", "Total JP"]
+    hrow = 3
+    for ci, h in enumerate(headers, 1):
+        c = ws.cell(hrow, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
+    for ri, r in enumerate(rows, start=hrow + 1):
+        for ci, v in enumerate([ri - hrow, r["nama"], r["diklat"], r["jp"]], 1):
+            c = ws.cell(ri, ci, v); c.border = border
+    total_row = hrow + 1 + len(rows)
+    ws.cell(total_row, 1, "Total").font = Font(bold=True)
+    ws.cell(total_row, 3, sum(r["diklat"] for r in rows)).font = Font(bold=True)
+    ws.cell(total_row, 4, sum(r["jp"] for r in rows)).font = Font(bold=True)
+    for ci in range(1, 5):
+        ws.cell(total_row, ci).border = border
+    for ci, w in enumerate([5, 32, 16, 12], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws.freeze_panes = f"A{hrow + 1}"
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="beban_instruktur_{year}_{month:02d}.xlsx"'},
+    )
+
 @api_router.get("/master/ruang")
 async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):
     query: dict = {}
