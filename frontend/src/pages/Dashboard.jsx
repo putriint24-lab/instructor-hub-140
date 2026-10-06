@@ -3,7 +3,7 @@ import api from "@/lib/api";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
 } from "recharts";
-import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Hourglass } from "lucide-react";
+import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Hourglass, BedDouble } from "lucide-react";
 import { JENIS_COLOR, STATUS_COLOR } from "@/lib/constants";
 
 const PIE_COLORS = ["#007AFF", "#00B8D4", "#5B6EE1", "#8B5CF6", "#14B8A6"];
@@ -47,12 +47,13 @@ export default function Dashboard() {
         <p className="text-muted-foreground mt-1">Ringkasan rencana pembelajaran Pusdiklat UPDL Semarang tahun 2026.</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">
         <StatCard testid="stat-kelas" icon={BookOpen} label="Jumlah Kelas" value={stats.total_kelas} accent="#007AFF" />
         <StatCard testid="stat-jp" icon={Clock} label="Total JP" value={stats.total_jp} suffix="jp" accent="#00B8D4" />
         <StatCard testid="stat-instruktur" icon={GraduationCap} label="Instruktur" value={stats.total_instruktur} accent="#5B6EE1" />
         <StatCard testid="stat-jam-mengajar" icon={UserCheck} label="Total Jam Mengajar" value={stats.total_jam_mengajar} suffix="jam" accent="#8B5CF6" />
         <StatCard testid="stat-peserta" icon={Users} label="Total Peserta" value={stats.total_peserta} accent="#14B8A6" />
+        <StatCard testid="stat-mess" icon={BedDouble} label="Peserta Menginap" value={stats.total_mess || 0} suffix="org" accent="#F59E0B" />
       </div>
 
       {/* Rekap Honor */}
@@ -125,6 +126,24 @@ export default function Dashboard() {
           </ResponsiveContainer>
         </div>
       </div>
+
+      {(stats.mess_by_month?.length || 0) > 0 && (
+        <div className="bg-card border border-border rounded-md p-6" data-testid="mess-chart">
+          <div className="flex items-center gap-2 mb-5">
+            <BedDouble className="h-4 w-4 text-primary" />
+            <h2 className="font-display text-lg font-semibold">Peserta Menginap (Mess) per Bulan</h2>
+          </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={stats.mess_by_month} margin={{ left: -18 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} height={40} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+              <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #cbd5e1" }} />
+              <Bar dataKey="value" name="Peserta Menginap" radius={[6, 6, 0, 0]} fill="#F59E0B" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }

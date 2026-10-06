@@ -48,6 +48,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (total mess per bulan di Dashboard)
+- **Dashboard**: kartu statistik "Peserta Menginap" (total mess semua diklat) + chart batang "Peserta Menginap (Mess) per Bulan". Backend `dashboard_stats` menambah `total_mess` & `mess_by_month` (mess diatribusikan ke bulan mulai sesi offline: BL→sesi praktik, lainnya→tgl_mulai; dihitung via `compute_peserta`).
+- Diuji: curl (total_mess + mess_by_month benar) + screenshot (kartu "PESERTA MENGINAP 26 org" & chart tampil).
+
 ## Features added — 2026-10-06 (BL sesi, HL peserta online/offline, mess di kalender)
 - **Metode BL**: form menampilkan blok "Sesi Blended Learning" dengan 2 rentang tanggal — Sesi Teori (DL · online) & Sesi Praktik (ICT · offline) — di samping Tanggal Mulai/Selesai utama. Field `sesi_teori`/`sesi_praktik` (model `SesiBL`). Wajib diisi saat metode BL.
 - **Metode HL**: field "Rencana Peserta" diganti 2 input — Peserta Online (DL) & Peserta Offline (ICT); rencana_peserta = jumlah keduanya (otomatis, divalidasi backend). Realisasi tetap tunggal.

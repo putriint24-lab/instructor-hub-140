@@ -673,12 +673,32 @@ async def dashboard_stats(current=Depends(get_current_user)):
         if is_overdue(d):
             honor_overdue += 1
     honor_belum = total_kelas - honor_selesai
+    MONTHS_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+    mess_by_month: dict = {}
+    total_mess = 0
+    for d in docs:
+        _, _, mess = compute_peserta(d)
+        if mess <= 0:
+            continue
+        total_mess += mess
+        if d.get("metode") == "BL" and (d.get("sesi_praktik") or {}).get("tgl_mulai"):
+            ref = d["sesi_praktik"]["tgl_mulai"]
+        else:
+            ref = d.get("tgl_mulai") or ""
+        key = ref[:7] if len(ref) >= 7 else "?"
+        mess_by_month[key] = mess_by_month.get(key, 0) + mess
+    mess_series = []
+    for k in sorted(x for x in mess_by_month if x != "?"):
+        y, m = k.split("-")
+        mess_series.append({"name": f"{MONTHS_ABBR[int(m)]} {y[2:]}", "value": mess_by_month[k], "key": k})
     return {
         "total_kelas": total_kelas,
         "total_jp": total_jp,
         "total_peserta": total_peserta,
         "total_instruktur": len(instr_set),
         "total_jam_mengajar": total_jam_mengajar,
+        "total_mess": total_mess,
+        "mess_by_month": mess_series,
         "honor_belum": honor_belum,
         "honor_selesai": honor_selesai,
         "honor_overdue": honor_overdue,
