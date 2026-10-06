@@ -105,6 +105,7 @@ class PeriodePembayaran(BaseModel):
 
 class InstrukturPembayaran(BaseModel):
     nama: str
+    nip: str = ""
     kode_transaksi: str = ""
     status_bayar: str = "Tidak Dibayar"
     nilai_bruto: float = 0
@@ -227,6 +228,15 @@ def compute_peserta(doc: dict):
     if metode == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
         mess = int(doc.get("realisasi_peserta"))
     return online, offline, mess
+
+def _instr_pairs(d: dict) -> list:
+    seen, out = set(), []
+    for i in (d.get("instruktur") or []):
+        n = (i.get("nama") or "").strip()
+        p = (i.get("nip") or "").strip()
+        if n and (n, p) not in seen:
+            seen.add((n, p)); out.append((n, p))
+    return out
 
 def _shift_day(s: str, n: int) -> str:
     return (datetime.strptime(s[:10], "%Y-%m-%d") + timedelta(days=n)).strftime("%Y-%m-%d")
@@ -505,14 +515,16 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
     jumlah_instruktur = len(existing.get("instruktur", []) or [])
     if len(body.pembayaran) != jumlah_instruktur:
         raise HTTPException(status_code=400, detail=f"Jumlah data pembayaran harus sama dengan jumlah instruktur ({jumlah_instruktur})")
-    old_pay = {p.get("nama"): p for p in (existing.get("honor_pembayaran", []) or [])}
+    old_list = existing.get("honor_pembayaran", []) or []
+    old_pay = {(p.get("nama"), p.get("nip") or ""): p for p in old_list}
+    old_pay_nama = {p.get("nama"): p for p in old_list if not p.get("nip")}
     pic = body.pic_pembuat_honor.strip()
     pembayaran = []
     total_periode = 0
     processed_periode = 0
     changed_entries = []
     for p in body.pembayaran:
-        o = old_pay.get(p.nama) or {}
+        o = old_pay.get((p.nama, (p.nip or "").strip())) or old_pay_nama.get(p.nama) or {}
         old_periods = {(pp.get("tgl_mulai", ""), pp.get("tgl_selesai", "")): pp for pp in (o.get("periode") or [])}
         periode_entries = []
         proc_codes, proc_status, proc_starts, proc_ends = [], [], [], []
@@ -567,6 +579,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
         agg_status = (proc_status[0] if len(set(proc_status)) == 1 else "Dibayar Sebagian") if proc_status else "Tidak Dibayar"
         entry = {
             "nama": p.nama,
+            "nip": (p.nip or "").strip(),
             "kode_transaksi": "; ".join(proc_codes),
             "status_bayar": agg_status,
             "nilai_bruto": proc_bruto,
@@ -753,7 +766,8 @@ async def _rekap_data(start: str, end: str):
             "ruang_jadwal": d.get("ruang_jadwal", []) or [],
             "jp": d.get("jp"),
             "status": effective_status(d),
-            "instruktur_nama": ", ".join(dict.fromkeys(i.get("nama", "").strip() for i in (d.get("instruktur") or []) if (i.get("nama") or "").strip())),
+            "instruktur_nama": ", ".join(n for n, _ in _instr_pairs(d)),
+            "instruktur_nip": ", ".join(p or "-" for _, p in _instr_pairs(d)),
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -822,18 +836,18 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Ruang", "JP", "Status", "Instruktur"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
     for ri, it in enumerate(data["items"], start=2):
         row = [ri - 1, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["metode"],
                it["tgl_mulai"], it["tgl_selesai"], it["angkatan"], it["rencana_peserta"], it["realisasi_peserta"],
-               it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-"]
+               it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-", it["instruktur_nip"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 16, 6, 13, 50]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 16, 6, 13, 50, 36]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"
@@ -864,6 +878,7 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
         if end and tm and tm > end:
             continue
         jam_map = {i.get("nama"): i.get("jam_mengajar", 0) for i in (d.get("instruktur", []) or [])}
+        nip_map = {i.get("nama"): i.get("nip") or "" for i in (d.get("instruktur", []) or [])}
         for p in pembayaran:
             nm = p.get("nama", "")
             if nama and nama.lower() not in nm.lower():
@@ -875,6 +890,7 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
                 "tgl_mulai": d.get("tgl_mulai", ""),
                 "tgl_selesai": d.get("tgl_selesai", ""),
                 "nama_instruktur": nm,
+                "nip_instruktur": p.get("nip") or nip_map.get(nm, ""),
                 "honor_processed_at": d.get("honor_processed_at"),
             }
             periods = p.get("periode") or []
@@ -944,7 +960,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
     ws["A2"] = periode_txt
     ws["A2"].font = Font(italic=True, color="475569")
 
-    headers = ["No", "Kode", "Judul Pembelajaran", "Jenis Pembelajaran", "Periode Pembelajaran", "Nama Instruktur",
+    headers = ["No", "Kode", "Judul Pembelajaran", "Jenis Pembelajaran", "Periode Pembelajaran", "Nama Instruktur", "NIP",
                "Durasi Mengajar (JP)", "Periode Mengajar", "Jumlah Honor (Rp)", "Kode Transaksi",
                "Tanggal Honor Diproses", "Status Pembayaran"]
     hr = 4
@@ -962,18 +978,18 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
                 processed = datetime.fromisoformat(it["honor_processed_at"]).strftime("%d/%m/%Y %H:%M")
             except Exception:
                 processed = it["honor_processed_at"]
-        row = [ri - hr, it["kode_judul"], it["nm_judul"], it.get("jenis_diklat", ""), periode, it["nama_instruktur"],
+        row = [ri - hr, it["kode_judul"], it["nm_judul"], it.get("jenis_diklat", ""), periode, it["nama_instruktur"], it.get("nip_instruktur") or "-",
                it["jam_mengajar"], periode_mengajar, it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"]]
         for ci, val in enumerate(row, 1):
             cell = ws.cell(ri, ci, val)
             cell.border = border
-            if ci == 9:
+            if ci == 10:
                 cell.number_format = '#,##0'
     # total row
     tr = hr + 1 + len(data["items"])
-    ws.cell(tr, 8, "TOTAL").font = Font(bold=True)
-    tc = ws.cell(tr, 9, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
-    widths = [5, 14, 40, 20, 26, 26, 16, 26, 18, 18, 20, 18]
+    ws.cell(tr, 9, "TOTAL").font = Font(bold=True)
+    tc = ws.cell(tr, 10, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
+    widths = [5, 14, 40, 20, 26, 26, 20, 16, 26, 18, 18, 20, 18]
     for ci, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "A5"
@@ -1350,6 +1366,7 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
         instruktur_list = d.get("instruktur", []) or []
         disp_mulai, disp_selesai = tm, ts
         nama_instruktur = ", ".join(i.get("nama", "") for i in instruktur_list if i.get("nama"))
+        nip_instruktur = ", ".join((i.get("nip") or "-") for i in instruktur_list if i.get("nama"))
         if instruktur and instruktur != "ALL":
             match = next((i for i in instruktur_list if i.get("nama") == instruktur), None)
             if not match:
@@ -1386,7 +1403,7 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
             "mess": mess, "mess_sumber": mess_sumber(d) if mess > 0 else "-",
             "tgl_mulai": disp_mulai, "tgl_selesai": disp_selesai, "kode": d.get("kode_judul", ""),
             "judul": d.get("nm_judul", ""), "jenis": d.get("jenis_diklat", ""), "metode": d.get("metode", ""),
-            "ruang": ruang_label, "instruktur": nama_instruktur, "jp": d.get("jp", 0), "status": effective_status(d),
+            "ruang": ruang_label, "instruktur": nama_instruktur, "instruktur_nip": nip_instruktur, "jp": d.get("jp", 0), "status": effective_status(d),
         })
     rows.sort(key=lambda r: r["tgl_mulai"])
     wb = openpyxl.Workbook()
@@ -1404,17 +1421,17 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
     if room and room != "ALL":
         ctx.append(f"Ruang: {room}")
     ws.cell(2, 1, " | ".join(ctx) if ctx else "Semua instruktur & ruang").font = Font(italic=True, color="64748B")
-    headers = ["No", "Tgl Mulai", "Tgl Selesai", "Kode", "Judul", "Jenis", "Metode", "Ruang", "Instruktur", "JP", "Status", "Mess", "Sumber Mess"]
+    headers = ["No", "Tgl Mulai", "Tgl Selesai", "Kode", "Judul", "Jenis", "Metode", "Ruang", "Instruktur", "NIP Instruktur", "JP", "Status", "Mess", "Sumber Mess"]
     hrow = 4
     for ci, h in enumerate(headers, 1):
         c = ws.cell(hrow, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
     for ri, r in enumerate(rows, start=hrow + 1):
-        vals = [ri - hrow, r["tgl_mulai"], r["tgl_selesai"], r["kode"], r["judul"], r["jenis"], r["metode"], r["ruang"], r["instruktur"], r["jp"], r["status"], r["mess"], r["mess_sumber"]]
+        vals = [ri - hrow, r["tgl_mulai"], r["tgl_selesai"], r["kode"], r["judul"], r["jenis"], r["metode"], r["ruang"], r["instruktur"], r["instruktur_nip"], r["jp"], r["status"], r["mess"], r["mess_sumber"]]
         for ci, v in enumerate(vals, 1):
             ws.cell(ri, ci, v).border = border
     if not rows:
         ws.cell(hrow + 1, 1, "Tidak ada jadwal pada filter ini.")
-    widths = [5, 12, 12, 16, 40, 12, 9, 22, 28, 6, 14, 8, 13]
+    widths = [5, 12, 12, 16, 40, 12, 9, 22, 28, 24, 6, 14, 8, 13]
     for ci, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = f"A{hrow + 1}"
@@ -1460,7 +1477,8 @@ async def export_beban_instruktur(year: int, month: int, current=Depends(get_cur
                 continue
             periods = ins.get("periode") or []
             jp = sum(int(p.get("jp") or 0) for p in periods) if periods else int(ins.get("jam_mengajar") or 0)
-            a = agg.setdefault(nama, {"nama": nama, "jp": 0, "diklat": 0})
+            nip = (ins.get("nip") or "").strip()
+            a = agg.setdefault((nama, nip), {"nama": nama, "nip": nip, "jp": 0, "diklat": 0})
             a["jp"] += jp
             a["diklat"] += 1
     rows = sorted(agg.values(), key=lambda x: (-x["jp"], x["nama"]))
@@ -1473,20 +1491,20 @@ async def export_beban_instruktur(year: int, month: int, current=Depends(get_cur
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     center = Alignment(horizontal="center", vertical="center")
     ws.cell(1, 1, f"BEBAN MENGAJAR INSTRUKTUR — {MONTHS_ID[month]} {year}").font = Font(bold=True, size=14, color="0A2463")
-    headers = ["No", "Instruktur", "Jumlah Diklat", "Total JP"]
+    headers = ["No", "Instruktur", "NIP", "Jumlah Diklat", "Total JP"]
     hrow = 3
     for ci, h in enumerate(headers, 1):
         c = ws.cell(hrow, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
     for ri, r in enumerate(rows, start=hrow + 1):
-        for ci, v in enumerate([ri - hrow, r["nama"], r["diklat"], r["jp"]], 1):
+        for ci, v in enumerate([ri - hrow, r["nama"], r["nip"] or "-", r["diklat"], r["jp"]], 1):
             c = ws.cell(ri, ci, v); c.border = border
     total_row = hrow + 1 + len(rows)
     ws.cell(total_row, 1, "Total").font = Font(bold=True)
-    ws.cell(total_row, 3, sum(r["diklat"] for r in rows)).font = Font(bold=True)
-    ws.cell(total_row, 4, sum(r["jp"] for r in rows)).font = Font(bold=True)
-    for ci in range(1, 5):
+    ws.cell(total_row, 4, sum(r["diklat"] for r in rows)).font = Font(bold=True)
+    ws.cell(total_row, 5, sum(r["jp"] for r in rows)).font = Font(bold=True)
+    for ci in range(1, 6):
         ws.cell(total_row, ci).border = border
-    for ci, w in enumerate([5, 32, 16, 12], 1):
+    for ci, w in enumerate([5, 32, 20, 16, 12], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = f"A{hrow + 1}"
     buf = io.BytesIO(); wb.save(buf); buf.seek(0)

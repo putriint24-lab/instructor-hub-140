@@ -183,6 +183,11 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Export Excel Rekap Periode (sheet "Daftar Kelas"): kolom baru "Instruktur" berisi nama semua instruktur per judul, dipisah koma, tanpa periode mengajar.
 - Status bayar honor baru "Tidak Diproses" (untuk kegiatan pinjam/sewa tempat): Kode Transaksi & Nilai Bruto otomatis nonaktif dan dikosongkan; backend tidak mewajibkan kode, nilai disimpan 0; periode tetap dihitung diproses sehingga honor judul bisa "Selesai" dan tidak muncul tenggat.
 
+## 2026-10-06 — NIP Instruktur
+- NIP tampil di samping nama instruktur: daftar Jadwal (sudah ada), detail Kalender (daftar instruktur + NIP), tabel Beban Mengajar (kolom NIP), form Pembayaran Honor, Rekap Pembayaran Honor.
+- Export Excel: Rekap Periode & Kalender (kolom "NIP Instruktur" di kanan kolom Instruktur, urutan sama, dipisah koma), Beban Mengajar & Rekap Pembayaran Honor (kolom "NIP").
+- Beban Mengajar dikelompokkan per (nama, NIP). Pembayaran honor kini disimpan per (nama, NIP) sehingga 2 instruktur bernama sama tidak tertukar (fallback ke nama untuk data lama tanpa NIP).
+
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.
 - Single source of truth untuk STATUS_BAYAR_OPTIONS (saat ini duplikat di Jadwal.jsx & constants.js).

@@ -269,7 +269,8 @@ export default function Jadwal() {
     const pays = r.honor_pembayaran || [];
     setPayPic(r.pic_pembuat_honor || "");
     setPayRows((r.instruktur || []).map((it) => {
-      const exPay = pays.find((p) => p.nama === it.nama) || {};
+      const exPay = pays.find((p) => p.nama === it.nama && (p.nip || "") === (it.nip || ""))
+        || pays.find((p) => p.nama === it.nama && !p.nip) || {};
       const oldPeriods = exPay.periode || [];
       const basePeriods = (it.periode && it.periode.length)
         ? it.periode
@@ -289,7 +290,7 @@ export default function Jadwal() {
           nilai_bruto: op?.nilai_bruto ? String(Math.round(op.nilai_bruto)) : "",
         };
       });
-      return { nama: it.nama, jam_mengajar: it.jam_mengajar || 0, periode };
+      return { nama: it.nama, nip: it.nip || "", jam_mengajar: it.jam_mengajar || 0, periode };
     }));
     setHonorPay(r);
   };
@@ -313,6 +314,7 @@ export default function Jadwal() {
         pic_pembuat_honor: payPic,
         pembayaran: payRows.map((row) => ({
           nama: row.nama,
+          nip: row.nip,
           periode: row.periode.map((pp) => ({
             tgl_mulai: pp.tgl_mulai,
             tgl_selesai: pp.tgl_selesai,
@@ -661,7 +663,10 @@ export default function Jadwal() {
                     payRows.map((row, i) => (
                       <div key={i} data-testid={`pay-row-${i}`} className="px-3 py-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-sm truncate">{row.nama}</span>
+                          <div className="min-w-0">
+                            <div className="font-medium text-sm truncate">{row.nama}</div>
+                            <div data-testid={`pay-nip-${i}`} className="text-xs text-muted-foreground font-mono">NIP: {row.nip || "-"}</div>
+                          </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">{row.jam_mengajar} JP</Badge>
                             <InstrukturHistory trainingId={honorPay.id} nama={row.nama} />

@@ -336,7 +336,8 @@ export default function Kalender() {
         const jp = (ins.periode && ins.periode.length)
           ? ins.periode.reduce((s, p) => s + (Number(p.jp) || 0), 0)
           : (Number(ins.jam_mengajar) || 0);
-        const a = (map[ins.nama] = map[ins.nama] || { nama: ins.nama, jp: 0, diklat: 0 });
+        const key = `${ins.nama}|${ins.nip || ""}`;
+        const a = (map[key] = map[key] || { key, nama: ins.nama, nip: ins.nip || "", jp: 0, diklat: 0 });
         a.jp += jp; a.diklat += 1;
       });
     });
@@ -451,15 +452,17 @@ export default function Kalender() {
                   <tr className="bg-muted/30 text-muted-foreground text-xs uppercase tracking-wider">
                     <th className="text-left font-semibold px-4 py-2 w-10">#</th>
                     <th className="text-left font-semibold px-4 py-2">Instruktur</th>
+                    <th className="text-left font-semibold px-4 py-2">NIP</th>
                     <th className="text-center font-semibold px-4 py-2">Jumlah Diklat</th>
                     <th className="text-right font-semibold px-4 py-2">Total JP</th>
                   </tr>
                 </thead>
                 <tbody>
                   {bebanAll.map((b, i) => (
-                    <tr key={b.nama} data-testid={`beban-row-${i}`} className="border-t border-border hover:bg-muted/20">
+                    <tr key={b.key} data-testid={`beban-row-${i}`} className="border-t border-border hover:bg-muted/20">
                       <td className="px-4 py-2 text-muted-foreground tabular-nums">{i + 1}</td>
                       <td className="px-4 py-2 font-medium">{b.nama}</td>
+                      <td data-testid={`beban-nip-${i}`} className="px-4 py-2 font-mono text-xs text-muted-foreground">{b.nip || "-"}</td>
                       <td className="px-4 py-2 text-center tabular-nums">{b.diklat}</td>
                       <td className="px-4 py-2 text-right font-semibold tabular-nums">{b.jp} JP</td>
                     </tr>
@@ -467,7 +470,7 @@ export default function Kalender() {
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-border bg-muted/40 font-semibold">
-                    <td className="px-4 py-2" colSpan={2}>Total</td>
+                    <td className="px-4 py-2" colSpan={3}>Total</td>
                     <td className="px-4 py-2 text-center tabular-nums">{bebanAll.reduce((s, b) => s + b.diklat, 0)}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{bebanAll.reduce((s, b) => s + b.jp, 0)} JP</td>
                   </tr>
@@ -506,6 +509,17 @@ export default function Kalender() {
                 <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>Online: {selected.peserta_online_calc ?? 0} · Offline: {selected.peserta_offline_calc ?? 0}</span></div>
                 <div className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-primary" /><span data-testid="detail-mess">Mess (menginap): {selected.peserta_mess ?? 0} peserta{selected.metode === "ICT" && (selected.peserta_mess ?? 0) > 0 && <span className="ml-1 text-xs text-muted-foreground">({selected.mess_sumber || "Rencana"})</span>}{messRange(selected) && <span data-testid="detail-mess-periode" className="block text-xs text-muted-foreground">Periode mess (H-1 s/d H+1): {formatTanggal(messRange(selected).tgl_mulai)} → {formatTanggal(messRange(selected).tgl_selesai)}</span>}</span></div>
               </div>
+              {(selected.instruktur || []).length > 0 && (
+                <div data-testid="detail-instruktur" className="rounded-md border border-border p-3 space-y-1">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Instruktur</div>
+                  {selected.instruktur.map((it, i) => (
+                    <div key={i} data-testid={`detail-instruktur-${i}`} className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-medium">{it.nama}</span>
+                      <span className="font-mono text-xs text-muted-foreground">NIP: {it.nip || "-"}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {selected.metode === "BL" && (
                 <div data-testid="detail-sesi-bl" className="rounded-md border border-border bg-muted/20 p-3 space-y-2">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sesi Blended Learning</div>

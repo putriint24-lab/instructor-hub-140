@@ -219,7 +219,7 @@ export default function RekapHonor() {
                     <TableCell className="font-medium">{r.nm_judul}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.jenis_diklat ? <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge> : <span className="text-muted-foreground text-xs">-</span>}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)} → {formatTanggal(r.tgl_selesai)}</TableCell>
-                    <TableCell className="font-medium">{r.nama_instruktur}</TableCell>
+                    <TableCell className="font-medium">{r.nama_instruktur}<div data-testid={`rekap-nip-${i}`} className="text-xs font-normal text-muted-foreground font-mono">NIP: {r.nip_instruktur || "-"}</div></TableCell>
                     <TableCell className="text-center tabular-nums">{r.jam_mengajar}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{(r.tgl_mulai_mengajar || r.tgl_selesai_mengajar) ? <>{formatTanggal(r.tgl_mulai_mengajar)} → {formatTanggal(r.tgl_selesai_mengajar)}</> : <span className="text-muted-foreground text-xs">-</span>}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums whitespace-nowrap">{formatRupiah(r.nilai_bruto)}</TableCell>
