@@ -493,7 +493,7 @@ async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
-STATUS_BAYAR_OPTS = {"Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda"}
+STATUS_BAYAR_OPTS = {"Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda", "Tidak Diproses"}
 
 @api_router.post("/trainings/{tid}/honor/process", response_model=Training)
 async def process_honor(tid: str, body: HonorProcess, current=Depends(get_current_user)):
@@ -520,8 +520,9 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
         for pp in p.periode:
             total_periode += 1
             diproses = bool(pp.diproses)
+            tidak_diproses = pp.status_bayar == "Tidak Diproses"
             if diproses:
-                if not pp.kode_transaksi.strip():
+                if not tidak_diproses and not pp.kode_transaksi.strip():
                     raise HTTPException(status_code=400, detail=f"Kode Transaksi untuk instruktur '{p.nama}' (periode {pp.tgl_mulai} s/d {pp.tgl_selesai}) wajib diisi")
                 if pp.status_bayar not in STATUS_BAYAR_OPTS:
                     raise HTTPException(status_code=400, detail=f"Status pembayaran tidak valid untuk instruktur '{p.nama}'")
@@ -533,13 +534,14 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
                 "tgl_selesai": (pp.tgl_selesai or "").strip(),
                 "jp": int(pp.jp or 0),
                 "diproses": diproses,
-                "kode_transaksi": pp.kode_transaksi.strip(),
+                "kode_transaksi": "" if tidak_diproses else pp.kode_transaksi.strip(),
                 "status_bayar": pp.status_bayar,
-                "nilai_bruto": float(pp.nilai_bruto or 0),
+                "nilai_bruto": 0.0 if tidak_diproses else float(pp.nilai_bruto or 0),
             }
             periode_entries.append(pentry)
             if diproses:
-                proc_codes.append(pentry["kode_transaksi"])
+                if pentry["kode_transaksi"]:
+                    proc_codes.append(pentry["kode_transaksi"])
                 proc_status.append(pentry["status_bayar"])
                 proc_starts.append(pentry["tgl_mulai"])
                 proc_ends.append(pentry["tgl_selesai"])
@@ -561,7 +563,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
                         "tgl_mulai_mengajar": pentry["tgl_mulai"],
                         "tgl_selesai_mengajar": pentry["tgl_selesai"],
                     }, "Diproses" if (old_pp is None or not was) else "Diubah"))
-        any_proc = len(proc_codes) > 0
+        any_proc = len(proc_status) > 0
         agg_status = (proc_status[0] if len(set(proc_status)) == 1 else "Dibayar Sebagian") if proc_status else "Tidak Dibayar"
         entry = {
             "nama": p.nama,
@@ -587,7 +589,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
         {"_id": ObjectId(tid)},
         {"$set": {
             "honor_status": new_status,
-            "kode_transaksi": "; ".join(e["kode_transaksi"] for e in pembayaran if e["diproses"]),
+            "kode_transaksi": "; ".join(e["kode_transaksi"] for e in pembayaran if e["diproses"] and e["kode_transaksi"]),
             "pic_pembuat_honor": pic,
             "honor_pembayaran": pembayaran,
             "honor_processed_at": now if processed_count > 0 else None,

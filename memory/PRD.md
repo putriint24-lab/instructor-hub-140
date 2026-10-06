@@ -181,6 +181,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Tombol "Kosongkan Ruang Jadwal" sempat ditambahkan lalu DIHAPUS atas permintaan user (frontend & endpoint).
 - Dropdown ruangan di form jadwal diganti Combobox yang bisa dicari & di-scroll (sebelumnya Select terpotong dan tidak bisa di-scroll di dalam dialog).
 - Export Excel Rekap Periode (sheet "Daftar Kelas"): kolom baru "Instruktur" berisi nama semua instruktur per judul, dipisah koma, tanpa periode mengajar.
+- Status bayar honor baru "Tidak Diproses" (untuk kegiatan pinjam/sewa tempat): Kode Transaksi & Nilai Bruto otomatis nonaktif dan dikosongkan; backend tidak mewajibkan kode, nilai disimpan 0; periode tetap dihitung diproses sehingga honor judul bisa "Selesai" dan tidak muncul tenggat.
 
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.

@@ -47,10 +47,11 @@ export function formatRupiah(n) {
   return "Rp " + num.toLocaleString("id-ID", { maximumFractionDigits: 0 });
 }
 
-export const STATUS_BAYAR_OPTIONS = ["Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda"];
+export const STATUS_BAYAR_OPTIONS = ["Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda", "Tidak Diproses"];
 export const STATUS_BAYAR_COLOR = {
   "Dibayar Penuh": "bg-emerald-100 text-emerald-700 border-emerald-200",
   "Dibayar Sebagian": "bg-amber-100 text-amber-700 border-amber-200",
   "Tidak Dibayar": "bg-rose-100 text-rose-700 border-rose-200",
   "Ditunda": "bg-slate-100 text-slate-600 border-slate-200",
+  "Tidak Diproses": "bg-zinc-100 text-zinc-500 border-zinc-200",
 };

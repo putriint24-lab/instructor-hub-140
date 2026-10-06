@@ -33,7 +33,7 @@ import {
 
 const isOverdue = (r) => r.status === "Selesai" && (r.honor_status || "Belum Diproses") !== "Selesai";
 
-const STATUS_BAYAR_OPTIONS = ["Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda"];
+const STATUS_BAYAR_OPTIONS = ["Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda", "Tidak Diproses"];
 const STATUS_BAYAR_COLOR = {
   "Dibayar Penuh": "bg-emerald-100 text-emerald-700 border-emerald-200",
   "Dibayar Sebagian": "bg-amber-100 text-amber-700 border-amber-200",
@@ -303,7 +303,7 @@ export default function Jadwal() {
     if (!payPic.trim()) return toast.error("PIC Pembuat Honor wajib diisi");
     for (const row of payRows) {
       for (const pp of row.periode) {
-        if (!pp.diproses) continue;
+        if (!pp.diproses || pp.status_bayar === "Tidak Diproses") continue;
         if (!pp.kode_transaksi.trim()) return toast.error(`Kode Transaksi wajib untuk ${row.nama} (periode ${formatTanggal(pp.tgl_mulai)})`);
       }
     }
@@ -688,10 +688,11 @@ export default function Jadwal() {
                                 <div className="space-y-2 pl-6">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <Input data-testid={`pay-kode-${i}-${k}`} value={pp.kode_transaksi}
+                                      disabled={pp.status_bayar === "Tidak Diproses"}
                                       onChange={(e) => updPeriodePay(i, k, { kode_transaksi: e.target.value })}
-                                      placeholder="Kode Transaksi *" className="h-9" />
+                                      placeholder={pp.status_bayar === "Tidak Diproses" ? "Tidak diperlukan" : "Kode Transaksi *"} className="h-9" />
                                     <Select value={pp.status_bayar}
-                                      onValueChange={(v) => updPeriodePay(i, k, { status_bayar: v })}>
+                                      onValueChange={(v) => updPeriodePay(i, k, v === "Tidak Diproses" ? { status_bayar: v, kode_transaksi: "", nilai_bruto: "" } : { status_bayar: v })}>
                                       <SelectTrigger data-testid={`pay-status-${i}-${k}`} className="h-9"><SelectValue /></SelectTrigger>
                                       <SelectContent>
                                         {STATUS_BAYAR_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
@@ -701,9 +702,10 @@ export default function Jadwal() {
                                   <div className="relative">
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">Rp</span>
                                     <Input data-testid={`pay-bruto-${i}-${k}`}
+                                      disabled={pp.status_bayar === "Tidak Diproses"}
                                       value={pp.nilai_bruto ? Number(String(pp.nilai_bruto).replace(/\D/g, "")).toLocaleString("id-ID") : ""}
                                       onChange={(e) => updPeriodePay(i, k, { nilai_bruto: e.target.value.replace(/\D/g, "") })}
-                                      placeholder="Nilai Bruto Honor" className="h-9 pl-9" inputMode="numeric" />
+                                      placeholder={pp.status_bayar === "Tidak Diproses" ? "Tidak diperlukan (pinjam/sewa tempat)" : "Nilai Bruto Honor"} className="h-9 pl-9" inputMode="numeric" />
                                   </div>
                                 </div>
                               )}
