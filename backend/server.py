@@ -228,6 +228,9 @@ def compute_peserta(doc: dict):
         mess = int(doc.get("realisasi_peserta"))
     return online, offline, mess
 
+def _shift_day(s: str, n: int) -> str:
+    return (datetime.strptime(s[:10], "%Y-%m-%d") + timedelta(days=n)).strftime("%Y-%m-%d")
+
 def mess_sumber(doc: dict) -> str:
     if (doc.get("metode") or "") == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
         return "Realisasi"
@@ -1372,19 +1375,10 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
                 mess_ranges = [(p.get("tgl_mulai"), p.get("tgl_selesai"))] if p.get("tgl_mulai") and p.get("tgl_selesai") else []
             else:
                 mess_ranges = [(tm, ts)]
+            mess_ranges = [(_shift_day(a, -1), _shift_day(b, 1)) for a, b in mess_ranges]
             for day in mess_daily:
-                if not any(a <= day <= b for a, b in mess_ranges):
-                    continue
-                if instruktur and instruktur != "ALL" and not any((p.get("tgl_mulai") or "") <= day <= (p.get("tgl_selesai") or "") for p in periods):
-                    continue
-                if room and room != "ALL":
-                    segs = [s for s in segments if s.get("ruang") and s.get("tgl_mulai") and s.get("tgl_selesai")]
-                    if segs:
-                        if not any(s["ruang"] == room and s["tgl_mulai"] <= day <= s["tgl_selesai"] for s in segs):
-                            continue
-                    elif (d.get("ruang") or "Tanpa Ruang") != room:
-                        continue
-                mess_daily[day] += mess
+                if any(a <= day <= b for a, b in mess_ranges):
+                    mess_daily[day] += mess
         rows.append({
             "mess": mess, "mess_sumber": mess_sumber(d) if mess > 0 else "-",
             "tgl_mulai": disp_mulai, "tgl_selesai": disp_selesai, "kode": d.get("kode_judul", ""),

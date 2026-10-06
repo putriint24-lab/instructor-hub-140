@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { expandRoomSegments, isSharedRoom } from "@/lib/roomUtils";
 import {
-  JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, RUANG_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
+  JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
 } from "@/lib/constants";
 
 const EMPTY = {
@@ -31,6 +31,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   const [masterJudul, setMasterJudul] = useState([]);
   const [masterInstruktur, setMasterInstruktur] = useState([]);
   const [allTrainings, setAllTrainings] = useState([]);
+  const [ruangOptions, setRuangOptions] = useState([]);
 
   useEffect(() => {
     if (open) {
@@ -45,8 +46,18 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       setForm(editing
         ? { ...EMPTY, ...editing, status: editing.status === "Draft" ? "Draft" : "Terjadwal", instruktur: norm(editing.instruktur) }
         : EMPTY);
-      Promise.all([api.get("/master/judul"), api.get("/master/instruktur"), api.get("/trainings")])
-        .then(([j, i, t]) => { setMasterJudul(j.data); setMasterInstruktur(i.data); setAllTrainings(t.data || []); })
+      Promise.all([api.get("/master/judul"), api.get("/master/instruktur"), api.get("/trainings"), api.get("/master/ruang")])
+        .then(([j, i, t, r]) => {
+          setMasterJudul(j.data); setMasterInstruktur(i.data); setAllTrainings(t.data || []);
+          const names = (r.data || []).map((x) => x.nama_ruangan).filter(Boolean);
+          const opts = names.some(isSharedRoom) ? names : [...names, "ONLINE ZOOM"];
+          setRuangOptions(opts);
+          setForm((f) => ({
+            ...f,
+            ruang: opts.includes(f.ruang) ? f.ruang : "",
+            ruang_jadwal: (f.ruang_jadwal || []).map((x) => (opts.includes(x.ruang) ? x : { ...x, ruang: "" })),
+          }));
+        })
         .catch(() => {});
     }
   }, [open, editing]);
@@ -85,7 +96,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       ? { ...it, periode: (it.periode || []).filter((_, pk) => pk !== k) } : it));
 
   const addRuangJadwal = () =>
-    set("ruang_jadwal", [...(form.ruang_jadwal || []), { ruang: RUANG_OPTIONS[0], tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }]);
+    set("ruang_jadwal", [...(form.ruang_jadwal || []), { ruang: "", tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "" }]);
   const updRuangJadwal = (i, patch) =>
     set("ruang_jadwal", form.ruang_jadwal.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   const delRuangJadwal = (i) =>
@@ -488,6 +499,11 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 </Button>
               </div>
               <div className="p-3 space-y-2">
+                {ruangOptions.length <= 1 && (
+                  <p data-testid="ruang-master-empty" className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5">
+                    Master Ruang Kelas masih kosong. Tambahkan ruangan di Master Ruang Kelas terlebih dahulu (saat ini hanya ONLINE ZOOM yang tersedia).
+                  </p>
+                )}
                 {(form.ruang_jadwal || []).length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-4">
                     Tambahkan ruang beserta tanggal pemakaiannya. Mis. Blended Learning: ONLINE ZOOM untuk periode teori, lalu ruang kelas untuk periode praktik.
@@ -501,7 +517,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                       <Select value={rj.ruang} onValueChange={(v) => updRuangJadwal(i, { ruang: v })}>
                         <SelectTrigger data-testid={`ruang-select-${i}`} className="h-9"><SelectValue placeholder="Pilih ruangan" /></SelectTrigger>
                         <SelectContent>
-                          {RUANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                          {ruangOptions.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>

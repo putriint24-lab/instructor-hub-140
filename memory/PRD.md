@@ -174,6 +174,11 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Export Excel Kalender: kolom Mess & Sumber Mess + sheet "Mess Harian" (ikut filter).
 - Diverifikasi via curl + screenshot (desktop & mobile); data TEST_ dihapus.
 
+## 2026-10-06 — Ruangan dari Master & Mess H-1/H+1
+- Pilihan ruangan di form jadwal hanya dari Master Ruang Kelas + ONLINE ZOOM (selalu tersedia, untuk DL, tanpa mess). Ruangan lama yang tidak ada di master dikosongkan saat form dibuka (wajib dipilih ulang). Pesan peringatan kalau master kosong.
+- Periode mess = H-1 s/d H+1 dari periode offline (BL: Sesi Praktik). Berlaku di total mess harian Kalender (Bulanan/Mingguan) & sheet "Mess Harian" export. Dashboard/Rekap Mess tetap jumlah peserta per bulan.
+- Detail Kalender menampilkan "Periode mess (H-1 s/d H+1)".
+
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.
 - Single source of truth untuk STATUS_BAYAR_OPTIONS (saat ini duplikat di Jadwal.jsx & constants.js).
