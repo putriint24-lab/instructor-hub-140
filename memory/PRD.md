@@ -178,6 +178,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Pilihan ruangan di form jadwal hanya dari Master Ruang Kelas + ONLINE ZOOM (selalu tersedia, untuk DL, tanpa mess). Ruangan lama yang tidak ada di master dikosongkan saat form dibuka (wajib dipilih ulang). Pesan peringatan kalau master kosong.
 - Periode mess = H-1 s/d H+1 dari periode offline (BL: Sesi Praktik). Berlaku di total mess harian Kalender (Bulanan/Mingguan) & sheet "Mess Harian" export. Dashboard/Rekap Mess tetap jumlah peserta per bulan.
 - Detail Kalender menampilkan "Periode mess (H-1 s/d H+1)".
+- Tombol admin "Kosongkan Ruang Jadwal" di Master Ruang Kelas (POST /api/trainings/clear-ruang, admin only): mengosongkan ruang & ruang_jadwal semua jadwal (termasuk ONLINE ZOOM). Sudah dijalankan di preview (38 jadwal). User mengisi master ruang di produksi → perlu publish ulang lalu klik tombol di produksi.
 
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.
