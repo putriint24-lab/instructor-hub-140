@@ -22,6 +22,7 @@ const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0,
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
+  peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
 };
 
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
@@ -170,12 +171,26 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       if (rj.tgl_mulai < form.tgl_mulai || rj.tgl_selesai > form.tgl_selesai)
         return toast.error(`Jadwal penggunaan ${rj.ruang} di luar periode pembelajaran`);
     }
+    if (form.metode === "BL") {
+      const t = form.sesi_teori || {}, p = form.sesi_praktik || {};
+      if (!t.tgl_mulai || !t.tgl_selesai) return toast.error("Sesi Teori (DL) wajib diisi tanggalnya untuk metode BL");
+      if (!p.tgl_mulai || !p.tgl_selesai) return toast.error("Sesi Praktik (ICT) wajib diisi tanggalnya untuk metode BL");
+    }
+    if (form.metode === "HL" && (Number(form.peserta_online) || 0) + (Number(form.peserta_offline) || 0) === 0) {
+      return toast.error("Isi jumlah peserta online/offline untuk metode HL");
+    }
     const payload = {
       ...form,
       ruang: (form.ruang_jadwal || [])[0]?.ruang || form.ruang || "",
       angkatan: Number(form.angkatan) || 1,
-      rencana_peserta: Number(form.rencana_peserta) || 0,
+      rencana_peserta: form.metode === "HL"
+        ? (Number(form.peserta_online) || 0) + (Number(form.peserta_offline) || 0)
+        : Number(form.rencana_peserta) || 0,
       realisasi_peserta: Number(form.realisasi_peserta) || 0,
+      peserta_online: Number(form.peserta_online) || 0,
+      peserta_offline: Number(form.peserta_offline) || 0,
+      sesi_teori: { tgl_mulai: form.sesi_teori?.tgl_mulai || "", tgl_selesai: form.sesi_teori?.tgl_selesai || "" },
+      sesi_praktik: { tgl_mulai: form.sesi_praktik?.tgl_mulai || "", tgl_selesai: form.sesi_praktik?.tgl_selesai || "" },
       jp: Number(form.jp) || 0,
       instruktur: form.instruktur.map((i) => {
         const per = (i.periode || []).filter((p) => p.tgl_mulai && p.tgl_selesai);
@@ -278,11 +293,27 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 <Input type="number" min="1" value={form.angkatan}
                   onChange={(e) => set("angkatan", e.target.value)} />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Rencana Peserta</Label>
-                <Input data-testid="form-rencana-peserta-input" type="number" min="0" value={form.rencana_peserta}
-                  onChange={(e) => set("rencana_peserta", e.target.value)} />
-              </div>
+              {form.metode === "HL" ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider font-semibold">Peserta Online (DL)</Label>
+                    <Input data-testid="form-peserta-online-input" type="number" min="0" value={form.peserta_online}
+                      onChange={(e) => set("peserta_online", e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider font-semibold">Peserta Offline (ICT)</Label>
+                    <Input data-testid="form-peserta-offline-input" type="number" min="0" value={form.peserta_offline}
+                      onChange={(e) => set("peserta_offline", e.target.value)} />
+                    <p className="text-[11px] text-muted-foreground">Total Rencana Peserta: {(Number(form.peserta_online) || 0) + (Number(form.peserta_offline) || 0)} · Peserta offline menginap di mess.</p>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-1.5">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">Rencana Peserta</Label>
+                  <Input data-testid="form-rencana-peserta-input" type="number" min="0" value={form.rencana_peserta}
+                    onChange={(e) => set("rencana_peserta", e.target.value)} />
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Realisasi Peserta</Label>
                 <Input data-testid="form-realisasi-peserta-input" type="number" min="0" value={form.realisasi_peserta}
@@ -294,6 +325,35 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   onChange={(e) => set("jp", e.target.value)} />
               </div>
             </div>
+
+            {form.metode === "BL" && (
+              <div className="border border-border rounded-md p-4 space-y-3 bg-muted/20" data-testid="bl-sesi-block">
+                <div className="font-display font-semibold text-sm">Sesi Blended Learning</div>
+                <p className="text-[11px] text-muted-foreground -mt-1">Isi tanggal sesi teori (DL · online) dan praktik (ICT · offline). Sesi praktik menentukan penggunaan mess (menginap).</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Sesi Teori (DL · Online) — Mulai</Label>
+                    <Input data-testid="form-teori-mulai" type="date" value={form.sesi_teori?.tgl_mulai || ""}
+                      onChange={(e) => set("sesi_teori", { ...(form.sesi_teori || {}), tgl_mulai: e.target.value })} className="h-9" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Sesi Teori (DL · Online) — Selesai</Label>
+                    <Input data-testid="form-teori-selesai" type="date" value={form.sesi_teori?.tgl_selesai || ""}
+                      onChange={(e) => set("sesi_teori", { ...(form.sesi_teori || {}), tgl_selesai: e.target.value })} className="h-9" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Sesi Praktik (ICT · Offline) — Mulai</Label>
+                    <Input data-testid="form-praktik-mulai" type="date" value={form.sesi_praktik?.tgl_mulai || ""}
+                      onChange={(e) => set("sesi_praktik", { ...(form.sesi_praktik || {}), tgl_mulai: e.target.value })} className="h-9" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Sesi Praktik (ICT · Offline) — Selesai</Label>
+                    <Input data-testid="form-praktik-selesai" type="date" value={form.sesi_praktik?.tgl_selesai || ""}
+                      onChange={(e) => set("sesi_praktik", { ...(form.sesi_praktik || {}), tgl_selesai: e.target.value })} className="h-9" />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Instruktur */}
             <div className="border border-border rounded-md">

@@ -118,6 +118,10 @@ class RuangJadwal(BaseModel):
     tgl_mulai: str = ""
     tgl_selesai: str = ""
 
+class SesiBL(BaseModel):
+    tgl_mulai: str = ""
+    tgl_selesai: str = ""
+
 class TrainingBase(BaseModel):
     kode_judul: str
     nm_judul: str
@@ -128,6 +132,10 @@ class TrainingBase(BaseModel):
     angkatan: int = 1
     rencana_peserta: int = 0
     realisasi_peserta: int = 0
+    peserta_online: int = 0
+    peserta_offline: int = 0
+    sesi_teori: SesiBL = Field(default_factory=SesiBL)
+    sesi_praktik: SesiBL = Field(default_factory=SesiBL)
     ruang: str = ""
     ruang_jadwal: List[RuangJadwal] = Field(default_factory=list)
     jp: int = 0
@@ -146,6 +154,9 @@ class Training(TrainingBase):
     id: Optional[str] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
+    peserta_online_calc: Optional[int] = None
+    peserta_offline_calc: Optional[int] = None
+    peserta_mess: Optional[int] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -197,11 +208,33 @@ def effective_status(doc: dict) -> str:
         return "Berlangsung"
     return "Terjadwal"
 
+def compute_peserta(doc: dict):
+    metode = doc.get("metode") or ""
+    total = int(doc.get("rencana_peserta") or 0)
+    if metode == "HL":
+        online = int(doc.get("peserta_online") or 0)
+        offline = int(doc.get("peserta_offline") or 0)
+    elif metode == "ICT":
+        online, offline = 0, total
+    elif metode == "BL":
+        online, offline = total, total
+    elif metode == "IHT":
+        online, offline = 0, total
+    else:  # SL, DL
+        online, offline = total, 0
+    mess = offline if metode in ("ICT", "BL", "HL") else 0
+    return online, offline, mess
+
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
     doc["id"] = str(doc.pop("_id"))
     if "status" in doc:
         doc["status"] = effective_status(doc)
+    if "metode" in doc:
+        online, offline, mess = compute_peserta(doc)
+        doc["peserta_online_calc"] = online
+        doc["peserta_offline_calc"] = offline
+        doc["peserta_mess"] = mess
     return doc
 
 def _instr_intervals(i):
@@ -309,6 +342,8 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body)
+    if body.metode == "HL":
+        body.rencana_peserta = int(body.peserta_online or 0) + int(body.peserta_offline or 0)
     doc = body.model_dump()
     doc["status"] = "Draft"
     now = datetime.now(timezone.utc).isoformat()
@@ -409,6 +444,8 @@ async def update_training(tid: str, body: TrainingCreate, current=Depends(get_cu
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    if body.metode == "HL":
+        body.rencana_peserta = int(body.peserta_online or 0) + int(body.peserta_offline or 0)
     doc = body.model_dump()
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})

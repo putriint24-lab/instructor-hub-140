@@ -48,6 +48,13 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (BL sesi, HL peserta online/offline, mess di kalender)
+- **Metode BL**: form menampilkan blok "Sesi Blended Learning" dengan 2 rentang tanggal — Sesi Teori (DL · online) & Sesi Praktik (ICT · offline) — di samping Tanggal Mulai/Selesai utama. Field `sesi_teori`/`sesi_praktik` (model `SesiBL`). Wajib diisi saat metode BL.
+- **Metode HL**: field "Rencana Peserta" diganti 2 input — Peserta Online (DL) & Peserta Offline (ICT); rencana_peserta = jumlah keduanya (otomatis, divalidasi backend). Realisasi tetap tunggal.
+- **Logika mess (menginap)**: `compute_peserta` backend → SL/DL/IHT = 0; ICT = seluruh peserta; BL = seluruh peserta (sesi praktik ICT); HL = peserta offline. Diekspos sebagai `peserta_online_calc`/`peserta_offline_calc`/`peserta_mess` (ditambahkan ke model `Training`).
+- **Kalender**: badge mess (ikon BedDouble + jumlah) di tiap event Bulanan; baris "On X · Off Y + mess" di Mingguan; dialog detail menampilkan Online/Offline & Mess (menginap).
+- Diuji: curl (HL 15+5→rencana20/mess5; BL rencana20/mess20 + sesi tersimpan; DL mess0) + screenshot (form BL/HL, badge & dialog kalender).
+
 ## Features added — 2026-10-06 (kecualikan ONLINE ZOOM dari deteksi bentrok)
 - **ONLINE ZOOM dikecualikan dari deteksi bentrok ruangan** (akun zoom banyak, tidak akan bentrok). Helper `isSharedRoom` (regex /zoom/i) di roomUtils.js; diterapkan di `detectRoomConflicts` (banner Kalender), highlight sel tampilan Mingguan, dan peringatan di form Jadwal. Ruang non-zoom tetap divalidasi.
 - Diuji: screenshot (ONLINE ZOOM tanpa peringatan; LAB SCADA tetap memunculkan peringatan).

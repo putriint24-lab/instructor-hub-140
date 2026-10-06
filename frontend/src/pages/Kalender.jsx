@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert, FileDown, BarChart3 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert, FileDown, BarChart3, BedDouble } from "lucide-react";
 import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -84,8 +84,11 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
                     <div className="space-y-1">
                       {events.slice(0, 3).map((e) => (
                         <button key={e.id} title={e.nm_judul} onClick={() => onSelect?.(e)}
-                          className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border truncate cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
-                          {e.nm_judul}
+                          className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
+                          <div className="truncate">{e.nm_judul}</div>
+                          {e.peserta_mess > 0 && (
+                            <div className="flex items-center gap-0.5 opacity-80"><BedDouble className="h-2.5 w-2.5 shrink-0" />{e.peserta_mess}</div>
+                          )}
                         </button>
                       ))}
                       {events.length > 3 && <div className="text-[10px] text-muted-foreground px-1">+{events.length - 3} lainnya</div>}
@@ -173,6 +176,7 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
                             className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
                             <div className="font-semibold truncate">{e.nm_judul}</div>
                             <div className="opacity-70">{e.metode} · {e.jp} JP · Angk.{e.angkatan}</div>
+                            <div className="opacity-70 flex items-center gap-1 flex-wrap">On {e.peserta_online_calc ?? 0} · Off {e.peserta_offline_calc ?? 0}{e.peserta_mess > 0 && <span className="inline-flex items-center gap-0.5 font-medium"><BedDouble className="h-2.5 w-2.5" />{e.peserta_mess}</span>}</div>
                           </button>
                         );
                       })}
@@ -456,6 +460,8 @@ export default function Kalender() {
                 <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /><span>{selected.ruang || "-"}</span></div>
                 <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /><span>{selected.jp} JP · {METODE_LABEL[selected.metode] || selected.metode}</span></div>
                 <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>{selected.instruktur?.length || 0} instruktur</span></div>
+                <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>Online: {selected.peserta_online_calc ?? 0} · Offline: {selected.peserta_offline_calc ?? 0}</span></div>
+                <div className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-primary" /><span>Mess (menginap): {selected.peserta_mess ?? 0} peserta</span></div>
               </div>
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Mengajar Instruktur</div>
