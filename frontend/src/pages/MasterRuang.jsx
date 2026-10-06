@@ -13,7 +13,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, DoorOpen, Upload, FileDown, Eraser } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, DoorOpen, Upload, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
 const EMPTY = { nama_ruangan: "", kapasitas: 0 };
@@ -60,16 +60,6 @@ export default function MasterRuang() {
       load();
     } catch (e) {
       toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Gagal mengosongkan");
-    }
-  };
-  const [clearJadwalOpen, setClearJadwalOpen] = useState(false);
-  const clearRuangJadwal = async () => {
-    try {
-      const { data } = await api.post("/trainings/clear-ruang");
-      toast.success(`Ruangan pada ${data.updated} jadwal dikosongkan`);
-      setClearJadwalOpen(false);
-    } catch (e) {
-      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Gagal mengosongkan ruangan jadwal");
     }
   };
   const downloadTemplate = async () => {
@@ -152,10 +142,6 @@ export default function MasterRuang() {
           <Button variant="outline" onClick={() => setClearOpen(true)} data-testid="clear-master-ruang-btn"
             className="gap-2 border-red-300 text-red-700 hover:bg-red-50">
             <Trash2 className="h-4 w-4" /> Kosongkan
-          </Button>
-          <Button variant="outline" onClick={() => setClearJadwalOpen(true)} data-testid="clear-ruang-jadwal-btn"
-            className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50">
-            <Eraser className="h-4 w-4" /> Kosongkan Ruang Jadwal
           </Button>
           <Button onClick={openAdd} data-testid="add-master-ruang-btn" className="gap-2 bg-primary hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Tambah Ruang Kelas
@@ -244,19 +230,6 @@ export default function MasterRuang() {
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction onClick={clearAll} data-testid="confirm-clear-master-ruang" className="bg-destructive hover:bg-destructive/90">Kosongkan Semua</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={clearJadwalOpen} onOpenChange={setClearJadwalOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Kosongkan ruangan semua jadwal?</AlertDialogTitle>
-            <AlertDialogDescription>Ruangan (termasuk ONLINE ZOOM) dan tanggal penggunaan ruangan pada seluruh jadwal pembelajaran akan dikosongkan. Setelah itu pilih ulang ruangan dari Master Ruang Kelas melalui Edit Jadwal.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={clearRuangJadwal} data-testid="confirm-clear-ruang-jadwal" className="bg-destructive hover:bg-destructive/90">Kosongkan</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

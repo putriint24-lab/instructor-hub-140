@@ -1608,13 +1608,6 @@ async def clear_master_ruang(current=Depends(get_current_user)):
     res = await db.master_ruang.delete_many({})
     return {"deleted": res.deleted_count}
 
-@api_router.post("/trainings/clear-ruang")
-async def clear_ruang_trainings(current=Depends(get_current_user)):
-    if current.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mengosongkan ruangan jadwal")
-    res = await db.trainings.update_many({}, {"$set": {"ruang": "", "ruang_jadwal": []}})
-    return {"updated": res.modified_count}
-
 @api_router.get("/master/ruang/template")
 async def template_master_ruang(current=Depends(get_current_user)):
     return _template_response(

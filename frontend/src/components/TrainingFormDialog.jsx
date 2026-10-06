@@ -514,12 +514,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     className="grid grid-cols-12 gap-2 items-end bg-background rounded-md border border-border p-2">
                     <div className="col-span-12 md:col-span-5 space-y-1">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Ruangan</Label>
-                      <Select value={rj.ruang} onValueChange={(v) => updRuangJadwal(i, { ruang: v })}>
-                        <SelectTrigger data-testid={`ruang-select-${i}`} className="h-9"><SelectValue placeholder="Pilih ruangan" /></SelectTrigger>
-                        <SelectContent>
-                          {ruangOptions.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <Combobox testid={`ruang-select-${i}`} options={ruangOptions.map((o) => ({ value: o, label: o }))}
+                        value={rj.ruang} onChange={(v) => updRuangJadwal(i, { ruang: v })}
+                        placeholder="Pilih ruangan" empty="Ruangan tidak ditemukan di Master Ruang Kelas." />
                     </div>
                     <div className="col-span-5 md:col-span-3 space-y-1">
                       <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Mulai Pakai</Label>
