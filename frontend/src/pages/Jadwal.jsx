@@ -479,7 +479,16 @@ export default function Jadwal() {
                         ? <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge>
                         : <span className="text-muted-foreground text-xs">-</span>}
                     </TableCell>
-                    <TableCell><span className="font-mono text-xs">{r.metode}</span></TableCell>
+                    <TableCell>
+                      <span className="font-mono text-xs">{r.metode}</span>
+                      {r.metode === "BL" && !(r.sesi_teori?.tgl_mulai && r.sesi_praktik?.tgl_mulai) && (
+                        <Badge data-testid={`bl-sesi-warning-${r.id}`} variant="outline"
+                          className="ml-1.5 bg-amber-100 text-amber-700 border-amber-200 gap-1 cursor-pointer hover:bg-amber-200 transition-colors"
+                          title="Sesi BL (teori/praktik) belum diisi — klik untuk melengkapi" onClick={() => openEdit(r)}>
+                          <AlertTriangle className="h-3 w-3" /> Sesi?
+                        </Badge>
+                      )}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="text-center">{r.angkatan}</TableCell>
