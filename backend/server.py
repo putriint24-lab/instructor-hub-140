@@ -751,6 +751,7 @@ async def _rekap_data(start: str, end: str):
             "ruang_jadwal": d.get("ruang_jadwal", []) or [],
             "jp": d.get("jp"),
             "status": effective_status(d),
+            "instruktur_nama": ", ".join(dict.fromkeys(i.get("nama", "").strip() for i in (d.get("instruktur") or []) if (i.get("nama") or "").strip())),
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -819,18 +820,18 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Ruang", "JP", "Status"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Ruang", "JP", "Status", "Instruktur"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
     for ri, it in enumerate(data["items"], start=2):
         row = [ri - 1, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["metode"],
                it["tgl_mulai"], it["tgl_selesai"], it["angkatan"], it["rencana_peserta"], it["realisasi_peserta"],
-               it["ruang"], it["jp"], it["status"]]
+               it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 16, 6, 13]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 16, 6, 13, 50]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"

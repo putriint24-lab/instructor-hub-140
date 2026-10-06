@@ -180,6 +180,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Detail Kalender menampilkan "Periode mess (H-1 s/d H+1)".
 - Tombol "Kosongkan Ruang Jadwal" sempat ditambahkan lalu DIHAPUS atas permintaan user (frontend & endpoint).
 - Dropdown ruangan di form jadwal diganti Combobox yang bisa dicari & di-scroll (sebelumnya Select terpotong dan tidak bisa di-scroll di dalam dialog).
+- Export Excel Rekap Periode (sheet "Daftar Kelas"): kolom baru "Instruktur" berisi nama semua instruktur per judul, dipisah koma, tanpa periode mengajar.
 
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.
