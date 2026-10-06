@@ -20,7 +20,7 @@ import {
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0,
-  ruang: "", ruang_jadwal: [], jp: 24, status: "Terjadwal", honor_status: "Belum Diproses", instruktur: [],
+  ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
 };
 
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
@@ -39,7 +39,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               ? [{ tgl_mulai: it.tgl_mulai_mengajar || "", tgl_selesai: it.tgl_selesai_mengajar || "", jp: it.jam_mengajar || 0 }]
               : []),
       }));
-      setForm(editing ? { ...EMPTY, ...editing, instruktur: norm(editing.instruktur) } : EMPTY);
+      setForm(editing
+        ? { ...EMPTY, ...editing, status: editing.status === "Draft" ? "Draft" : "Terjadwal", instruktur: norm(editing.instruktur) }
+        : EMPTY);
       Promise.all([api.get("/master/judul"), api.get("/master/instruktur")])
         .then(([j, i]) => { setMasterJudul(j.data); setMasterInstruktur(i.data); })
         .catch(() => {});
@@ -218,15 +220,19 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Status</Label>
-                <Select value={form.status} onValueChange={(v) => set("status", v)}>
-                  <SelectTrigger data-testid="form-status-select"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+              {editing && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">Status</Label>
+                  <Select value={form.status} onValueChange={(v) => set("status", v)}>
+                    <SelectTrigger data-testid="form-status-select"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Draft">Draft</SelectItem>
+                      <SelectItem value="Terjadwal">Terjadwal</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground">Pilih "Terjadwal" & atur ruangan. Status "Berlangsung" / "Selesai" berubah otomatis mengikuti tanggal.</p>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Tanggal Mulai</Label>
                 <Input data-testid="form-tglmulai-input" type="date" value={form.tgl_mulai}

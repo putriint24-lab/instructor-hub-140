@@ -48,6 +48,12 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (alur status pembelajaran otomatis)
+- **Status dihapus dari form Tambah & template import**: jadwal baru otomatis berstatus "Draft". Kolom "Status Pembelajaran" dihapus dari template Excel; import selalu set "Draft".
+- **Transisi status berbasis waktu (derived)**: backend `effective_status(doc)` menghitung status tampilan dari baseline tersimpan + tanggal: Draft → tetap Draft; baseline terjadwal → "Terjadwal" (sebelum mulai) → "Berlangsung" (dalam periode) → "Selesai" (lewat periode). Diterapkan di `serialize()`, filter list, stats, `is_overdue`, dan rekap. Waktu acuan WIB (UTC+7).
+- **Draft → Terjadwal manual**: badge status di tabel Jadwal kini dapat diklik → membuka dialog Edit; form Edit hanya menyediakan pilihan "Draft" / "Terjadwal" (status otomatis tidak bisa dipilih manual) + keterangan. Admin memilih "Terjadwal" dan mengatur penggunaan ruangan.
+- Diuji: curl (Draft/Terjadwal/Berlangsung/Selesai sesuai tanggal), template headers tanpa status, screenshot (form Tambah tanpa status, badge klik→Edit, Edit 2 opsi).
+
 ## Features added — 2026-10-05 (sorting kolom Jadwal)
 - **Sorting per kolom di tabel Jadwal Pembelajaran**: klik judul kolom untuk mengurutkan (toggle asc/desc, indikator panah). Kolom yang bisa diurut: Kode, Nama Judul, Jenis, Metode, Mulai, Selesai, Ruang, Instruktur (jumlah), Status (urutan Draft→Selesai), Honor (urutan Belum→Selesai). Kolom tanggal gabungan dipisah menjadi "Mulai" & "Selesai". Sorting client-side (`useMemo` di Jadwal.jsx), tidak memengaruhi filter/pencarian server. Diuji via screenshot.
 

@@ -182,9 +182,26 @@ class MasterRuangBase(BaseModel):
     kapasitas: int = 0
 
 # ------------------------------------------------------------------ serialization
+def effective_status(doc: dict) -> str:
+    base = doc.get("status") or "Draft"
+    if base == "Draft":
+        return "Draft"
+    today = (datetime.now(timezone.utc) + timedelta(hours=7)).date().isoformat()
+    tgl_mulai = (doc.get("tgl_mulai") or "").strip()
+    tgl_selesai = (doc.get("tgl_selesai") or "").strip()
+    if tgl_mulai and today < tgl_mulai:
+        return "Terjadwal"
+    if tgl_selesai and today > tgl_selesai:
+        return "Selesai"
+    if tgl_mulai and tgl_selesai and tgl_mulai <= today <= tgl_selesai:
+        return "Berlangsung"
+    return "Terjadwal"
+
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
     doc["id"] = str(doc.pop("_id"))
+    if "status" in doc:
+        doc["status"] = effective_status(doc)
     return doc
 
 def _instr_intervals(i):
@@ -269,7 +286,7 @@ async def list_trainings(
     if jenis and jenis != "ALL":
         query["jenis_diklat"] = jenis
     if status and status != "ALL":
-        query["status"] = status
+        pass  # status difilter setelah derivasi (lihat bawah)
     if honor and honor != "ALL":
         if honor == "PENDING":
             query["honor_status"] = {"$ne": "Selesai"}
@@ -281,7 +298,10 @@ async def list_trainings(
             {"kode_judul": {"$regex": q, "$options": "i"}},
         ]
     docs = await db.trainings.find(query).sort("tgl_mulai", 1).to_list(1000)
-    return [serialize(d) for d in docs]
+    result = [serialize(d) for d in docs]
+    if status and status != "ALL":
+        result = [r for r in result if r["status"] == status]
+    return result
 
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
@@ -290,6 +310,7 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body)
     doc = body.model_dump()
+    doc["status"] = "Draft"
     now = datetime.now(timezone.utc).isoformat()
     doc["created_at"] = now
     doc["updated_at"] = now
@@ -320,7 +341,7 @@ async def get_training(tid: str, current=Depends(get_current_user)):
     return serialize(doc)
 
 def is_overdue(d: dict) -> bool:
-    return d.get("status") == "Selesai" and d.get("honor_status", "Belum Diproses") != "Selesai"
+    return effective_status(d) == "Selesai" and d.get("honor_status", "Belum Diproses") != "Selesai"
 
 async def check_instruktur_conflicts(body: TrainingCreate, exclude_id: Optional[str] = None):
     """Block the same instructor from teaching in two DIFFERENT trainings on overlapping dates."""
@@ -608,7 +629,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
             total_jam_mengajar += int(i.get("jam_mengajar") or 0)
         j = d.get("jenis_diklat", "Lainnya")
         by_jenis[j] = by_jenis.get(j, 0) + 1
-        s = d.get("status", "Lainnya")
+        s = effective_status(d)
         by_status[s] = by_status.get(s, 0) + 1
         if d.get("honor_status", "Belum Diproses") == "Selesai":
             honor_selesai += 1
@@ -660,7 +681,7 @@ async def _rekap_data(start: str, end: str):
             "ruang": room,
             "ruang_jadwal": d.get("ruang_jadwal", []) or [],
             "jp": d.get("jp"),
-            "status": d.get("status"),
+            "status": effective_status(d),
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -1152,9 +1173,9 @@ def _norm_metode(v):
 @api_router.get("/jadwal/template")
 async def template_jadwal(current=Depends(get_current_user)):
     return _template_response(
-        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode", "Status Pembelajaran", "Rencana Peserta"],
-        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL", "Terjadwal", 25],
-         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL", "Berlangsung", 30]],
+        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode", "Rencana Peserta"],
+        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL", 25],
+         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL", 30]],
         "Template Jadwal",
         "template_jadwal_pembelajaran.xlsx",
     )
@@ -1229,7 +1250,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             "realisasi_peserta": 0,
             "ruang": "",
             "jp": jp,
-            "status": _norm_status(ws.cell(r, cols["status"]).value) if "status" in cols else "Terjadwal",
+            "status": "Draft",
             "honor_status": "Belum Diproses",
             "instruktur": [],
             "created_at": now,

@@ -576,7 +576,10 @@ export default function Jadwal() {
                       ) : <span className="text-muted-foreground text-xs">—</span>}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={STATUS_COLOR[r.status] || ""}>{r.status}</Badge>
+                      <button data-testid={`status-badge-${r.id}`} onClick={() => openEdit(r)}
+                        title="Klik untuk ubah status / atur ruangan">
+                        <Badge variant="outline" className={`cursor-pointer hover:opacity-80 transition-opacity ${STATUS_COLOR[r.status] || ""}`}>{r.status}</Badge>
+                      </button>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
