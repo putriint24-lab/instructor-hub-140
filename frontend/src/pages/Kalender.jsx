@@ -23,7 +23,22 @@ function inRange(date, r) {
   return t >= toDate(r.tgl_mulai).getTime() && t <= toDate(r.tgl_selesai).getTime();
 }
 
-function MonthView({ rows, cursor, setCursor, onSelect, roomFilter }) {
+function eventOnDate(r, date, roomFilter, instrukturFilter) {
+  if (instrukturFilter !== "ALL") {
+    const ins = (r.instruktur || []).find((it) => it.nama === instrukturFilter);
+    if (!ins) return false;
+    const periods = (ins.periode && ins.periode.length)
+      ? ins.periode
+      : [{ tgl_mulai: ins.tgl_mulai_mengajar, tgl_selesai: ins.tgl_selesai_mengajar }];
+    if (!periods.some((p) => inRange(date, p))) return false;
+    if (roomFilter !== "ALL" && !expandRoomSegments(r).some((s) => (s.ruang || "Tanpa Ruang") === roomFilter)) return false;
+    return true;
+  }
+  if (roomFilter === "ALL") return inRange(date, r);
+  return expandRoomSegments(r).some((seg) => (seg.ruang || "Tanpa Ruang") === roomFilter && inRange(date, seg));
+}
+
+function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFilter }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const cells = useMemo(() => {
@@ -56,9 +71,7 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter }) {
         </div>
         <div className="grid grid-cols-7">
           {cells.map((date, i) => {
-            const events = date ? rows.filter((r) => roomFilter === "ALL"
-              ? inRange(date, r)
-              : expandRoomSegments(r).some((seg) => (seg.ruang || "Tanpa Ruang") === roomFilter && inRange(date, seg))) : [];
+            const events = date ? rows.filter((r) => eventOnDate(r, date, roomFilter, instrukturFilter)) : [];
             const isToday = date && toDate(date).getTime() === today;
             return (
               <div key={i} className={`min-h-[104px] border-b border-r border-border p-1.5 ${!date ? "bg-muted/20" : "bg-card"}`}>
@@ -181,6 +194,7 @@ export default function Kalender() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(null);
   const [roomFilter, setRoomFilter] = useState("ALL");
+  const [instrukturFilter, setInstrukturFilter] = useState("ALL");
 
   useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
 
@@ -193,15 +207,33 @@ export default function Kalender() {
     const extra = [...set].filter((x) => !RUANG_OPTIONS.includes(x)).sort();
     return [...ordered, ...extra];
   }, [rows]);
+  const allInstruktur = useMemo(() => {
+    const set = new Set();
+    rows.forEach((r) => (r.instruktur || []).forEach((it) => { if (it.nama) set.add(it.nama); }));
+    return [...set].sort((a, b) => a.localeCompare(b, "id"));
+  }, [rows]);
+  const insFilteredRows = useMemo(
+    () => (instrukturFilter === "ALL" ? rows : rows.filter((r) => (r.instruktur || []).some((it) => it.nama === instrukturFilter))),
+    [rows, instrukturFilter],
+  );
 
   return (
     <div className="space-y-6" data-testid="kalender-page">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight">Kalender Pembelajaran</h1>
-          <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu tiap ruang. Klik jadwal untuk melihat timeline instruktur.</p>
+          <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu. Saring berdasarkan instruktur atau ruangan. Klik jadwal untuk melihat timeline.</p>
         </div>
         <div className="flex items-center gap-3">
+          <Select value={instrukturFilter} onValueChange={setInstrukturFilter}>
+            <SelectTrigger data-testid="instruktur-filter-select" className="w-[200px] h-9">
+              <SelectValue placeholder="Semua Instruktur" />
+            </SelectTrigger>
+            <SelectContent className="max-h-72">
+              <SelectItem value="ALL">Semua Instruktur</SelectItem>
+              {allInstruktur.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <Select value={roomFilter} onValueChange={setRoomFilter}>
             <SelectTrigger data-testid="room-filter-select" className="w-[200px] h-9">
               <SelectValue placeholder="Semua Ruang" />
@@ -240,9 +272,9 @@ export default function Kalender() {
       )}
 
       {mode === "bulan" ? (
-        <MonthView rows={rows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} roomFilter={roomFilter} />
+        <MonthView rows={insFilteredRows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} roomFilter={roomFilter} instrukturFilter={instrukturFilter} />
       ) : (
-        <WeekView rows={rows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} roomFilter={roomFilter} />
+        <WeekView rows={insFilteredRows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} roomFilter={roomFilter} />
       )}
 
       <div className="flex flex-wrap gap-3">

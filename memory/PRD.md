@@ -48,6 +48,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (filter kalender per instruktur)
+- **Filter per Instruktur di Kalender**: dropdown "Semua Instruktur" + daftar nama instruktur (dari data). Dapat dikombinasikan dengan filter Ruangan (AND). Pada tampilan Bulanan, diklat hanya muncul pada tanggal periode mengajar instruktur terpilih (berbasis `instruktur.periode`), bukan seluruh rentang diklat; tampilan Mingguan menyaring diklat yang diampu instruktur tersebut. Helper `eventOnDate` di Kalender.jsx.
+- Diuji: screenshot (pilih instruktur → hanya diklat & tanggal mengajar beliau yang tampil). Tanpa overflow.
+
 ## Features added — 2026-10-06 (kalender per-ruangan & peringatan bentrok ruangan)
 - **Filter per Ruangan di Kalender**: dropdown "Semua Ruang" + daftar ruangan (dari data). Menyaring tampilan Bulanan (berbasis segmen `ruang_jadwal`) & Mingguan, serta banner bentrok ikut terfilter per ruangan.
 - **Peringatan bentrok ruangan di form Jadwal**: saat admin mengisi ruang+tanggal yang beririsan dengan diklat lain di ruang yang sama, muncul peringatan amber (non-blocking) di bagian "Ruang & Tanggal Penggunaan". Form memuat `/trainings` untuk perbandingan; mengecualikan diklat yang sedang diedit. (Banner bentrok lintas-diklat di Kalender sudah ada sebelumnya via `detectRoomConflicts`.)
