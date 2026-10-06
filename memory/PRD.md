@@ -187,6 +187,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - NIP tampil di samping nama instruktur: daftar Jadwal (sudah ada), detail Kalender (daftar instruktur + NIP), tabel Beban Mengajar (kolom NIP), form Pembayaran Honor, Rekap Pembayaran Honor.
 - Export Excel: Rekap Periode & Kalender (kolom "NIP Instruktur" di kanan kolom Instruktur, urutan sama, dipisah koma), Beban Mengajar & Rekap Pembayaran Honor (kolom "NIP").
 - Beban Mengajar dikelompokkan per (nama, NIP). Pembayaran honor kini disimpan per (nama, NIP) sehingga 2 instruktur bernama sama tidak tertukar (fallback ke nama untuk data lama tanpa NIP).
+- Filter Instruktur di Kalender menampilkan NIP di samping nama; nilai filter = nama+NIP sehingga instruktur bernama sama tersaring terpisah (kalender, ringkasan beban, export Excel via param `nip`).
 
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.

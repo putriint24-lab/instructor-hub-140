@@ -1349,7 +1349,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
     return {"imported": len(rows)}
 
 @api_router.get("/kalender/export")
-async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", instruktur: Optional[str] = "ALL", current=Depends(get_current_user)):
+async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", instruktur: Optional[str] = "ALL", nip: Optional[str] = None, current=Depends(get_current_user)):
     import calendar as _cal
     last_day = _cal.monthrange(year, month)[1]
     m_start = f"{year:04d}-{month:02d}-01"
@@ -1368,7 +1368,7 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
         nama_instruktur = ", ".join(i.get("nama", "") for i in instruktur_list if i.get("nama"))
         nip_instruktur = ", ".join((i.get("nip") or "-") for i in instruktur_list if i.get("nama"))
         if instruktur and instruktur != "ALL":
-            match = next((i for i in instruktur_list if i.get("nama") == instruktur), None)
+            match = next((i for i in instruktur_list if i.get("nama") == instruktur and (nip is None or (i.get("nip") or "") == nip)), None)
             if not match:
                 continue
             periods = match.get("periode") or []
@@ -1417,7 +1417,7 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
     ws.cell(1, 1, f"KALENDER PEMBELAJARAN — {MONTHS_ID[month]} {year}").font = Font(bold=True, size=14, color="0A2463")
     ctx = []
     if instruktur and instruktur != "ALL":
-        ctx.append(f"Instruktur: {instruktur}")
+        ctx.append(f"Instruktur: {instruktur}" + (f" (NIP {nip})" if nip else ""))
     if room and room != "ALL":
         ctx.append(f"Ruang: {room}")
     ws.cell(2, 1, " | ".join(ctx) if ctx else "Semua instruktur & ruang").font = Font(italic=True, color="64748B")

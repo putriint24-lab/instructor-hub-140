@@ -56,9 +56,12 @@ function DayMessTotal({ total, testId }) {
   );
 }
 
+const insKey = (it) => `${it.nama}||${it.nip || ""}`;
+const insLabel = (k) => { const [n, p] = k.split("||"); return p ? `${n} (NIP ${p})` : n; };
+
 function eventOnDate(r, date, roomFilter, instrukturFilter) {
   if (instrukturFilter !== "ALL") {
-    const ins = (r.instruktur || []).find((it) => it.nama === instrukturFilter);
+    const ins = (r.instruktur || []).find((it) => insKey(it) === instrukturFilter);
     if (!ins) return false;
     const periods = (ins.periode && ins.periode.length)
       ? ins.periode
@@ -268,7 +271,8 @@ export default function Kalender() {
   const exportExcel = async () => {
     setExporting(true);
     try {
-      const params = { year: cursor.getFullYear(), month: cursor.getMonth() + 1, room: roomFilter, instruktur: instrukturFilter };
+      const [insNama, insNip] = instrukturFilter === "ALL" ? ["ALL", ""] : instrukturFilter.split("||");
+      const params = { year: cursor.getFullYear(), month: cursor.getMonth() + 1, room: roomFilter, instruktur: insNama, nip: insNip };
       const res = await api.get("/kalender/export", { params, responseType: "blob" });
       const url = window.URL.createObjectURL(new Blob([res.data]));
       const a = document.createElement("a");
@@ -296,11 +300,11 @@ export default function Kalender() {
   }, [rows]);
   const allInstruktur = useMemo(() => {
     const set = new Set();
-    rows.forEach((r) => (r.instruktur || []).forEach((it) => { if (it.nama) set.add(it.nama); }));
+    rows.forEach((r) => (r.instruktur || []).forEach((it) => { if (it.nama) set.add(insKey(it)); }));
     return [...set].sort((a, b) => a.localeCompare(b, "id"));
   }, [rows]);
   const insFilteredRows = useMemo(
-    () => (instrukturFilter === "ALL" ? rows : rows.filter((r) => (r.instruktur || []).some((it) => it.nama === instrukturFilter))),
+    () => (instrukturFilter === "ALL" ? rows : rows.filter((r) => (r.instruktur || []).some((it) => insKey(it) === instrukturFilter))),
     [rows, instrukturFilter],
   );
   const insSummary = useMemo(() => {
@@ -311,7 +315,7 @@ export default function Kalender() {
     let count = 0, jp = 0;
     const list = [];
     rows.forEach((r) => {
-      const ins = (r.instruktur || []).find((it) => it.nama === instrukturFilter);
+      const ins = (r.instruktur || []).find((it) => insKey(it) === instrukturFilter);
       if (!ins) return;
       const ts = toDate(r.tgl_mulai).getTime(), te = toDate(r.tgl_selesai).getTime();
       if (isNaN(ts) || isNaN(te) || te < mStart || ts > mEnd) return;
@@ -351,14 +355,21 @@ export default function Kalender() {
           <h1 className="font-display text-3xl font-bold tracking-tight">Kalender Pembelajaran</h1>
           <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu. Saring berdasarkan instruktur atau ruangan. Klik jadwal untuk melihat timeline.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Select value={instrukturFilter} onValueChange={setInstrukturFilter}>
-            <SelectTrigger data-testid="instruktur-filter-select" className="w-[200px] h-9">
+            <SelectTrigger data-testid="instruktur-filter-select" className="w-full sm:w-[260px] h-9">
               <SelectValue placeholder="Semua Instruktur" />
             </SelectTrigger>
             <SelectContent className="max-h-72">
               <SelectItem value="ALL">Semua Instruktur</SelectItem>
-              {allInstruktur.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+              {allInstruktur.map((k) => {
+                const [n, p] = k.split("||");
+                return (
+                  <SelectItem key={k} value={k}>
+                    {n}<span className="ml-1.5 font-mono text-xs text-muted-foreground">{p ? `NIP ${p}` : "NIP -"}</span>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
           <Select value={roomFilter} onValueChange={setRoomFilter}>
@@ -408,7 +419,7 @@ export default function Kalender() {
         <div data-testid="instruktur-beban-summary" className="rounded-md border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Beban Mengajar · {instrukturFilter}</div>
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Beban Mengajar · {insLabel(instrukturFilter)}</div>
               <div className="text-xs text-muted-foreground">{MONTHS[cursor.getMonth()]} {cursor.getFullYear()}</div>
             </div>
             <div data-testid="beban-total-jp" className="flex items-center gap-2 rounded-md bg-primary/10 px-3 py-1.5 text-primary">
