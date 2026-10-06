@@ -13,7 +13,7 @@ import { Combobox } from "@/components/Combobox";
 import { Trash2, UserPlus, Users, DoorOpen, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
-import { expandRoomSegments } from "@/lib/roomUtils";
+import { expandRoomSegments, isSharedRoom } from "@/lib/roomUtils";
 import {
   JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, RUANG_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
 } from "@/lib/constants";
@@ -98,6 +98,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     const seen = new Set();
     const out = [];
     mine.forEach((m) => {
+      if (isSharedRoom(m.ruang)) return;
       const ms = tsv(m.tgl_mulai), me = tsv(m.tgl_selesai);
       if (ms == null || me == null || ms > me) return;
       others.forEach((t) => {

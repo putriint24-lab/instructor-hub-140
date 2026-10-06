@@ -17,6 +17,12 @@ export function expandRoomSegments(training) {
   }];
 }
 
+// Rooms that can be used by multiple trainings at once (e.g. online/zoom
+// where accounts are plentiful) — excluded from conflict detection.
+export function isSharedRoom(name) {
+  return /zoom/i.test(name || "");
+}
+
 function ts(s) {
   if (!s) return null;
   const d = new Date(s);
@@ -29,6 +35,7 @@ export function detectRoomConflicts(trainings = []) {
   const byRoom = {};
   trainings.forEach((t) => {
     expandRoomSegments(t).forEach((seg) => {
+      if (isSharedRoom(seg.ruang)) return;
       const s = ts(seg.tgl_mulai);
       const e = ts(seg.tgl_selesai);
       if (s == null || e == null) return;

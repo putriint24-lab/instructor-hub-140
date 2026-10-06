@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
 import { RuangTimeline } from "@/components/RuangTimeline";
-import { expandRoomSegments, detectRoomConflicts } from "@/lib/roomUtils";
+import { expandRoomSegments, detectRoomConflicts, isSharedRoom } from "@/lib/roomUtils";
 import { toast } from "sonner";
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
@@ -162,7 +162,7 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
                 <div className="px-3 py-2 text-sm font-medium flex items-center bg-muted/30 border-r border-border">{room}</div>
                 {days.map((d, i) => {
                   const segs = segments.filter((s) => (s.ruang || "Tanpa Ruang") === room && inRange(d, s));
-                  const conflict = new Set(segs.map((s) => s.training.id)).size > 1;
+                  const conflict = !isSharedRoom(room) && new Set(segs.map((s) => s.training.id)).size > 1;
                   const isToday = toDate(d).getTime() === today;
                   return (
                     <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${conflict ? "bg-rose-50 ring-1 ring-inset ring-rose-300" : isToday ? "bg-primary/5" : ""}`}>

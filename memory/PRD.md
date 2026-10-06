@@ -48,6 +48,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (kecualikan ONLINE ZOOM dari deteksi bentrok)
+- **ONLINE ZOOM dikecualikan dari deteksi bentrok ruangan** (akun zoom banyak, tidak akan bentrok). Helper `isSharedRoom` (regex /zoom/i) di roomUtils.js; diterapkan di `detectRoomConflicts` (banner Kalender), highlight sel tampilan Mingguan, dan peringatan di form Jadwal. Ruang non-zoom tetap divalidasi.
+- Diuji: screenshot (ONLINE ZOOM tanpa peringatan; LAB SCADA tetap memunculkan peringatan).
+
 ## Features added — 2026-10-06 (ekspor beban instruktur ke Excel)
 - **Tombol "Export"** di panel Beban Instruktur mengunduh tabel beban mengajar semua instruktur (bulan ditampilkan) ke Excel. Backend `GET /api/kalender/beban-instruktur/export?year&month` (openpyxl): judul bulan + tabel (No, Instruktur, Jumlah Diklat, Total JP, urut JP) + baris Total.
 - Diuji: curl (HTTP 200; 11 instruktur, Total 11 diklat/165 JP sesuai layar) + screenshot tombol.
