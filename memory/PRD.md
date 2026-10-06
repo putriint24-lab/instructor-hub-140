@@ -48,6 +48,9 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Data update — 2026-10-06 (lengkapi sesi BL)
+- Diklat BL "PENGENDALIAN OPERASI SISTEM REAL TIME" diisi sesinya: Teori (DL) 05–13 Okt 2026, Praktik (ICT) 19–22 Okt 2026. Kalender kini menampilkan badge mess (18) hanya pada 19–22 Okt (praktik), bukan pada periode teori. Terverifikasi via screenshot.
+
 ## Fix — 2026-10-06 (mess BL hanya pada sesi praktik, bukan sesi online)
 - **Perbaikan**: badge mess di kalender sebelumnya muncul di SEMUA tanggal diklat BL (termasuk periode teori/online DL). Kini helper `messOnDate(r, date)` menampilkan mess BL HANYA pada rentang tanggal sesi praktik (ICT offline); ICT/HL tetap sepanjang jadwal; SL/DL/IHT = 0. Untuk BL yang belum mengisi tanggal sesi praktik, mess tidak ditampilkan (0) sampai tanggal praktik diisi.
 - Diterapkan di tampilan Bulanan & Mingguan. Diuji: data "PENGENDALIAN OPERASI SISTEM REAL TIME" (BL, sesi praktik kosong) → 0 badge mess di Oktober (sebelumnya tampil di semua tanggal).
