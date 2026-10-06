@@ -477,8 +477,22 @@ export default function Kalender() {
                 <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>Online: {selected.peserta_online_calc ?? 0} · Offline: {selected.peserta_offline_calc ?? 0}</span></div>
                 <div className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-primary" /><span>Mess (menginap): {selected.peserta_mess ?? 0} peserta</span></div>
               </div>
+              {selected.metode === "BL" && (
+                <div data-testid="detail-sesi-bl" className="rounded-md border border-border bg-muted/20 p-3 space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sesi Blended Learning</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4 text-sky-600" />
+                      <span><span className="font-medium">Teori (DL · online):</span> {selected.sesi_teori?.tgl_mulai ? `${formatTanggal(selected.sesi_teori.tgl_mulai)} → ${formatTanggal(selected.sesi_teori.tgl_selesai)}` : "belum diisi"}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <BedDouble className="h-4 w-4 text-amber-600" />
+                      <span><span className="font-medium">Praktik (ICT · offline):</span> {selected.sesi_praktik?.tgl_mulai ? `${formatTanggal(selected.sesi_praktik.tgl_mulai)} → ${formatTanggal(selected.sesi_praktik.tgl_selesai)}` : "belum diisi"}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Timeline Mengajar Instruktur</div>
                 <InstrukturTimeline training={selected} />
               </div>
               {(selected.ruang_jadwal?.length || 0) > 0 && (
