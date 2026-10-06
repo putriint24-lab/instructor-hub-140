@@ -48,6 +48,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Validation — 2026-10-06 (urutan sesi BL)
+- **Metode BL**: Sesi Praktik (ICT · offline) tidak boleh dimulai sebelum Sesi Teori (DL · online) selesai (diblokir saat simpan). Juga validasi tgl mulai ≤ selesai pada tiap sesi. Memastikan urutan online→offline konsisten.
+- Diuji: screenshot (praktik 10 Des vs teori selesai 13 Des → simpan diblokir dengan pesan jelas).
+
 ## Features updated — 2026-10-06 (susunan periode tanggal per metode)
 - **Form Tambah/Edit**: field tanggal periode menyesuaikan metode. SL/DL/HL/ICT → hanya 1 baris Tanggal Mulai/Selesai. BL → baris utama disembunyikan, diganti blok "Periode Pembelajaran (Blended Learning)" dengan 2 baris: Sesi Teori (DL·online) & Sesi Praktik (ICT·offline). Tgl mulai/selesai jadwal diturunkan otomatis saat submit (BL: teori.mulai → praktik.selesai); validasi periode instruktur & ruangan memakai rentang efektif tsb.
 - Diuji: screenshot (DL 1 baris tanpa blok BL; BL baris utama hilang + 2 sesi) + curl (BL tgl otomatis 01→12 Des, mess 20).

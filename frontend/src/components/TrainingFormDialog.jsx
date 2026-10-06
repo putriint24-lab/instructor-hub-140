@@ -156,6 +156,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       const t = form.sesi_teori || {}, p = form.sesi_praktik || {};
       if (!t.tgl_mulai || !t.tgl_selesai) return toast.error("Sesi Teori (DL · online) wajib diisi tanggalnya untuk metode BL");
       if (!p.tgl_mulai || !p.tgl_selesai) return toast.error("Sesi Praktik (ICT · offline) wajib diisi tanggalnya untuk metode BL");
+      if (t.tgl_mulai > t.tgl_selesai) return toast.error("Sesi Teori (DL): tanggal mulai tidak boleh melewati tanggal selesai");
+      if (p.tgl_mulai > p.tgl_selesai) return toast.error("Sesi Praktik (ICT): tanggal mulai tidak boleh melewati tanggal selesai");
+      if (p.tgl_mulai <= t.tgl_selesai) return toast.error("Sesi Praktik (ICT · offline) harus dimulai setelah Sesi Teori (DL · online) selesai");
     }
     const effMulai = form.metode === "BL" ? (form.sesi_teori?.tgl_mulai || "") : form.tgl_mulai;
     const effSelesai = form.metode === "BL" ? (form.sesi_praktik?.tgl_selesai || "") : form.tgl_selesai;
