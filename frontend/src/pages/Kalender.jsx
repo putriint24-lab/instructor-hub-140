@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert } from "lucide-react";
 import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
 import { RuangTimeline } from "@/components/RuangTimeline";
 import { expandRoomSegments, detectRoomConflicts } from "@/lib/roomUtils";
@@ -22,7 +23,7 @@ function inRange(date, r) {
   return t >= toDate(r.tgl_mulai).getTime() && t <= toDate(r.tgl_selesai).getTime();
 }
 
-function MonthView({ rows, cursor, setCursor, onSelect }) {
+function MonthView({ rows, cursor, setCursor, onSelect, roomFilter }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const cells = useMemo(() => {
@@ -55,7 +56,9 @@ function MonthView({ rows, cursor, setCursor, onSelect }) {
         </div>
         <div className="grid grid-cols-7">
           {cells.map((date, i) => {
-            const events = date ? rows.filter((r) => inRange(date, r)) : [];
+            const events = date ? rows.filter((r) => roomFilter === "ALL"
+              ? inRange(date, r)
+              : expandRoomSegments(r).some((seg) => (seg.ruang || "Tanpa Ruang") === roomFilter && inRange(date, seg))) : [];
             const isToday = date && toDate(date).getTime() === today;
             return (
               <div key={i} className={`min-h-[104px] border-b border-r border-border p-1.5 ${!date ? "bg-muted/20" : "bg-card"}`}>
@@ -84,7 +87,7 @@ function MonthView({ rows, cursor, setCursor, onSelect }) {
   );
 }
 
-function WeekView({ rows, weekStart, setWeekStart, onSelect }) {
+function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekEnd = days[6];
   const today = toDate(new Date()).getTime();
@@ -93,8 +96,8 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect }) {
   const segments = useMemo(() => {
     const out = [];
     rows.forEach((r) => expandRoomSegments(r).forEach((seg) => out.push({ ...seg, training: r })));
-    return out;
-  }, [rows]);
+    return roomFilter === "ALL" ? out : out.filter((s) => (s.ruang || "Tanpa Ruang") === roomFilter);
+  }, [rows, roomFilter]);
 
   // rooms that have events this week, plus keep a stable order from RUANG_OPTIONS
   const activeRooms = useMemo(() => {
@@ -177,10 +180,19 @@ export default function Kalender() {
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(null);
+  const [roomFilter, setRoomFilter] = useState("ALL");
 
   useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
 
   const conflicts = useMemo(() => detectRoomConflicts(rows), [rows]);
+  const shownConflicts = roomFilter === "ALL" ? conflicts : conflicts.filter((c) => c.ruang === roomFilter);
+  const allRooms = useMemo(() => {
+    const set = new Set();
+    rows.forEach((r) => expandRoomSegments(r).forEach((s) => set.add(s.ruang || "Tanpa Ruang")));
+    const ordered = RUANG_OPTIONS.filter((x) => set.has(x));
+    const extra = [...set].filter((x) => !RUANG_OPTIONS.includes(x)).sort();
+    return [...ordered, ...extra];
+  }, [rows]);
 
   return (
     <div className="space-y-6" data-testid="kalender-page">
@@ -189,7 +201,17 @@ export default function Kalender() {
           <h1 className="font-display text-3xl font-bold tracking-tight">Kalender Pembelajaran</h1>
           <p className="text-muted-foreground mt-1">Visualisasi jadwal diklat per bulan atau per minggu tiap ruang. Klik jadwal untuk melihat timeline instruktur.</p>
         </div>
-        <div className="inline-flex rounded-md border border-border bg-card p-1">
+        <div className="flex items-center gap-3">
+          <Select value={roomFilter} onValueChange={setRoomFilter}>
+            <SelectTrigger data-testid="room-filter-select" className="w-[200px] h-9">
+              <SelectValue placeholder="Semua Ruang" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Semua Ruang</SelectItem>
+              {allRooms.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <div className="inline-flex rounded-md border border-border bg-card p-1">
           <button data-testid="view-bulan" onClick={() => setMode("bulan")}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${mode === "bulan" ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary"}`}>
             <LayoutGrid className="h-4 w-4" /> Bulanan
@@ -198,28 +220,29 @@ export default function Kalender() {
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${mode === "minggu" ? "bg-primary text-white" : "text-muted-foreground hover:bg-secondary"}`}>
             <Rows3 className="h-4 w-4" /> Mingguan
           </button>
+          </div>
         </div>
       </div>
 
-      {conflicts.length > 0 && (
+      {shownConflicts.length > 0 && (
         <div data-testid="room-conflict-banner" className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           <TriangleAlert className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            <div className="font-semibold">Bentrok penggunaan ruangan terdeteksi ({conflicts.length})</div>
+            <div className="font-semibold">Bentrok penggunaan ruangan terdeteksi ({shownConflicts.length})</div>
             <ul className="mt-1 space-y-0.5 text-xs">
-              {conflicts.slice(0, 5).map((c, i) => (
+              {shownConflicts.slice(0, 5).map((c, i) => (
                 <li key={i}>{c.ruang}: "{c.a}" &amp; "{c.b}" ({formatTanggal(new Date(c.start))} → {formatTanggal(new Date(c.end))})</li>
               ))}
-              {conflicts.length > 5 && <li>+{conflicts.length - 5} bentrok lainnya</li>}
+              {shownConflicts.length > 5 && <li>+{shownConflicts.length - 5} bentrok lainnya</li>}
             </ul>
           </div>
         </div>
       )}
 
       {mode === "bulan" ? (
-        <MonthView rows={rows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} />
+        <MonthView rows={rows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} roomFilter={roomFilter} />
       ) : (
-        <WeekView rows={rows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} />
+        <WeekView rows={rows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} roomFilter={roomFilter} />
       )}
 
       <div className="flex flex-wrap gap-3">

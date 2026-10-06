@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import { Combobox } from "@/components/Combobox";
 import { Trash2, UserPlus, Users, DoorOpen, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
+import { expandRoomSegments } from "@/lib/roomUtils";
 import {
   JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, RUANG_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
 } from "@/lib/constants";
@@ -28,6 +29,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   const [saving, setSaving] = useState(false);
   const [masterJudul, setMasterJudul] = useState([]);
   const [masterInstruktur, setMasterInstruktur] = useState([]);
+  const [allTrainings, setAllTrainings] = useState([]);
 
   useEffect(() => {
     if (open) {
@@ -42,8 +44,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       setForm(editing
         ? { ...EMPTY, ...editing, status: editing.status === "Draft" ? "Draft" : "Terjadwal", instruktur: norm(editing.instruktur) }
         : EMPTY);
-      Promise.all([api.get("/master/judul"), api.get("/master/instruktur")])
-        .then(([j, i]) => { setMasterJudul(j.data); setMasterInstruktur(i.data); })
+      Promise.all([api.get("/master/judul"), api.get("/master/instruktur"), api.get("/trainings")])
+        .then(([j, i, t]) => { setMasterJudul(j.data); setMasterInstruktur(i.data); setAllTrainings(t.data || []); })
         .catch(() => {});
     }
   }, [open, editing]);
@@ -87,6 +89,33 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     set("ruang_jadwal", form.ruang_jadwal.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   const delRuangJadwal = (i) =>
     set("ruang_jadwal", form.ruang_jadwal.filter((_, idx) => idx !== i));
+
+  const roomConflicts = useMemo(() => {
+    const mine = (form.ruang_jadwal || []).filter((r) => r.ruang && r.tgl_mulai && r.tgl_selesai);
+    if (!mine.length) return [];
+    const tsv = (s) => { const d = new Date(s); return isNaN(d.getTime()) ? null : d.setHours(0, 0, 0, 0); };
+    const others = (allTrainings || []).filter((t) => t.id !== editing?.id);
+    const seen = new Set();
+    const out = [];
+    mine.forEach((m) => {
+      const ms = tsv(m.tgl_mulai), me = tsv(m.tgl_selesai);
+      if (ms == null || me == null || ms > me) return;
+      others.forEach((t) => {
+        expandRoomSegments(t).forEach((seg) => {
+          if ((seg.ruang || "") !== m.ruang) return;
+          const ss = tsv(seg.tgl_mulai), se = tsv(seg.tgl_selesai);
+          if (ss == null || se == null) return;
+          if (ms <= se && ss <= me) {
+            const key = `${m.ruang}|${t.id}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            out.push({ ruang: m.ruang, other: t.nm_judul });
+          }
+        });
+      });
+    });
+    return out;
+  }, [form.ruang_jadwal, allTrainings, editing]);
 
   const onSelectInstruktur = (i, id) => {
     const m = masterInstruktur.find((x) => x.id === id);
@@ -422,6 +451,17 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     </div>
                   </div>
                 ))}
+                {roomConflicts.length > 0 && (
+                  <div data-testid="room-conflict-warning" className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
+                    <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                    <div>
+                      <span className="font-semibold">Peringatan bentrok ruangan:</span>
+                      <ul className="mt-0.5 space-y-0.5 list-disc list-inside">
+                        {roomConflicts.map((c, i) => (<li key={i}><strong>{c.ruang}</strong> sudah dipakai oleh "{c.other}" pada tanggal yang beririsan.</li>))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

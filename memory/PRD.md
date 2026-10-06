@@ -48,6 +48,11 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (kalender per-ruangan & peringatan bentrok ruangan)
+- **Filter per Ruangan di Kalender**: dropdown "Semua Ruang" + daftar ruangan (dari data). Menyaring tampilan Bulanan (berbasis segmen `ruang_jadwal`) & Mingguan, serta banner bentrok ikut terfilter per ruangan.
+- **Peringatan bentrok ruangan di form Jadwal**: saat admin mengisi ruang+tanggal yang beririsan dengan diklat lain di ruang yang sama, muncul peringatan amber (non-blocking) di bagian "Ruang & Tanggal Penggunaan". Form memuat `/trainings` untuk perbandingan; mengecualikan diklat yang sedang diedit. (Banner bentrok lintas-diklat di Kalender sudah ada sebelumnya via `detectRoomConflicts`.)
+- Diuji: screenshot (filter kalender memfilter event; peringatan bentrok muncul saat LAB SCADA beririsan). Tidak ada overflow layout.
+
 ## Features added — 2026-10-06 (alur status pembelajaran otomatis)
 - **Status dihapus dari form Tambah & template import**: jadwal baru otomatis berstatus "Draft". Kolom "Status Pembelajaran" dihapus dari template Excel; import selalu set "Draft".
 - **Transisi status berbasis waktu (derived)**: backend `effective_status(doc)` menghitung status tampilan dari baseline tersimpan + tanggal: Draft → tetap Draft; baseline terjadwal → "Terjadwal" (sebelum mulai) → "Berlangsung" (dalam periode) → "Selesai" (lewat periode). Diterapkan di `serialize()`, filter list, stats, `is_overdue`, dan rekap. Waktu acuan WIB (UTC+7).
