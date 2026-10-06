@@ -48,6 +48,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (ekspor Rekap Mess ke Excel)
+- **Export Rekap Mess**: tombol "Export Excel" di chart mess Dashboard mengunduh `GET /api/rekap/mess/export` — 2 sheet: "Ringkasan per Bulan" (Bulan, Jumlah Diklat, Total Peserta Menginap + baris Total) & "Detail Diklat Offline" (No, Bulan, Kode, Judul, Metode, Mulai/Selesai Offline, Peserta Menginap). Hanya diklat ber-mess (ICT/BL/HL); BL pakai tanggal sesi praktik.
+- Diuji: curl (HTTP 200, 2 sheet, Okt 18 / Nov 8 / Total 26) + screenshot tombol.
+
 ## Features added — 2026-10-06 (total mess per bulan di Dashboard)
 - **Dashboard**: kartu statistik "Peserta Menginap" (total mess semua diklat) + chart batang "Peserta Menginap (Mess) per Bulan". Backend `dashboard_stats` menambah `total_mess` & `mess_by_month` (mess diatribusikan ke bulan mulai sesi offline: BL→sesi praktik, lainnya→tgl_mulai; dihitung via `compute_peserta`).
 - Diuji: curl (total_mess + mess_by_month benar) + screenshot (kartu "PESERTA MENGINAP 26 org" & chart tampil).

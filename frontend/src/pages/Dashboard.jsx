@@ -3,7 +3,9 @@ import api from "@/lib/api";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
 } from "recharts";
-import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Hourglass, BedDouble } from "lucide-react";
+import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Hourglass, BedDouble, FileDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { JENIS_COLOR, STATUS_COLOR } from "@/lib/constants";
 
 const PIE_COLORS = ["#007AFF", "#00B8D4", "#5B6EE1", "#8B5CF6", "#14B8A6"];
@@ -31,6 +33,23 @@ function StatCard({ icon: Icon, label, value, suffix, accent, testid }) {
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
+  const [exportingMess, setExportingMess] = useState(false);
+
+  const exportMess = async () => {
+    setExportingMess(true);
+    try {
+      const res = await api.get("/rekap/mess/export", { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url; a.download = "rekap_mess_per_bulan.xlsx";
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error("Gagal mengekspor rekap mess");
+    } finally {
+      setExportingMess(false);
+    }
+  };
 
   useEffect(() => {
     api.get("/dashboard/stats").then((r) => setStats(r.data)).catch(() => {});
@@ -129,9 +148,14 @@ export default function Dashboard() {
 
       {(stats.mess_by_month?.length || 0) > 0 && (
         <div className="bg-card border border-border rounded-md p-6" data-testid="mess-chart">
-          <div className="flex items-center gap-2 mb-5">
-            <BedDouble className="h-4 w-4 text-primary" />
-            <h2 className="font-display text-lg font-semibold">Peserta Menginap (Mess) per Bulan</h2>
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div className="flex items-center gap-2">
+              <BedDouble className="h-4 w-4 text-primary" />
+              <h2 className="font-display text-lg font-semibold">Peserta Menginap (Mess) per Bulan</h2>
+            </div>
+            <Button variant="outline" size="sm" onClick={exportMess} disabled={exportingMess} data-testid="mess-export" className="gap-1.5 h-8">
+              <FileDown className="h-3.5 w-3.5" /> {exportingMess ? "Mengekspor..." : "Export Excel"}
+            </Button>
           </div>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={stats.mess_by_month} margin={{ left: -18 }}>

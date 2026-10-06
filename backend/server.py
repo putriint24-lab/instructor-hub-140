@@ -1453,6 +1453,87 @@ async def export_beban_instruktur(year: int, month: int, current=Depends(get_cur
         headers={"Content-Disposition": f'attachment; filename="beban_instruktur_{year}_{month:02d}.xlsx"'},
     )
 
+@api_router.get("/rekap/mess/export")
+async def export_rekap_mess(current=Depends(get_current_user)):
+    MONTHS_ID = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+    docs = await db.trainings.find({}).to_list(3000)
+    rows = []
+    for d in docs:
+        _, _, mess = compute_peserta(d)
+        if mess <= 0:
+            continue
+        metode = d.get("metode") or ""
+        if metode == "BL" and (d.get("sesi_praktik") or {}).get("tgl_mulai"):
+            off_mulai = d["sesi_praktik"].get("tgl_mulai", "")
+            off_selesai = d["sesi_praktik"].get("tgl_selesai", "")
+        else:
+            off_mulai = d.get("tgl_mulai", "")
+            off_selesai = d.get("tgl_selesai", "")
+        key = off_mulai[:7] if len(off_mulai) >= 7 else "?"
+        rows.append({
+            "key": key, "kode": d.get("kode_judul", ""), "judul": d.get("nm_judul", ""),
+            "metode": metode, "off_mulai": off_mulai, "off_selesai": off_selesai, "mess": mess,
+        })
+    rows.sort(key=lambda r: (r["key"], r["judul"]))
+
+    def month_label(k):
+        if k == "?" or "-" not in k:
+            return "-"
+        y, m = k.split("-")
+        return f"{MONTHS_ID[int(m)]} {y}"
+
+    summary = {}
+    for r in rows:
+        a = summary.setdefault(r["key"], {"peserta": 0, "diklat": 0})
+        a["peserta"] += r["mess"]
+        a["diklat"] += 1
+
+    wb = openpyxl.Workbook()
+    head = PatternFill("solid", fgColor="F59E0B")
+    white = Font(color="FFFFFF", bold=True)
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center")
+
+    ws = wb.active
+    ws.title = "Ringkasan per Bulan"
+    ws.cell(1, 1, "REKAP PESERTA MENGINAP (MESS) PER BULAN").font = Font(bold=True, size=14, color="0A2463")
+    for ci, h in enumerate(["Bulan", "Jumlah Diklat", "Total Peserta Menginap"], 1):
+        c = ws.cell(3, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
+    ri = 4
+    for k in sorted(x for x in summary if x != "?"):
+        for ci, v in enumerate([month_label(k), summary[k]["diklat"], summary[k]["peserta"]], 1):
+            ws.cell(ri, ci, v).border = border
+        ri += 1
+    ws.cell(ri, 1, "Total").font = Font(bold=True)
+    ws.cell(ri, 2, sum(s["diklat"] for s in summary.values())).font = Font(bold=True)
+    ws.cell(ri, 3, sum(s["peserta"] for s in summary.values())).font = Font(bold=True)
+    for ci in range(1, 4):
+        ws.cell(ri, ci).border = border
+    for ci, w in enumerate([22, 16, 24], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+
+    ws2 = wb.create_sheet("Detail Diklat Offline")
+    headers = ["No", "Bulan", "Kode", "Judul", "Metode", "Mulai Offline", "Selesai Offline", "Peserta Menginap"]
+    for ci, h in enumerate(headers, 1):
+        c = ws2.cell(1, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
+    for idx, r in enumerate(rows, start=2):
+        vals = [idx - 1, month_label(r["key"]), r["kode"], r["judul"], r["metode"], r["off_mulai"], r["off_selesai"], r["mess"]]
+        for ci, v in enumerate(vals, 1):
+            ws2.cell(idx, ci, v).border = border
+    if not rows:
+        ws2.cell(2, 1, "Tidak ada diklat yang menggunakan mess.")
+    for ci, w in enumerate([5, 20, 16, 40, 9, 14, 14, 18], 1):
+        ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws2.freeze_panes = "A2"
+
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="rekap_mess_per_bulan.xlsx"'},
+    )
+
 @api_router.get("/master/ruang")
 async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):
     query: dict = {}
