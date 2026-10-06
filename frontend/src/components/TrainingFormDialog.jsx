@@ -152,7 +152,14 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
   const submit = async () => {
     if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
-    if (!form.tgl_mulai || !form.tgl_selesai) return toast.error("Tanggal mulai & selesai wajib diisi");
+    if (form.metode === "BL") {
+      const t = form.sesi_teori || {}, p = form.sesi_praktik || {};
+      if (!t.tgl_mulai || !t.tgl_selesai) return toast.error("Sesi Teori (DL · online) wajib diisi tanggalnya untuk metode BL");
+      if (!p.tgl_mulai || !p.tgl_selesai) return toast.error("Sesi Praktik (ICT · offline) wajib diisi tanggalnya untuk metode BL");
+    }
+    const effMulai = form.metode === "BL" ? (form.sesi_teori?.tgl_mulai || "") : form.tgl_mulai;
+    const effSelesai = form.metode === "BL" ? (form.sesi_praktik?.tgl_selesai || "") : form.tgl_selesai;
+    if (!effMulai || !effSelesai) return toast.error("Tanggal mulai & selesai wajib diisi");
     if (form.instruktur.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
     if (form.instruktur.some((i) => instrukturJam(i) > 150))
       return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
@@ -161,26 +168,23 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
         const tm = p.tgl_mulai, ts = p.tgl_selesai;
         if (!tm || !ts) return toast.error(`Periode mengajar ${i.nama || "instruktur"} wajib diisi lengkap`);
         if (tm > ts) return toast.error(`Periode mengajar ${i.nama}: tanggal mulai tidak boleh melewati selesai`);
-        if (tm < form.tgl_mulai || ts > form.tgl_selesai) return toast.error(`Periode mengajar ${i.nama} di luar periode pembelajaran`);
+        if (tm < effMulai || ts > effSelesai) return toast.error(`Periode mengajar ${i.nama} di luar periode pembelajaran`);
       }
     }
     for (const rj of (form.ruang_jadwal || [])) {
       if (!rj.ruang) return toast.error("Pilih ruangan pada setiap baris jadwal penggunaan ruangan");
       if (!rj.tgl_mulai || !rj.tgl_selesai) return toast.error(`Tanggal penggunaan ruangan ${rj.ruang} wajib diisi`);
       if (rj.tgl_mulai > rj.tgl_selesai) return toast.error(`Jadwal ${rj.ruang}: tanggal mulai tidak boleh melewati tanggal selesai`);
-      if (rj.tgl_mulai < form.tgl_mulai || rj.tgl_selesai > form.tgl_selesai)
+      if (rj.tgl_mulai < effMulai || rj.tgl_selesai > effSelesai)
         return toast.error(`Jadwal penggunaan ${rj.ruang} di luar periode pembelajaran`);
-    }
-    if (form.metode === "BL") {
-      const t = form.sesi_teori || {}, p = form.sesi_praktik || {};
-      if (!t.tgl_mulai || !t.tgl_selesai) return toast.error("Sesi Teori (DL) wajib diisi tanggalnya untuk metode BL");
-      if (!p.tgl_mulai || !p.tgl_selesai) return toast.error("Sesi Praktik (ICT) wajib diisi tanggalnya untuk metode BL");
     }
     if (form.metode === "HL" && (Number(form.peserta_online) || 0) + (Number(form.peserta_offline) || 0) === 0) {
       return toast.error("Isi jumlah peserta online/offline untuk metode HL");
     }
     const payload = {
       ...form,
+      tgl_mulai: effMulai,
+      tgl_selesai: effSelesai,
       ruang: (form.ruang_jadwal || [])[0]?.ruang || form.ruang || "",
       angkatan: Number(form.angkatan) || 1,
       rencana_peserta: form.metode === "HL"
@@ -278,16 +282,20 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   <p className="text-[11px] text-muted-foreground">Pilih "Terjadwal" & atur ruangan. Status "Berlangsung" / "Selesai" berubah otomatis mengikuti tanggal.</p>
                 </div>
               )}
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Tanggal Mulai</Label>
-                <Input data-testid="form-tglmulai-input" type="date" value={form.tgl_mulai}
-                  onChange={(e) => set("tgl_mulai", e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Tanggal Selesai</Label>
-                <Input data-testid="form-tglselesai-input" type="date" value={form.tgl_selesai}
-                  onChange={(e) => set("tgl_selesai", e.target.value)} />
-              </div>
+              {form.metode !== "BL" && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider font-semibold">Tanggal Mulai</Label>
+                    <Input data-testid="form-tglmulai-input" type="date" value={form.tgl_mulai}
+                      onChange={(e) => set("tgl_mulai", e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider font-semibold">Tanggal Selesai</Label>
+                    <Input data-testid="form-tglselesai-input" type="date" value={form.tgl_selesai}
+                      onChange={(e) => set("tgl_selesai", e.target.value)} />
+                  </div>
+                </>
+              )}
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Angkatan</Label>
                 <Input type="number" min="1" value={form.angkatan}
@@ -328,8 +336,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
             {form.metode === "BL" && (
               <div className="border border-border rounded-md p-4 space-y-3 bg-muted/20" data-testid="bl-sesi-block">
-                <div className="font-display font-semibold text-sm">Sesi Blended Learning</div>
-                <p className="text-[11px] text-muted-foreground -mt-1">Isi tanggal sesi teori (DL · online) dan praktik (ICT · offline). Sesi praktik menentukan penggunaan mess (menginap).</p>
+                <div className="font-display font-semibold text-sm">Periode Pembelajaran (Blended Learning)</div>
+                <p className="text-[11px] text-muted-foreground -mt-1">Untuk metode BL, periode terdiri dari sesi teori (DL · online) lalu sesi praktik (ICT · offline). Tanggal mulai/selesai jadwal otomatis mengikuti rentang ini. Sesi praktik menentukan penggunaan mess (menginap).</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Sesi Teori (DL · Online) — Mulai</Label>
