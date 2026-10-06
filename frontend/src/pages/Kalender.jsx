@@ -24,6 +24,16 @@ function inRange(date, r) {
   return t >= toDate(r.tgl_mulai).getTime() && t <= toDate(r.tgl_selesai).getTime();
 }
 
+function messOnDate(r, date) {
+  const m = r.peserta_mess || 0;
+  if (m <= 0) return 0;
+  if (r.metode === "BL") {
+    const p = r.sesi_praktik || {};
+    return (p.tgl_mulai && p.tgl_selesai && inRange(date, p)) ? m : 0;
+  }
+  return m;
+}
+
 function eventOnDate(r, date, roomFilter, instrukturFilter) {
   if (instrukturFilter !== "ALL") {
     const ins = (r.instruktur || []).find((it) => it.nama === instrukturFilter);
@@ -82,15 +92,18 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
                       {date.getDate()}
                     </div>
                     <div className="space-y-1">
-                      {events.slice(0, 3).map((e) => (
+                      {events.slice(0, 3).map((e) => {
+                        const mess = messOnDate(e, date);
+                        return (
                         <button key={e.id} title={e.nm_judul} onClick={() => onSelect?.(e)}
                           className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
                           <div className="truncate">{e.nm_judul}</div>
-                          {e.peserta_mess > 0 && (
-                            <div className="flex items-center gap-0.5 opacity-80"><BedDouble className="h-2.5 w-2.5 shrink-0" />{e.peserta_mess}</div>
+                          {mess > 0 && (
+                            <div className="flex items-center gap-0.5 opacity-80"><BedDouble className="h-2.5 w-2.5 shrink-0" />{mess}</div>
                           )}
                         </button>
-                      ))}
+                        );
+                      })}
                       {events.length > 3 && <div className="text-[10px] text-muted-foreground px-1">+{events.length - 3} lainnya</div>}
                     </div>
                   </>
@@ -171,12 +184,13 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
                     <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${conflict ? "bg-rose-50 ring-1 ring-inset ring-rose-300" : isToday ? "bg-primary/5" : ""}`}>
                       {segs.map((s, si) => {
                         const e = s.training;
+                        const mess = messOnDate(e, d);
                         return (
                           <button key={`${e.id}-${si}`} title={`${e.nm_judul} · ${METODE_LABEL[e.metode] || e.metode} · ${e.jp} JP`} onClick={() => onSelect?.(e)}
                             className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
                             <div className="font-semibold truncate">{e.nm_judul}</div>
                             <div className="opacity-70">{e.metode} · {e.jp} JP · Angk.{e.angkatan}</div>
-                            <div className="opacity-70 flex items-center gap-1 flex-wrap">On {e.peserta_online_calc ?? 0} · Off {e.peserta_offline_calc ?? 0}{e.peserta_mess > 0 && <span className="inline-flex items-center gap-0.5 font-medium"><BedDouble className="h-2.5 w-2.5" />{e.peserta_mess}</span>}</div>
+                            <div className="opacity-70 flex items-center gap-1 flex-wrap">On {e.peserta_online_calc ?? 0} · Off {e.peserta_offline_calc ?? 0}{mess > 0 && <span className="inline-flex items-center gap-0.5 font-medium"><BedDouble className="h-2.5 w-2.5" />{mess}</span>}</div>
                           </button>
                         );
                       })}
