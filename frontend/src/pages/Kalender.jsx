@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert, FileDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert, FileDown, BarChart3 } from "lucide-react";
 import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -197,6 +197,7 @@ export default function Kalender() {
   const [roomFilter, setRoomFilter] = useState("ALL");
   const [instrukturFilter, setInstrukturFilter] = useState("ALL");
   const [exporting, setExporting] = useState(false);
+  const [showBeban, setShowBeban] = useState(false);
 
   const exportExcel = async () => {
     setExporting(true);
@@ -256,6 +257,25 @@ export default function Kalender() {
     });
     return { count, jp, list };
   }, [rows, instrukturFilter, cursor]);
+  const bebanAll = useMemo(() => {
+    const y = cursor.getFullYear(), m = cursor.getMonth();
+    const mStart = new Date(y, m, 1).setHours(0, 0, 0, 0);
+    const mEnd = new Date(y, m + 1, 0).setHours(0, 0, 0, 0);
+    const map = {};
+    rows.forEach((r) => {
+      const ts = toDate(r.tgl_mulai).getTime(), te = toDate(r.tgl_selesai).getTime();
+      if (isNaN(ts) || isNaN(te) || te < mStart || ts > mEnd) return;
+      (r.instruktur || []).forEach((ins) => {
+        if (!ins.nama) return;
+        const jp = (ins.periode && ins.periode.length)
+          ? ins.periode.reduce((s, p) => s + (Number(p.jp) || 0), 0)
+          : (Number(ins.jam_mengajar) || 0);
+        const a = (map[ins.nama] = map[ins.nama] || { nama: ins.nama, jp: 0, diklat: 0 });
+        a.jp += jp; a.diklat += 1;
+      });
+    });
+    return Object.values(map).sort((a, b) => b.jp - a.jp || a.nama.localeCompare(b.nama, "id"));
+  }, [rows, cursor]);
 
   return (
     <div className="space-y-6" data-testid="kalender-page">
@@ -296,6 +316,9 @@ export default function Kalender() {
           <Button variant="outline" onClick={exportExcel} disabled={exporting} data-testid="kalender-export" className="gap-2 h-9">
             <FileDown className="h-4 w-4" /> {exporting ? "Mengekspor..." : "Export Excel"}
           </Button>
+          <Button variant={showBeban ? "default" : "outline"} onClick={() => setShowBeban((v) => !v)} data-testid="toggle-beban" className="gap-2 h-9">
+            <BarChart3 className="h-4 w-4" /> Beban Instruktur
+          </Button>
         </div>
       </div>
 
@@ -334,6 +357,50 @@ export default function Kalender() {
                 <li key={i} className="text-xs rounded border border-border bg-muted/40 px-2 py-1 truncate max-w-[280px]" title={d.nm}>{d.nm} · {d.jp} JP</li>
               ))}
             </ul>
+          )}
+        </div>
+      )}
+
+      {showBeban && (
+        <div data-testid="beban-all-panel" className="rounded-md border border-border bg-card overflow-hidden">
+          <div className="px-4 py-3 border-b border-border bg-muted/40 flex items-center justify-between gap-2">
+            <div className="font-display font-semibold text-sm flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-primary" /> Beban Mengajar Semua Instruktur · {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
+            </div>
+            <span className="text-xs text-muted-foreground shrink-0">{bebanAll.length} instruktur</span>
+          </div>
+          {bebanAll.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada jadwal pada bulan ini.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-muted/30 text-muted-foreground text-xs uppercase tracking-wider">
+                    <th className="text-left font-semibold px-4 py-2 w-10">#</th>
+                    <th className="text-left font-semibold px-4 py-2">Instruktur</th>
+                    <th className="text-center font-semibold px-4 py-2">Jumlah Diklat</th>
+                    <th className="text-right font-semibold px-4 py-2">Total JP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bebanAll.map((b, i) => (
+                    <tr key={b.nama} data-testid={`beban-row-${i}`} className="border-t border-border hover:bg-muted/20">
+                      <td className="px-4 py-2 text-muted-foreground tabular-nums">{i + 1}</td>
+                      <td className="px-4 py-2 font-medium">{b.nama}</td>
+                      <td className="px-4 py-2 text-center tabular-nums">{b.diklat}</td>
+                      <td className="px-4 py-2 text-right font-semibold tabular-nums">{b.jp} JP</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-border bg-muted/40 font-semibold">
+                    <td className="px-4 py-2" colSpan={2}>Total</td>
+                    <td className="px-4 py-2 text-center tabular-nums">{bebanAll.reduce((s, b) => s + b.diklat, 0)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{bebanAll.reduce((s, b) => s + b.jp, 0)} JP</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           )}
         </div>
       )}

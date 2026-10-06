@@ -48,6 +48,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - **Rekap Pembayaran Honor**: kolom baru "Periode Mengajar" di tabel + export Excel (dari `tgl_mulai_mengajar/tgl_selesai_mengajar` pembayaran).
 - Diuji: iteration_8.json frontend 100% pass; backend via curl (validasi rentang tolak 400 / terima valid).
 
+## Features added — 2026-10-06 (tabel beban semua instruktur)
+- **Tombol "Beban Instruktur"** di Kalender membuka tabel ringkasan beban mengajar SEMUA instruktur untuk bulan yang ditampilkan: kolom No, Instruktur, Jumlah Diklat, Total JP (urut JP tertinggi), plus baris Total. Dihitung client-side (`bebanAll` useMemo) dari diklat yang beririsan dengan bulan cursor; independen dari filter instruktur.
+- Diuji: screenshot (11 instruktur terurut, Total 11 diklat / 165 JP). Tanpa overflow.
+
 ## Features added — 2026-10-06 (ringkasan beban mengajar instruktur)
 - **Panel Beban Mengajar** di Kalender: muncul saat filter Instruktur aktif. Menampilkan total JP & jumlah diklat instruktur tsb untuk bulan yang sedang ditampilkan, plus daftar nama diklat beserta JP-nya. Dihitung client-side (`insSummary` useMemo) dari diklat yang beririsan dengan bulan cursor.
 - Diuji: screenshot (pilih instruktur → panel "Beban Mengajar" tampil dengan total JP, jumlah diklat, daftar diklat). Tanpa overflow.
