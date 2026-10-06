@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid, Rows3, Users, Clock, MapPin, TriangleAlert, FileDown } from "lucide-react";
 import { JENIS_COLOR, RUANG_OPTIONS, METODE_LABEL, formatTanggal } from "@/lib/constants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
 import { RuangTimeline } from "@/components/RuangTimeline";
 import { expandRoomSegments, detectRoomConflicts } from "@/lib/roomUtils";
+import { toast } from "sonner";
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const DAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -195,6 +196,25 @@ export default function Kalender() {
   const [selected, setSelected] = useState(null);
   const [roomFilter, setRoomFilter] = useState("ALL");
   const [instrukturFilter, setInstrukturFilter] = useState("ALL");
+  const [exporting, setExporting] = useState(false);
+
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const params = { year: cursor.getFullYear(), month: cursor.getMonth() + 1, room: roomFilter, instruktur: instrukturFilter };
+      const res = await api.get("/kalender/export", { params, responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kalender_${cursor.getFullYear()}_${String(cursor.getMonth() + 1).padStart(2, "0")}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error("Gagal mengekspor kalender");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => { api.get("/trainings").then((r) => setRows(r.data)).catch(() => {}); }, []);
 
@@ -253,6 +273,9 @@ export default function Kalender() {
             <Rows3 className="h-4 w-4" /> Mingguan
           </button>
           </div>
+          <Button variant="outline" onClick={exportExcel} disabled={exporting} data-testid="kalender-export" className="gap-2 h-9">
+            <FileDown className="h-4 w-4" /> {exporting ? "Mengekspor..." : "Export Excel"}
+          </Button>
         </div>
       </div>
 

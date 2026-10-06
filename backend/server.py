@@ -1260,6 +1260,86 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
         await db.trainings.insert_many(rows)
     return {"imported": len(rows)}
 
+@api_router.get("/kalender/export")
+async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", instruktur: Optional[str] = "ALL", current=Depends(get_current_user)):
+    import calendar as _cal
+    last_day = _cal.monthrange(year, month)[1]
+    m_start = f"{year:04d}-{month:02d}-01"
+    m_end = f"{year:04d}-{month:02d}-{last_day:02d}"
+    MONTHS_ID = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+    docs = await db.trainings.find({}).sort("tgl_mulai", 1).to_list(3000)
+    rows = []
+    for d in docs:
+        tm = (d.get("tgl_mulai") or "").strip()
+        ts = (d.get("tgl_selesai") or "").strip()
+        if not tm or not ts or ts < m_start or tm > m_end:
+            continue
+        instruktur_list = d.get("instruktur", []) or []
+        disp_mulai, disp_selesai = tm, ts
+        nama_instruktur = ", ".join(i.get("nama", "") for i in instruktur_list if i.get("nama"))
+        if instruktur and instruktur != "ALL":
+            match = next((i for i in instruktur_list if i.get("nama") == instruktur), None)
+            if not match:
+                continue
+            periods = match.get("periode") or []
+            if not periods and (match.get("tgl_mulai_mengajar") or match.get("tgl_selesai_mengajar")):
+                periods = [{"tgl_mulai": match.get("tgl_mulai_mengajar"), "tgl_selesai": match.get("tgl_selesai_mengajar")}]
+            starts = [p.get("tgl_mulai") for p in periods if p.get("tgl_mulai")]
+            ends = [p.get("tgl_selesai") for p in periods if p.get("tgl_selesai")]
+            if starts:
+                disp_mulai = min(starts)
+            if ends:
+                disp_selesai = max(ends)
+            nama_instruktur = instruktur
+        segments = d.get("ruang_jadwal") or []
+        room_names = [s.get("ruang", "") for s in segments if s.get("ruang")] if segments else ([d.get("ruang", "")] if d.get("ruang") else [])
+        ruang_label = ", ".join(sorted(set([r for r in room_names if r]))) or "-"
+        if room and room != "ALL":
+            if room not in room_names and not (not room_names and room == "Tanpa Ruang"):
+                continue
+            ruang_label = room
+        rows.append({
+            "tgl_mulai": disp_mulai, "tgl_selesai": disp_selesai, "kode": d.get("kode_judul", ""),
+            "judul": d.get("nm_judul", ""), "jenis": d.get("jenis_diklat", ""), "metode": d.get("metode", ""),
+            "ruang": ruang_label, "instruktur": nama_instruktur, "jp": d.get("jp", 0), "status": effective_status(d),
+        })
+    rows.sort(key=lambda r: r["tgl_mulai"])
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Kalender"
+    head = PatternFill("solid", fgColor="007AFF")
+    white = Font(color="FFFFFF", bold=True)
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center")
+    ws.cell(1, 1, f"KALENDER PEMBELAJARAN — {MONTHS_ID[month]} {year}").font = Font(bold=True, size=14, color="0A2463")
+    ctx = []
+    if instruktur and instruktur != "ALL":
+        ctx.append(f"Instruktur: {instruktur}")
+    if room and room != "ALL":
+        ctx.append(f"Ruang: {room}")
+    ws.cell(2, 1, " | ".join(ctx) if ctx else "Semua instruktur & ruang").font = Font(italic=True, color="64748B")
+    headers = ["No", "Tgl Mulai", "Tgl Selesai", "Kode", "Judul", "Jenis", "Metode", "Ruang", "Instruktur", "JP", "Status"]
+    hrow = 4
+    for ci, h in enumerate(headers, 1):
+        c = ws.cell(hrow, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
+    for ri, r in enumerate(rows, start=hrow + 1):
+        vals = [ri - hrow, r["tgl_mulai"], r["tgl_selesai"], r["kode"], r["judul"], r["jenis"], r["metode"], r["ruang"], r["instruktur"], r["jp"], r["status"]]
+        for ci, v in enumerate(vals, 1):
+            ws.cell(ri, ci, v).border = border
+    if not rows:
+        ws.cell(hrow + 1, 1, "Tidak ada jadwal pada filter ini.")
+    widths = [5, 12, 12, 16, 40, 12, 9, 22, 28, 6, 14]
+    for ci, w in enumerate(widths, 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws.freeze_panes = f"A{hrow + 1}"
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="kalender_{year}_{month:02d}.xlsx"'},
+    )
+
 @api_router.get("/master/ruang")
 async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):
     query: dict = {}
