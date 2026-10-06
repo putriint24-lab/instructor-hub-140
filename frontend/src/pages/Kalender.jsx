@@ -236,6 +236,26 @@ export default function Kalender() {
     () => (instrukturFilter === "ALL" ? rows : rows.filter((r) => (r.instruktur || []).some((it) => it.nama === instrukturFilter))),
     [rows, instrukturFilter],
   );
+  const insSummary = useMemo(() => {
+    if (instrukturFilter === "ALL") return null;
+    const y = cursor.getFullYear(), m = cursor.getMonth();
+    const mStart = new Date(y, m, 1).setHours(0, 0, 0, 0);
+    const mEnd = new Date(y, m + 1, 0).setHours(0, 0, 0, 0);
+    let count = 0, jp = 0;
+    const list = [];
+    rows.forEach((r) => {
+      const ins = (r.instruktur || []).find((it) => it.nama === instrukturFilter);
+      if (!ins) return;
+      const ts = toDate(r.tgl_mulai).getTime(), te = toDate(r.tgl_selesai).getTime();
+      if (isNaN(ts) || isNaN(te) || te < mStart || ts > mEnd) return;
+      const insJp = (ins.periode && ins.periode.length)
+        ? ins.periode.reduce((s, p) => s + (Number(p.jp) || 0), 0)
+        : (Number(ins.jam_mengajar) || 0);
+      count += 1; jp += insJp;
+      list.push({ nm: r.nm_judul, jp: insJp });
+    });
+    return { count, jp, list };
+  }, [rows, instrukturFilter, cursor]);
 
   return (
     <div className="space-y-6" data-testid="kalender-page">
@@ -291,6 +311,30 @@ export default function Kalender() {
               {shownConflicts.length > 5 && <li>+{shownConflicts.length - 5} bentrok lainnya</li>}
             </ul>
           </div>
+        </div>
+      )}
+
+      {instrukturFilter !== "ALL" && insSummary && (
+        <div data-testid="instruktur-beban-summary" className="rounded-md border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="min-w-0">
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Beban Mengajar · {instrukturFilter}</div>
+              <div className="text-xs text-muted-foreground">{MONTHS[cursor.getMonth()]} {cursor.getFullYear()}</div>
+            </div>
+            <div data-testid="beban-total-jp" className="flex items-center gap-2 rounded-md bg-primary/10 px-3 py-1.5 text-primary">
+              <Clock className="h-4 w-4" /><span className="font-display font-bold tabular-nums">{insSummary.jp} JP</span>
+            </div>
+            <div data-testid="beban-jumlah-diklat" className="flex items-center gap-2 rounded-md bg-secondary px-3 py-1.5">
+              <CalendarDays className="h-4 w-4 text-muted-foreground" /><span className="font-display font-bold tabular-nums">{insSummary.count} diklat</span>
+            </div>
+          </div>
+          {insSummary.list.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {insSummary.list.map((d, i) => (
+                <li key={i} className="text-xs rounded border border-border bg-muted/40 px-2 py-1 truncate max-w-[280px]" title={d.nm}>{d.nm} · {d.jp} JP</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
