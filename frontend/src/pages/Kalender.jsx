@@ -34,6 +34,15 @@ function messOnDate(r, date) {
   return m;
 }
 
+function DayMessTotal({ total, testId }) {
+  if (total <= 0) return null;
+  return (
+    <div data-testid={testId} title="Total penggunaan mess hari ini" className="inline-flex items-center gap-0.5 sm:gap-1 rounded bg-amber-100 text-amber-800 border border-amber-200 px-1 sm:px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
+      <BedDouble className="h-3 w-3" />{total}
+    </div>
+  );
+}
+
 function eventOnDate(r, date, roomFilter, instrukturFilter) {
   if (instrukturFilter !== "ALL") {
     const ins = (r.instruktur || []).find((it) => it.nama === instrukturFilter);
@@ -84,12 +93,16 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
           {cells.map((date, i) => {
             const events = date ? rows.filter((r) => eventOnDate(r, date, roomFilter, instrukturFilter)) : [];
             const isToday = date && toDate(date).getTime() === today;
+            const dayMess = date ? events.reduce((s, e) => s + messOnDate(e, date), 0) : 0;
             return (
               <div key={i} className={`min-h-[104px] border-b border-r border-border p-1.5 ${!date ? "bg-muted/20" : "bg-card"}`}>
                 {date && (
                   <>
-                    <div className={`text-xs font-semibold mb-1 h-6 w-6 flex items-center justify-center rounded-full ${isToday ? "bg-primary text-white" : "text-foreground"}`}>
-                      {date.getDate()}
+                    <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:justify-between mb-1">
+                      <div className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${isToday ? "bg-primary text-white" : "text-foreground"}`}>
+                        {date.getDate()}
+                      </div>
+                      <DayMessTotal total={dayMess} testId={`month-mess-total-${date.getDate()}`} />
                     </div>
                     <div className="space-y-1">
                       {events.slice(0, 3).map((e) => {
@@ -117,7 +130,7 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
   );
 }
 
-function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
+function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter, instrukturFilter }) {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekEnd = days[6];
   const today = toDate(new Date()).getTime();
@@ -164,6 +177,9 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
                 <div key={i} className={`px-2 py-2 text-center border-l border-border ${isToday ? "bg-primary/10" : ""}`}>
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{DAYS_FULL[i]}</div>
                   <div className={`text-sm font-display font-bold ${isToday ? "text-primary" : ""}`}>{d.getDate()} {MONTHS[d.getMonth()].slice(0, 3)}</div>
+                  <div className="mt-1 flex justify-center min-h-[18px]">
+                    <DayMessTotal total={rows.filter((r) => eventOnDate(r, d, roomFilter, instrukturFilter)).reduce((s, e) => s + messOnDate(e, d), 0)} testId={`week-mess-total-${i}`} />
+                  </div>
                 </div>
               );
             })}
@@ -452,7 +468,7 @@ export default function Kalender() {
       {mode === "bulan" ? (
         <MonthView rows={insFilteredRows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} roomFilter={roomFilter} instrukturFilter={instrukturFilter} />
       ) : (
-        <WeekView rows={insFilteredRows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} roomFilter={roomFilter} />
+        <WeekView rows={insFilteredRows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} roomFilter={roomFilter} instrukturFilter={instrukturFilter} />
       )}
 
       <div className="flex flex-wrap gap-3">
@@ -475,7 +491,7 @@ export default function Kalender() {
                 <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /><span>{selected.jp} JP · {METODE_LABEL[selected.metode] || selected.metode}</span></div>
                 <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>{selected.instruktur?.length || 0} instruktur</span></div>
                 <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span>Online: {selected.peserta_online_calc ?? 0} · Offline: {selected.peserta_offline_calc ?? 0}</span></div>
-                <div className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-primary" /><span>Mess (menginap): {selected.peserta_mess ?? 0} peserta</span></div>
+                <div className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-primary" /><span data-testid="detail-mess">Mess (menginap): {selected.peserta_mess ?? 0} peserta{selected.metode === "ICT" && (selected.peserta_mess ?? 0) > 0 && <span className="ml-1 text-xs text-muted-foreground">({selected.mess_sumber || "Rencana"})</span>}</span></div>
               </div>
               {selected.metode === "BL" && (
                 <div data-testid="detail-sesi-bl" className="rounded-md border border-border bg-muted/20 p-3 space-y-2">

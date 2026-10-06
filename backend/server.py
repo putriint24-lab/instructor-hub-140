@@ -157,6 +157,7 @@ class Training(TrainingBase):
     peserta_online_calc: Optional[int] = None
     peserta_offline_calc: Optional[int] = None
     peserta_mess: Optional[int] = None
+    mess_sumber: Optional[str] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -223,7 +224,14 @@ def compute_peserta(doc: dict):
     else:  # SL, DL
         online, offline = total, 0
     mess = offline if metode in ("ICT", "BL", "HL") else 0
+    if metode == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
+        mess = int(doc.get("realisasi_peserta"))
     return online, offline, mess
+
+def mess_sumber(doc: dict) -> str:
+    if (doc.get("metode") or "") == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
+        return "Realisasi"
+    return "Rencana"
 
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
@@ -235,6 +243,7 @@ def serialize(doc: dict) -> dict:
         doc["peserta_online_calc"] = online
         doc["peserta_offline_calc"] = offline
         doc["peserta_mess"] = mess
+        doc["mess_sumber"] = mess_sumber(doc)
     return doc
 
 def _instr_intervals(i):
@@ -1326,6 +1335,7 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
     MONTHS_ID = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
     docs = await db.trainings.find({}).sort("tgl_mulai", 1).to_list(3000)
     rows = []
+    mess_daily = {f"{year:04d}-{month:02d}-{dd:02d}": 0 for dd in range(1, last_day + 1)}
     for d in docs:
         tm = (d.get("tgl_mulai") or "").strip()
         ts = (d.get("tgl_selesai") or "").strip()
@@ -1355,7 +1365,28 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
             if room not in room_names and not (not room_names and room == "Tanpa Ruang"):
                 continue
             ruang_label = room
+        _, _, mess = compute_peserta(d)
+        if mess > 0:
+            if d.get("metode") == "BL":
+                p = d.get("sesi_praktik") or {}
+                mess_ranges = [(p.get("tgl_mulai"), p.get("tgl_selesai"))] if p.get("tgl_mulai") and p.get("tgl_selesai") else []
+            else:
+                mess_ranges = [(tm, ts)]
+            for day in mess_daily:
+                if not any(a <= day <= b for a, b in mess_ranges):
+                    continue
+                if instruktur and instruktur != "ALL" and not any((p.get("tgl_mulai") or "") <= day <= (p.get("tgl_selesai") or "") for p in periods):
+                    continue
+                if room and room != "ALL":
+                    segs = [s for s in segments if s.get("ruang") and s.get("tgl_mulai") and s.get("tgl_selesai")]
+                    if segs:
+                        if not any(s["ruang"] == room and s["tgl_mulai"] <= day <= s["tgl_selesai"] for s in segs):
+                            continue
+                    elif (d.get("ruang") or "Tanpa Ruang") != room:
+                        continue
+                mess_daily[day] += mess
         rows.append({
+            "mess": mess, "mess_sumber": mess_sumber(d) if mess > 0 else "-",
             "tgl_mulai": disp_mulai, "tgl_selesai": disp_selesai, "kode": d.get("kode_judul", ""),
             "judul": d.get("nm_judul", ""), "jenis": d.get("jenis_diklat", ""), "metode": d.get("metode", ""),
             "ruang": ruang_label, "instruktur": nama_instruktur, "jp": d.get("jp", 0), "status": effective_status(d),
@@ -1376,20 +1407,35 @@ async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", in
     if room and room != "ALL":
         ctx.append(f"Ruang: {room}")
     ws.cell(2, 1, " | ".join(ctx) if ctx else "Semua instruktur & ruang").font = Font(italic=True, color="64748B")
-    headers = ["No", "Tgl Mulai", "Tgl Selesai", "Kode", "Judul", "Jenis", "Metode", "Ruang", "Instruktur", "JP", "Status"]
+    headers = ["No", "Tgl Mulai", "Tgl Selesai", "Kode", "Judul", "Jenis", "Metode", "Ruang", "Instruktur", "JP", "Status", "Mess", "Sumber Mess"]
     hrow = 4
     for ci, h in enumerate(headers, 1):
         c = ws.cell(hrow, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
     for ri, r in enumerate(rows, start=hrow + 1):
-        vals = [ri - hrow, r["tgl_mulai"], r["tgl_selesai"], r["kode"], r["judul"], r["jenis"], r["metode"], r["ruang"], r["instruktur"], r["jp"], r["status"]]
+        vals = [ri - hrow, r["tgl_mulai"], r["tgl_selesai"], r["kode"], r["judul"], r["jenis"], r["metode"], r["ruang"], r["instruktur"], r["jp"], r["status"], r["mess"], r["mess_sumber"]]
         for ci, v in enumerate(vals, 1):
             ws.cell(ri, ci, v).border = border
     if not rows:
         ws.cell(hrow + 1, 1, "Tidak ada jadwal pada filter ini.")
-    widths = [5, 12, 12, 16, 40, 12, 9, 22, 28, 6, 14]
+    widths = [5, 12, 12, 16, 40, 12, 9, 22, 28, 6, 14, 8, 13]
     for ci, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = f"A{hrow + 1}"
+    ws2 = wb.create_sheet("Mess Harian")
+    ws2.cell(1, 1, f"PENGGUNAAN MESS HARIAN — {MONTHS_ID[month]} {year}").font = Font(bold=True, size=14, color="0A2463")
+    ws2.cell(2, 1, " | ".join(ctx) if ctx else "Semua instruktur & ruang").font = Font(italic=True, color="64748B")
+    HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    for ci, h in enumerate(["Tanggal", "Hari", "Total Mess (peserta)"], 1):
+        c = ws2.cell(4, ci, h); c.fill = head; c.font = white; c.border = border; c.alignment = center
+    for ri, (day, total) in enumerate(mess_daily.items(), start=5):
+        hari = HARI[datetime.strptime(day, "%Y-%m-%d").weekday()]
+        for ci, v in enumerate([day, hari, total], 1):
+            ws2.cell(ri, ci, v).border = border
+    tr = 5 + len(mess_daily)
+    ws2.cell(tr, 1, "Puncak harian").font = Font(bold=True)
+    ws2.cell(tr, 3, max(mess_daily.values()) if mess_daily else 0).font = Font(bold=True)
+    for ci, w in enumerate([14, 10, 22], 1):
+        ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     buf = io.BytesIO(); wb.save(buf); buf.seek(0)
     return StreamingResponse(
         buf,

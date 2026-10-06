@@ -167,6 +167,13 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 ## Testing
 - iteration_6.json: frontend 100% pass (kedua fitur baru E2E OK). Backend diverifikasi via curl.
 
+## 2026-10-06 — Mess ICT berbasis Realisasi & Total Mess Harian
+- Mess metode ICT memakai Realisasi Peserta bila > 0, jika tidak memakai Rencana (compute_peserta). Berlaku di Kalender, grafik Dashboard, Rekap Mess export. HL/BL tetap memakai rencana.
+- Field baru `mess_sumber` (Realisasi/Rencana) ditampilkan di detail Kalender untuk ICT.
+- Badge total mess per hari di sel Bulanan & header Mingguan (ikut filter Ruang/Instruktur).
+- Export Excel Kalender: kolom Mess & Sumber Mess + sheet "Mess Harian" (ikut filter).
+- Diverifikasi via curl + screenshot (desktop & mobile); data TEST_ dihapus.
+
 ## Backlog / Future (P2, optional)
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.
 - Single source of truth untuk STATUS_BAYAR_OPTIONS (saat ini duplikat di Jadwal.jsx & constants.js).
