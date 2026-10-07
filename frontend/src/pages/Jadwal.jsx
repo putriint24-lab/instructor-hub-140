@@ -1,3 +1,4 @@
+import { TrainingLinks } from "@/components/TrainingLinks";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -448,6 +449,7 @@ export default function Jadwal() {
                 <SortHead k="nm_judul" className="min-w-[240px]">Nama Judul</SortHead>
                 <SortHead k="jenis_diklat">Jenis</SortHead>
                 <SortHead k="metode">Metode</SortHead>
+                <TableHead className="text-center">Tautan</TableHead>
                 <SortHead k="tgl_mulai" className="whitespace-nowrap">Mulai</SortHead>
                 <SortHead k="tgl_selesai" className="whitespace-nowrap">Selesai</SortHead>
                 <TableHead className="text-center">Angk.</TableHead>
@@ -463,9 +465,9 @@ export default function Jadwal() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={16} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={17} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={16} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={17} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
                 sortedRows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
@@ -491,6 +493,7 @@ export default function Jadwal() {
                         </Badge>
                       )}
                     </TableCell>
+                    <TableCell><TrainingLinks r={r} /></TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="text-center">{r.angkatan}</TableCell>

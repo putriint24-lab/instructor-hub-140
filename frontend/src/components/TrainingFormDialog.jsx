@@ -1,3 +1,4 @@
+import { AdministrasiFields, normalizeUrl } from "@/components/AdministrasiFields";
 import { useEffect, useState, useMemo } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
@@ -21,6 +22,7 @@ import {
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0,
+  link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
 };
@@ -210,6 +212,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
           : Math.max(Number(form.realisasi_online) || 0, Number(form.realisasi_offline) || 0))
         : Number(form.realisasi_peserta) || 0,
       realisasi_online: Number(form.realisasi_online) || 0,
+      link_wag: normalizeUrl(form.link_wag),
+      link_zoom: ["DL", "BL", "HL"].includes(form.metode) ? normalizeUrl(form.link_zoom) : "",
       realisasi_offline: Number(form.realisasi_offline) || 0,
       peserta_online: Number(form.peserta_online) || 0,
       peserta_offline: Number(form.peserta_offline) || 0,
@@ -374,6 +378,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   onChange={(e) => set("jp", e.target.value)} />
               </div>
             </div>
+            <AdministrasiFields form={form} set={set} />
 
             {form.metode === "BL" && (
               <div className="border border-border rounded-md p-4 space-y-3 bg-muted/20" data-testid="bl-sesi-block">
