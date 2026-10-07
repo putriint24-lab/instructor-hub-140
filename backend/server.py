@@ -272,6 +272,10 @@ def apply_peserta_rules(body) -> None:
         body.realisasi_offline = 0
     if body.metode not in ("DL", "BL", "HL"):
         body.link_zoom = ""
+    if body.jenis_diklat == "PINJAM-SEWA":
+        body.no_surat_pemanggilan = ""
+        body.korespondensi_bantuan_instruktur = ""
+        body.no_surat_bantuan_instruktur = ""
 
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
@@ -704,7 +708,7 @@ async def honor_notifications(current=Depends(get_current_user)):
 async def surat_notifications(current=Depends(get_current_user)):
     now = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
     start, end = now.isoformat(), (now + timedelta(days=7)).isoformat()
-    docs = await db.trainings.find({"tgl_mulai": {"$gte": start, "$lte": end}}).sort("tgl_mulai", 1).to_list(1000)
+    docs = await db.trainings.find({"tgl_mulai": {"$gte": start, "$lte": end}, "jenis_diklat": {"$ne": "PINJAM-SEWA"}}).sort("tgl_mulai", 1).to_list(1000)
     items = []
     for d in docs:
         missing = []

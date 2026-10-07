@@ -1,4 +1,4 @@
-import { AdministrasiFields, normalizeUrl } from "@/components/AdministrasiFields";
+import { AdministrasiFields, normalizeUrl, isPinjamSewa } from "@/components/AdministrasiFields";
 import { useEffect, useState, useMemo } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
@@ -214,6 +214,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       realisasi_online: Number(form.realisasi_online) || 0,
       link_wag: normalizeUrl(form.link_wag),
       link_zoom: ["DL", "BL", "HL"].includes(form.metode) ? normalizeUrl(form.link_zoom) : "",
+      ...(isPinjamSewa(form) ? { no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "" } : {}),
       realisasi_offline: Number(form.realisasi_offline) || 0,
       peserta_online: Number(form.peserta_online) || 0,
       peserta_offline: Number(form.peserta_offline) || 0,

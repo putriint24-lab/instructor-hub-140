@@ -189,10 +189,10 @@ export default function Jadwal() {
   const suratRows = useMemo(() => {
     if (surat === "ALL") return rows;
     const no = (v) => !(v || "").trim();
-    return rows.filter((r) =>
+    return rows.filter((r) => r.jenis_diklat !== "PINJAM-SEWA" && (
       surat === "PANGGIL" ? no(r.no_surat_pemanggilan)
         : surat === "BANTUAN" ? no(r.no_surat_bantuan_instruktur)
-          : no(r.no_surat_pemanggilan) || no(r.no_surat_bantuan_instruktur));
+          : no(r.no_surat_pemanggilan) || no(r.no_surat_bantuan_instruktur)));
   }, [rows, surat]);
   const sortedRows = useMemo(() => {
     if (!sortKey) return suratRows;
@@ -516,10 +516,10 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell><TrainingLinks r={r} /></TableCell>
                     <TableCell className="text-center">
-                      <SuratStatus testid={`surat-panggil-${r.id}`} title="No. Surat Pemanggilan Peserta" nomor={r.no_surat_pemanggilan} />
+                      <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-panggil-${r.id}`} title="No. Surat Pemanggilan Peserta" nomor={r.no_surat_pemanggilan} />
                     </TableCell>
                     <TableCell className="text-center">
-                      <SuratStatus testid={`surat-bantuan-${r.id}`} title="No. Surat Bantuan Instruktur" nomor={r.no_surat_bantuan_instruktur}
+                      <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-bantuan-${r.id}`} title="No. Surat Bantuan Instruktur" nomor={r.no_surat_bantuan_instruktur}
                         extra={{ label: "Korespondensi Bantuan Instruktur", value: r.korespondensi_bantuan_instruktur }} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>
