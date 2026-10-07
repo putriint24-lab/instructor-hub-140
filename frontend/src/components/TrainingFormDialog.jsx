@@ -176,10 +176,11 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     const effMulai = form.metode === "BL" ? (form.sesi_teori?.tgl_mulai || "") : form.tgl_mulai;
     const effSelesai = form.metode === "BL" ? (form.sesi_praktik?.tgl_selesai || "") : form.tgl_selesai;
     if (!effMulai || !effSelesai) return toast.error("Tanggal mulai & selesai wajib diisi");
-    if (form.instruktur.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
-    if (form.instruktur.some((i) => instrukturJam(i) > 150))
+    const insList = isPinjamSewa(form) ? [] : form.instruktur;
+    if (insList.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
+    if (insList.some((i) => instrukturJam(i) > 150))
       return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
-    for (const i of form.instruktur) {
+    for (const i of insList) {
       for (const p of (i.periode || [])) {
         const tm = p.tgl_mulai, ts = p.tgl_selesai;
         if (!tm || !ts) return toast.error(`Periode mengajar ${i.nama || "instruktur"} wajib diisi lengkap`);
@@ -221,7 +222,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       sesi_teori: { tgl_mulai: form.sesi_teori?.tgl_mulai || "", tgl_selesai: form.sesi_teori?.tgl_selesai || "" },
       sesi_praktik: { tgl_mulai: form.sesi_praktik?.tgl_mulai || "", tgl_selesai: form.sesi_praktik?.tgl_selesai || "" },
       jp: Number(form.jp) || 0,
-      instruktur: form.instruktur.map((i) => {
+      instruktur: (isPinjamSewa(form) ? [] : form.instruktur).map((i) => {
         const per = (i.periode || []).filter((p) => p.tgl_mulai && p.tgl_selesai);
         const starts = per.map((p) => p.tgl_mulai);
         const ends = per.map((p) => p.tgl_selesai);
@@ -411,6 +412,12 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
             )}
 
             {/* Instruktur */}
+            {isPinjamSewa(form) ? (
+              <div data-testid="instruktur-sewa-disabled" className="border border-border rounded-md px-4 py-3 bg-muted/40 flex items-center gap-2 text-sm text-muted-foreground">
+                <Users className="h-4 w-4" />
+                <span><span className="font-semibold text-foreground">Instruktur</span> tidak diisi untuk PINJAM-SEWA — tanggung jawab pihak penyewa.</span>
+              </div>
+            ) : (
             <div className="border border-border rounded-md">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/50">
                 <div className="flex items-center gap-2">
@@ -516,6 +523,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 ))}
               </div>
             </div>
+            )}
 
             {/* Ruang & Tanggal Penggunaan */}
             <div className="border border-border rounded-md">

@@ -279,6 +279,7 @@ def apply_peserta_rules(body) -> None:
         body.no_surat_pemanggilan = ""
         body.korespondensi_bantuan_instruktur = ""
         body.no_surat_bantuan_instruktur = ""
+        body.instruktur = []
     else:
         body.nama_penyewa = ""
         body.instansi_penyewa = ""
@@ -399,6 +400,8 @@ async def list_trainings(
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
+    if body.jenis_diklat == "PINJAM-SEWA":
+        body.instruktur = []
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body)
@@ -497,6 +500,8 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
+    if body.jenis_diklat == "PINJAM-SEWA":
+        body.instruktur = []
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body, exclude_id=tid)
