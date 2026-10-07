@@ -1,4 +1,4 @@
-import { TrainingLinks } from "@/components/TrainingLinks";
+import { TrainingLinks, copyText } from "@/components/TrainingLinks";
 import { SuratStatus } from "@/components/SuratStatus";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
@@ -24,7 +24,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen, ArrowUp, ArrowDown, ArrowUpDown, Copy } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
@@ -277,6 +277,11 @@ export default function Jadwal() {
   };
 
   const openHonorPay = (r) => {
+    if (r.kelas_gabungan) {
+      const u = rows.find((x) => x.id === r.kelas_utama_id);
+      toast.info(u ? `Status honor mengikuti kelas utama: ${u.nm_judul}` : "Kelas gabungan: pilih kelas utama agar status honor mengikuti kelas utama");
+      return;
+    }
     const pays = r.honor_pembayaran || [];
     setPayPic(r.pic_pembuat_honor || "");
     setPayRows((r.instruktur || []).map((it) => {
@@ -736,10 +741,18 @@ export default function Jadwal() {
                               {pp.diproses && (
                                 <div className="space-y-2 pl-6">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div className="flex gap-1">
                                     <Input data-testid={`pay-kode-${i}-${k}`} value={pp.kode_transaksi}
                                       disabled={pp.status_bayar === "Tidak Diproses"}
                                       onChange={(e) => updPeriodePay(i, k, { kode_transaksi: e.target.value })}
                                       placeholder={pp.status_bayar === "Tidak Diproses" ? "Tidak diperlukan" : "Kode Transaksi *"} className="h-9" />
+                                    <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0"
+                                      data-testid={`pay-kode-copy-${i}-${k}`} title="Salin kode transaksi"
+                                      disabled={!pp.kode_transaksi?.trim() || pp.status_bayar === "Tidak Diproses"}
+                                      onClick={() => copyText(pp.kode_transaksi.trim(), "Kode transaksi")}>
+                                      <Copy className="h-4 w-4" />
+                                    </Button>
+                                    </div>
                                     <Select value={pp.status_bayar}
                                       onValueChange={(v) => updPeriodePay(i, k, v === "Tidak Diproses" ? { status_bayar: v, kode_transaksi: "", nilai_bruto: "" } : { status_bayar: v })}>
                                       <SelectTrigger data-testid={`pay-status-${i}-${k}`} className="h-9"><SelectValue /></SelectTrigger>

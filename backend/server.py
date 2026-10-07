@@ -411,6 +411,7 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     await check_instruktur_conflicts(body)
     apply_peserta_rules(body)
     doc = body.model_dump()
+    await honor_from_main(doc)
     doc["status"] = "Draft"
     now = datetime.now(timezone.utc).isoformat()
     doc["created_at"] = now
@@ -501,6 +502,23 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
         "changed_at": datetime.now(timezone.utc).isoformat(),
     })
 
+async def honor_from_main(doc: dict) -> None:
+    if doc.get("kelas_gabungan") and doc.get("kelas_utama_id"):
+        try:
+            main = await db.trainings.find_one({"_id": ObjectId(doc["kelas_utama_id"])})
+        except Exception:
+            main = None
+        if main:
+            doc["honor_status"] = main.get("honor_status") or "Belum Diproses"
+
+async def sync_gabungan_honor(main_id: str) -> None:
+    main = await db.trainings.find_one({"_id": ObjectId(main_id)})
+    if main:
+        await db.trainings.update_many(
+            {"kelas_gabungan": True, "kelas_utama_id": main_id},
+            {"$set": {"honor_status": main.get("honor_status") or "Belum Diproses"}},
+        )
+
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
@@ -516,8 +534,10 @@ async def update_training(tid: str, body: TrainingCreate, current=Depends(get_cu
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
     apply_peserta_rules(body)
     doc = body.model_dump()
+    await honor_from_main(doc)
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})
+    await sync_gabungan_honor(tid)
     old_honor = existing.get("honor_status", "Belum Diproses")
     if doc.get("honor_status") != old_honor:
         await record_honor_history(existing, old_honor, doc.get("honor_status"), current)
@@ -547,6 +567,7 @@ async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_
     )
     if body.honor_status != old_honor:
         await record_honor_history(existing, old_honor, body.honor_status, current, body.catatan)
+    await sync_gabungan_honor(tid)
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
@@ -664,6 +685,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
             existing, old_honor, new_status, current,
             f"PIC: {pic}; Diproses {processed_periode}/{total_periode} periode" + (f"; {kode_gabungan}" if kode_gabungan else ""),
         )
+    await sync_gabungan_honor(tid)
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
 
@@ -707,7 +729,7 @@ async def honor_history(tid: str, current=Depends(get_current_user)):
 
 @api_router.get("/notifications/honor")
 async def honor_notifications(current=Depends(get_current_user)):
-    docs = await db.trainings.find({"honor_status": {"$ne": "Selesai"}}).sort("tgl_selesai", 1).to_list(1000)
+    docs = await db.trainings.find({"honor_status": {"$ne": "Selesai"}, "kelas_gabungan": {"$ne": True}}).sort("tgl_selesai", 1).to_list(1000)
     items = [
         {
             "id": str(d["_id"]),

@@ -1,7 +1,7 @@
 import { MessageCircle, Video, Copy } from "lucide-react";
 import { toast } from "sonner";
 
-const copyText = async (text, label) => {
+export const copyText = async (text, label) => {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -9,7 +9,7 @@ const copyText = async (text, label) => {
     ta.value = text; document.body.appendChild(ta); ta.select();
     document.execCommand("copy"); document.body.removeChild(ta);
   }
-  toast.success(`Link ${label} disalin`);
+  toast.success(`${label} disalin`);
 };
 
 const LinkBtn = ({ href, label, Icon, on, testid }) => {
@@ -26,7 +26,7 @@ const LinkBtn = ({ href, label, Icon, on, testid }) => {
       <a data-testid={testid} href={href} target="_blank" rel="noopener noreferrer" title={href} className={`${base} rounded-r-none ${on}`}>
         <Icon className="h-3.5 w-3.5" />{label}
       </a>
-      <button type="button" data-testid={`${testid}-copy`} title={`Salin link ${label}`} onClick={() => copyText(href, label)}
+      <button type="button" data-testid={`${testid}-copy`} title={`Salin link ${label}`} onClick={() => copyText(href, `Link ${label}`)}
         className={`${base} rounded-l-none border-l-0 px-1.5 ${on}`}>
         <Copy className="h-3 w-3" />
       </button>
