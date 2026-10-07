@@ -1,4 +1,5 @@
 import { TrainingLinks } from "@/components/TrainingLinks";
+import { SuratStatus } from "@/components/SuratStatus";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -450,6 +451,8 @@ export default function Jadwal() {
                 <SortHead k="jenis_diklat">Jenis</SortHead>
                 <SortHead k="metode">Metode</SortHead>
                 <TableHead className="text-center">Tautan</TableHead>
+                <TableHead className="text-center whitespace-nowrap">Srt Panggil</TableHead>
+                <TableHead className="text-center whitespace-nowrap">Srt Bantuan</TableHead>
                 <SortHead k="tgl_mulai" className="whitespace-nowrap">Mulai</SortHead>
                 <SortHead k="tgl_selesai" className="whitespace-nowrap">Selesai</SortHead>
                 <TableHead className="text-center">Angk.</TableHead>
@@ -465,9 +468,9 @@ export default function Jadwal() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={17} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={17} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
                 sortedRows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
@@ -494,6 +497,13 @@ export default function Jadwal() {
                       )}
                     </TableCell>
                     <TableCell><TrainingLinks r={r} /></TableCell>
+                    <TableCell className="text-center">
+                      <SuratStatus testid={`surat-panggil-${r.id}`} title="No. Surat Pemanggilan Peserta" nomor={r.no_surat_pemanggilan} />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <SuratStatus testid={`surat-bantuan-${r.id}`} title="No. Surat Bantuan Instruktur" nomor={r.no_surat_bantuan_instruktur}
+                        extra={{ label: "Korespondensi Bantuan Instruktur", value: r.korespondensi_bantuan_instruktur }} />
+                    </TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="text-center">{r.angkatan}</TableCell>
