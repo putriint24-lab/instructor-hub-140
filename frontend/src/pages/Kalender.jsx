@@ -74,7 +74,44 @@ function eventOnDate(r, date, roomFilter, instrukturFilter) {
   return expandRoomSegments(r).some((seg) => (seg.ruang || "Tanpa Ruang") === roomFilter && inRange(date, seg));
 }
 
-function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFilter }) {
+function DayDialog({ day, onClose, onSelect }) {
+  return (
+    <Dialog open={!!day} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-lg" data-testid="day-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display">Kegiatan {day && formatTanggal(day.date)}</DialogTitle>
+          <DialogDescription>{day?.events.length || 0} kegiatan berlangsung{day?.mess > 0 ? ` · ${day.mess} peserta menginap di mess` : ""}</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[60vh] overflow-y-auto space-y-2 pr-1">
+          {day?.events.length === 0 && <p data-testid="day-dialog-empty" className="text-sm text-muted-foreground py-6 text-center">Tidak ada kegiatan pada tanggal ini.</p>}
+          {day?.events.map((e, i) => {
+            const mess = messOnDate(e, day.date);
+            return (
+              <button key={e.id} data-testid={`day-event-${i}`} onClick={() => { onClose(); onSelect(e); }}
+                className="w-full text-left rounded-md border border-border p-3 hover:bg-muted/40 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-medium text-sm">{e.nm_judul}</div>
+                  {e.jenis_diklat && <Badge variant="outline" className={`shrink-0 ${JENIS_COLOR[e.jenis_diklat] || ""}`}>{e.jenis_diklat}</Badge>}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" />{formatTanggal(e.tgl_mulai)} → {formatTanggal(e.tgl_selesai)}</span>
+                  <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{expandRoomSegments(e).filter((s) => inRange(day.date, s)).map((s) => s.ruang).filter(Boolean).join(", ") || e.ruang || "-"}</span>
+                  <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{METODE_LABEL[e.metode] || e.metode || "-"}</span>
+                  {mess > 0 && <span className="inline-flex items-center gap-1 text-amber-700"><BedDouble className="h-3 w-3" />{mess} mess</span>}
+                </div>
+                {(e.instruktur || []).length > 0 && (
+                  <div className="mt-1 text-xs text-muted-foreground inline-flex items-start gap-1"><Users className="h-3 w-3 mt-0.5 shrink-0" />{e.instruktur.map((it) => it.nama).join(", ")}</div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MonthView({ rows, cursor, setCursor, onSelect, onDayClick, roomFilter, instrukturFilter }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const cells = useMemo(() => {
@@ -111,7 +148,9 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
             const isToday = date && toDate(date).getTime() === today;
             const dayMess = date ? dailyMess(rows, date, roomFilter) : 0;
             return (
-              <div key={i} className={`min-h-[104px] border-b border-r border-border p-1.5 ${!date ? "bg-muted/20" : "bg-card"}`}>
+              <div key={i} data-testid={date ? `month-day-${date.getDate()}` : undefined}
+                onClick={date ? () => onDayClick({ date, events, mess: dayMess }) : undefined}
+                className={`min-h-[104px] border-b border-r border-border p-1.5 ${!date ? "bg-muted/20" : "bg-card cursor-pointer hover:bg-primary/5 transition-colors"}`}>
                 {date && (
                   <>
                     <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:justify-between mb-1">
@@ -124,7 +163,7 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
                       {events.slice(0, 3).map((e) => {
                         const mess = messOnDate(e, date);
                         return (
-                        <button key={e.id} title={e.nm_judul} onClick={() => onSelect?.(e)}
+                        <button key={e.id} title={e.nm_judul} onClick={(ev) => { ev.stopPropagation(); onSelect?.(e); }}
                           className={`block w-full text-left text-[10px] leading-tight px-1.5 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${JENIS_COLOR[e.jenis_diklat] || "bg-secondary"}`}>
                           <div className="truncate">{e.nm_judul}</div>
                           {mess > 0 && (
@@ -133,7 +172,7 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
                         </button>
                         );
                       })}
-                      {events.length > 3 && <div className="text-[10px] text-muted-foreground px-1">+{events.length - 3} lainnya</div>}
+                      {events.length > 3 && <div className="text-[10px] font-medium text-primary px-1">+{events.length - 3} lainnya</div>}
                     </div>
                   </>
                 )}
@@ -146,7 +185,7 @@ function MonthView({ rows, cursor, setCursor, onSelect, roomFilter, instrukturFi
   );
 }
 
-function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
+function WeekView({ rows, weekStart, setWeekStart, onSelect, onDayClick, roomFilter, instrukturFilter }) {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekEnd = days[6];
   const today = toDate(new Date()).getTime();
@@ -190,7 +229,9 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect, roomFilter }) {
             {days.map((d, i) => {
               const isToday = toDate(d).getTime() === today;
               return (
-                <div key={i} className={`px-2 py-2 text-center border-l border-border ${isToday ? "bg-primary/10" : ""}`}>
+                <div key={i} data-testid={`week-day-${i}`} title="Klik untuk melihat kegiatan hari ini"
+                  onClick={() => onDayClick({ date: d, events: rows.filter((r) => eventOnDate(r, d, roomFilter, instrukturFilter)), mess: dailyMess(rows, d, roomFilter) })}
+                  className={`px-2 py-2 text-center border-l border-border cursor-pointer hover:bg-primary/10 transition-colors ${isToday ? "bg-primary/10" : ""}`}>
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{DAYS_FULL[i]}</div>
                   <div className={`text-sm font-display font-bold ${isToday ? "text-primary" : ""}`}>{d.getDate()} {MONTHS[d.getMonth()].slice(0, 3)}</div>
                   <div className="mt-1 flex justify-center min-h-[18px]">
@@ -244,6 +285,7 @@ export default function Kalender() {
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(null);
+  const [dayView, setDayView] = useState(null);
   const [roomFilter, setRoomFilter] = useState("ALL");
   const [instrukturFilter, setInstrukturFilter] = useState("ALL");
   const [exporting, setExporting] = useState(false);
@@ -493,9 +535,9 @@ export default function Kalender() {
       )}
 
       {mode === "bulan" ? (
-        <MonthView rows={insFilteredRows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} roomFilter={roomFilter} instrukturFilter={instrukturFilter} />
+        <MonthView rows={insFilteredRows} cursor={cursor} setCursor={setCursor} onSelect={setSelected} onDayClick={setDayView} roomFilter={roomFilter} instrukturFilter={instrukturFilter} />
       ) : (
-        <WeekView rows={insFilteredRows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} roomFilter={roomFilter} />
+        <WeekView rows={insFilteredRows} weekStart={weekStart} setWeekStart={setWeekStart} onSelect={setSelected} onDayClick={setDayView} roomFilter={roomFilter} instrukturFilter={instrukturFilter} />
       )}
 
       <div className="flex flex-wrap gap-3">
@@ -504,6 +546,7 @@ export default function Kalender() {
         ))}
       </div>
 
+      <DayDialog day={dayView} onClose={() => setDayView(null)} onSelect={setSelected} />
       <Dialog open={!!selected} onOpenChange={(o) => { if (!o) setSelected(null); }}>
         <DialogContent className="max-w-xl" data-testid="kalender-detail-dialog">
           <DialogHeader>
