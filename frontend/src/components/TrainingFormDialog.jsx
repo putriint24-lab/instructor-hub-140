@@ -20,7 +20,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0,
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0,
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
 };
@@ -204,7 +204,13 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       rencana_peserta: form.metode === "HL"
         ? (Number(form.peserta_online) || 0) + (Number(form.peserta_offline) || 0)
         : Number(form.rencana_peserta) || 0,
-      realisasi_peserta: Number(form.realisasi_peserta) || 0,
+      realisasi_peserta: (form.metode === "HL" || form.metode === "BL") && ((Number(form.realisasi_online) || 0) + (Number(form.realisasi_offline) || 0) > 0)
+        ? (form.metode === "HL"
+          ? (Number(form.realisasi_online) || 0) + (Number(form.realisasi_offline) || 0)
+          : Math.max(Number(form.realisasi_online) || 0, Number(form.realisasi_offline) || 0))
+        : Number(form.realisasi_peserta) || 0,
+      realisasi_online: Number(form.realisasi_online) || 0,
+      realisasi_offline: Number(form.realisasi_offline) || 0,
       peserta_online: Number(form.peserta_online) || 0,
       peserta_offline: Number(form.peserta_offline) || 0,
       sesi_teori: { tgl_mulai: form.sesi_teori?.tgl_mulai || "", tgl_selesai: form.sesi_teori?.tgl_selesai || "" },
@@ -336,11 +342,32 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     onChange={(e) => set("rencana_peserta", e.target.value)} />
                 </div>
               )}
+              {form.metode === "BL" || form.metode === "HL" ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider font-semibold">{form.metode === "BL" ? "Realisasi Sesi Teori (DL)" : "Realisasi Online (DL)"}</Label>
+                    <Input data-testid="form-realisasi-online-input" type="number" min="0" value={form.realisasi_online ?? 0}
+                      onChange={(e) => set("realisasi_online", e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider font-semibold">{form.metode === "BL" ? "Realisasi Sesi Praktik (ICT)" : "Realisasi Offline (ICT)"}</Label>
+                    <Input data-testid="form-realisasi-offline-input" type="number" min="0" value={form.realisasi_offline ?? 0}
+                      onChange={(e) => set("realisasi_offline", e.target.value)} />
+                    <p data-testid="form-realisasi-info" className="text-[11px] text-muted-foreground">
+                      Realisasi total: {form.metode === "HL"
+                        ? (Number(form.realisasi_online) || 0) + (Number(form.realisasi_offline) || 0)
+                        : Math.max(Number(form.realisasi_online) || 0, Number(form.realisasi_offline) || 0)}
+                      {" · "}Mess memakai realisasi {form.metode === "BL" ? "praktik" : "offline"} (H-1 s/d H+1); jika kosong memakai rencana.
+                    </p>
+                  </div>
+                </>
+              ) : (
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Realisasi Peserta</Label>
                 <Input data-testid="form-realisasi-peserta-input" type="number" min="0" value={form.realisasi_peserta}
                   onChange={(e) => set("realisasi_peserta", e.target.value)} />
               </div>
+              )}
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">JP (Jam Pelajaran)</Label>
                 <Input data-testid="form-jp-input" type="number" min="0" value={form.jp}

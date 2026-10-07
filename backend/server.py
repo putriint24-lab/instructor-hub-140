@@ -133,6 +133,8 @@ class TrainingBase(BaseModel):
     angkatan: int = 1
     rencana_peserta: int = 0
     realisasi_peserta: int = 0
+    realisasi_online: int = 0
+    realisasi_offline: int = 0
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -227,6 +229,8 @@ def compute_peserta(doc: dict):
     mess = offline if metode in ("ICT", "BL", "HL") else 0
     if metode == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
         mess = int(doc.get("realisasi_peserta"))
+    elif metode in ("BL", "HL") and int(doc.get("realisasi_offline") or 0) > 0:
+        mess = int(doc.get("realisasi_offline"))
     return online, offline, mess
 
 def _instr_pairs(d: dict) -> list:
@@ -242,9 +246,25 @@ def _shift_day(s: str, n: int) -> str:
     return (datetime.strptime(s[:10], "%Y-%m-%d") + timedelta(days=n)).strftime("%Y-%m-%d")
 
 def mess_sumber(doc: dict) -> str:
-    if (doc.get("metode") or "") == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
+    metode = doc.get("metode") or ""
+    if metode == "ICT" and int(doc.get("realisasi_peserta") or 0) > 0:
+        return "Realisasi"
+    if metode in ("BL", "HL") and int(doc.get("realisasi_offline") or 0) > 0:
         return "Realisasi"
     return "Rencana"
+
+def apply_peserta_rules(body) -> None:
+    on, off = int(body.realisasi_online or 0), int(body.realisasi_offline or 0)
+    if body.metode == "HL":
+        body.rencana_peserta = int(body.peserta_online or 0) + int(body.peserta_offline or 0)
+        if on + off > 0:
+            body.realisasi_peserta = on + off
+    elif body.metode == "BL":
+        if on + off > 0:
+            body.realisasi_peserta = max(on, off)
+    else:
+        body.realisasi_online = 0
+        body.realisasi_offline = 0
 
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
@@ -364,8 +384,7 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
     await check_instruktur_conflicts(body)
-    if body.metode == "HL":
-        body.rencana_peserta = int(body.peserta_online or 0) + int(body.peserta_offline or 0)
+    apply_peserta_rules(body)
     doc = body.model_dump()
     doc["status"] = "Draft"
     now = datetime.now(timezone.utc).isoformat()
@@ -466,8 +485,7 @@ async def update_training(tid: str, body: TrainingCreate, current=Depends(get_cu
     existing = await db.trainings.find_one({"_id": ObjectId(tid)})
     if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
-    if body.metode == "HL":
-        body.rencana_peserta = int(body.peserta_online or 0) + int(body.peserta_offline or 0)
+    apply_peserta_rules(body)
     doc = body.model_dump()
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})
@@ -762,6 +780,8 @@ async def _rekap_data(start: str, end: str):
             "angkatan": d.get("angkatan"),
             "rencana_peserta": d.get("rencana_peserta"),
             "realisasi_peserta": d.get("realisasi_peserta"),
+            "realisasi_online": d.get("realisasi_online") or 0,
+            "realisasi_offline": d.get("realisasi_offline") or 0,
             "ruang": room,
             "ruang_jadwal": d.get("ruang_jadwal", []) or [],
             "jp": d.get("jp"),
@@ -836,18 +856,19 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
     for ri, it in enumerate(data["items"], start=2):
         row = [ri - 1, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["metode"],
                it["tgl_mulai"], it["tgl_selesai"], it["angkatan"], it["rencana_peserta"], it["realisasi_peserta"],
+               *((it["realisasi_online"], it["realisasi_offline"]) if it["metode"] in ("BL", "HL") else ("-", "-")),
                it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-", it["instruktur_nip"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 16, 6, 13, 50, 36]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"
