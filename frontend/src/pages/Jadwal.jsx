@@ -474,8 +474,8 @@ export default function Jadwal() {
                 <SortHead k="jenis_diklat">Jenis</SortHead>
                 <SortHead k="metode">Metode</SortHead>
                 <TableHead className="text-center">Tautan</TableHead>
-                <TableHead className="text-center whitespace-nowrap">Srt Panggil</TableHead>
-                <TableHead className="text-center whitespace-nowrap">Srt Bantuan</TableHead>
+                <TableHead className="text-center whitespace-nowrap">Srt Peserta</TableHead>
+                <TableHead className="text-center whitespace-nowrap">Srt Instruktur</TableHead>
                 <SortHead k="tgl_mulai" className="whitespace-nowrap">Mulai</SortHead>
                 <SortHead k="tgl_selesai" className="whitespace-nowrap">Selesai</SortHead>
                 <TableHead className="text-center">Angk.</TableHead>
