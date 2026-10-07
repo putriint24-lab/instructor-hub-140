@@ -152,6 +152,7 @@ export default function Jadwal() {
   const [status, setStatus] = useState("ALL");
   const [honor, setHonor] = useState("ALL");
   const [q, setQ] = useState("");
+  const [surat, setSurat] = useState("ALL");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -185,9 +186,17 @@ export default function Jadwal() {
       default: return "";
     }
   };
+  const suratRows = useMemo(() => {
+    if (surat === "ALL") return rows;
+    const no = (v) => !(v || "").trim();
+    return rows.filter((r) =>
+      surat === "PANGGIL" ? no(r.no_surat_pemanggilan)
+        : surat === "BANTUAN" ? no(r.no_surat_bantuan_instruktur)
+          : no(r.no_surat_pemanggilan) || no(r.no_surat_bantuan_instruktur));
+  }, [rows, surat]);
   const sortedRows = useMemo(() => {
-    if (!sortKey) return rows;
-    const arr = [...rows];
+    if (!sortKey) return suratRows;
+    const arr = [...suratRows];
     arr.sort((a, b) => {
       const va = sortVal(a, sortKey), vb = sortVal(b, sortKey);
       const cmp = (typeof va === "number" && typeof vb === "number")
@@ -195,7 +204,7 @@ export default function Jadwal() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return arr;
-  }, [rows, sortKey, sortDir]);
+  }, [suratRows, sortKey, sortDir]);
   const SortHead = ({ k, children, className = "" }) => {
     const active = sortKey === k;
     const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
@@ -352,9 +361,9 @@ export default function Jadwal() {
 
   const toggleOne = (id) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  const allVisibleSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+  const allVisibleSelected = suratRows.length > 0 && suratRows.every((r) => selected.includes(r.id));
   const toggleAll = () =>
-    setSelected((s) => (allVisibleSelected ? s.filter((id) => !rows.some((r) => r.id === id)) : [...new Set([...s, ...rows.map((r) => r.id)])]));
+    setSelected((s) => (allVisibleSelected ? s.filter((id) => !suratRows.some((r) => r.id === id)) : [...new Set([...s, ...suratRows.map((r) => r.id)])]));
 
   const confirmBulkDelete = async () => {
     try {
@@ -422,6 +431,15 @@ export default function Jadwal() {
             <SelectItem value="Selesai">Selesai</SelectItem>
           </SelectContent>
         </Select>
+        <Select value={surat} onValueChange={setSurat}>
+          <SelectTrigger className="md:w-56 bg-card" data-testid="filter-surat"><SelectValue placeholder="Surat" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Surat</SelectItem>
+            <SelectItem value="ANY">Ada Surat Belum</SelectItem>
+            <SelectItem value="PANGGIL">Srt Panggil Belum</SelectItem>
+            <SelectItem value="BANTUAN">Srt Bantuan Belum</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Bulk action bar */}
@@ -469,7 +487,7 @@ export default function Jadwal() {
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
-              ) : rows.length === 0 ? (
+              ) : suratRows.length === 0 ? (
                 <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
               ) : (
                 sortedRows.map((r) => (
@@ -648,7 +666,7 @@ export default function Jadwal() {
         </div>
       </div>
 
-      <div className="text-sm text-muted-foreground">{rows.length} judul pembelajaran</div>
+      <div className="text-sm text-muted-foreground" data-testid="jadwal-count">{suratRows.length} judul pembelajaran</div>
 
       <TrainingFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSaved={load} />
 
