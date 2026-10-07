@@ -700,6 +700,29 @@ async def honor_notifications(current=Depends(get_current_user)):
     overdue = sum(1 for i in items if i["overdue"])
     return {"count": len(items), "overdue": overdue, "items": items}
 
+@api_router.get("/notifications/surat")
+async def surat_notifications(current=Depends(get_current_user)):
+    now = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
+    start, end = now.isoformat(), (now + timedelta(days=7)).isoformat()
+    docs = await db.trainings.find({"tgl_mulai": {"$gte": start, "$lte": end}}).sort("tgl_mulai", 1).to_list(1000)
+    items = []
+    for d in docs:
+        missing = []
+        if not (d.get("no_surat_pemanggilan") or "").strip():
+            missing.append("Srt Panggil")
+        if not (d.get("no_surat_bantuan_instruktur") or "").strip():
+            missing.append("Srt Bantuan")
+        if missing:
+            items.append({
+                "id": str(d["_id"]),
+                "nm_judul": d.get("nm_judul"),
+                "kode_judul": d.get("kode_judul"),
+                "tgl_mulai": d.get("tgl_mulai"),
+                "hari_lagi": (datetime.strptime(d["tgl_mulai"][:10], "%Y-%m-%d").date() - now).days,
+                "missing": missing,
+            })
+    return {"count": len(items), "items": items}
+
 @api_router.get("/dashboard/stats")
 async def dashboard_stats(current=Depends(get_current_user)):
     docs = await db.trainings.find({}).to_list(2000)

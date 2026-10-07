@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, testid: "nav-dashboard" },
@@ -29,11 +29,47 @@ const MASTER_GROUP = {
 
 const NAV_FLAT = [...NAV, ...MASTER_GROUP.children];
 
+function SuratReminder({ surat, onOpen }) {
+  if (!surat.count) return null;
+  return (
+    <div data-testid="notif-surat-section" className="border-b-4 border-border">
+      <div className="px-4 py-3 border-b border-border bg-rose-50 flex items-center gap-2">
+        <FileWarning className="h-4 w-4 text-rose-600" />
+        <span className="font-display font-semibold text-sm text-rose-700">Surat Belum · mulai ≤ 7 hari</span>
+        <Badge variant="outline" className="ml-auto bg-rose-100 text-rose-700 border-rose-200">{surat.count}</Badge>
+      </div>
+      <div className="max-h-60 overflow-y-auto divide-y divide-border">
+        {surat.items.map((it) => (
+          <button key={it.id} data-testid={`notif-surat-${it.id}`} onClick={onOpen}
+            className="w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-sm font-medium line-clamp-2">{it.nm_judul}</span>
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-rose-600">
+                {it.hari_lagi === 0 ? "Hari ini" : `H-${it.hari_lagi}`}
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+              Mulai: {formatTanggal(it.tgl_mulai)}
+              {it.missing.map((m) => (
+                <Badge key={m} variant="outline" className="bg-rose-100 text-rose-700 border-rose-200 text-[10px] py-0">{m} Belum</Badge>
+              ))}
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function NotificationBell() {
   const navigate = useNavigate();
   const [data, setData] = useState({ count: 0, items: [] });
+  const [surat, setSurat] = useState({ count: 0, items: [] });
 
-  const load = () => api.get("/notifications/honor").then((r) => setData(r.data)).catch(() => {});
+  const load = () => {
+    api.get("/notifications/honor").then((r) => setData(r.data)).catch(() => {});
+    api.get("/notifications/surat").then((r) => setSurat(r.data)).catch(() => {});
+  };
   useEffect(() => {
     load();
     const id = setInterval(load, 30000);
@@ -45,14 +81,15 @@ function NotificationBell() {
       <PopoverTrigger asChild>
         <button data-testid="notif-bell" className="relative h-9 w-9 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
           <Bell className="h-5 w-5 text-muted-foreground" />
-          {data.count > 0 && (
+          {data.count + surat.count > 0 && (
             <span data-testid="notif-count" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-white text-[10px] font-bold flex items-center justify-center">
-              {data.count}
+              {data.count + surat.count}
             </span>
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-96 p-0" align="end">
+      <PopoverContent className="w-96 p-0 max-h-[80vh] overflow-y-auto" align="end">
+        <SuratReminder surat={surat} onOpen={() => navigate("/jadwal")} />
         <div className="px-4 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
           <Wallet className="h-4 w-4 text-primary" />
           <span className="font-display font-semibold text-sm">Honor Belum Selesai</span>
