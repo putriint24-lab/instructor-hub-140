@@ -500,6 +500,9 @@ export default function Jadwal() {
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">
                       {r.nm_judul}
+                      {r.kelas_gabungan && (
+                        <Badge data-testid={`gabungan-badge-${r.id}`} variant="outline" className="ml-1.5 align-middle bg-orange-100 text-orange-700 border-orange-300 text-[10px] py-0">Kelas Gabungan</Badge>
+                      )}
                       {r.jenis_diklat === "PINJAM-SEWA" && (r.nama_penyewa || r.instansi_penyewa || r.kontak_penyewa) && (
                         <div data-testid={`penyewa-info-${r.id}`} className="mt-0.5 text-xs font-normal text-fuchsia-700">
                           Penyewa: {[r.nama_penyewa, r.instansi_penyewa].filter(Boolean).join(" · ") || "-"}

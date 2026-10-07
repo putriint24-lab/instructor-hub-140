@@ -143,6 +143,7 @@ class TrainingBase(BaseModel):
     nama_penyewa: str = ""
     instansi_penyewa: str = ""
     kontak_penyewa: str = ""
+    kelas_gabungan: bool = False
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -400,7 +401,7 @@ async def list_trainings(
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
-    if body.jenis_diklat == "PINJAM-SEWA":
+    if body.jenis_diklat == "PINJAM-SEWA" or body.kelas_gabungan:
         body.instruktur = []
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)
@@ -500,7 +501,7 @@ async def record_instruktur_history(training: dict, entry: dict, action: str, us
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
-    if body.jenis_diklat == "PINJAM-SEWA":
+    if body.jenis_diklat == "PINJAM-SEWA" or body.kelas_gabungan:
         body.instruktur = []
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
     validate_ruang_jadwal(body.ruang_jadwal, body.tgl_mulai, body.tgl_selesai)

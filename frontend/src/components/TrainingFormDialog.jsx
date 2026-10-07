@@ -21,7 +21,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0,
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false,
   link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
@@ -105,10 +105,11 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     set("ruang_jadwal", form.ruang_jadwal.filter((_, idx) => idx !== i));
 
   const roomConflicts = useMemo(() => {
+    if (form.kelas_gabungan) return [];
     const mine = (form.ruang_jadwal || []).filter((r) => r.ruang && r.tgl_mulai && r.tgl_selesai);
     if (!mine.length) return [];
     const tsv = (s) => { const d = new Date(s); return isNaN(d.getTime()) ? null : d.setHours(0, 0, 0, 0); };
-    const others = (allTrainings || []).filter((t) => t.id !== editing?.id);
+    const others = (allTrainings || []).filter((t) => t.id !== editing?.id && !t.kelas_gabungan);
     const seen = new Set();
     const out = [];
     mine.forEach((m) => {
@@ -130,7 +131,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       });
     });
     return out;
-  }, [form.ruang_jadwal, allTrainings, editing]);
+  }, [form.ruang_jadwal, form.kelas_gabungan, allTrainings, editing]);
 
   const onSelectInstruktur = (i, id) => {
     const m = masterInstruktur.find((x) => x.id === id);
@@ -176,7 +177,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     const effMulai = form.metode === "BL" ? (form.sesi_teori?.tgl_mulai || "") : form.tgl_mulai;
     const effSelesai = form.metode === "BL" ? (form.sesi_praktik?.tgl_selesai || "") : form.tgl_selesai;
     if (!effMulai || !effSelesai) return toast.error("Tanggal mulai & selesai wajib diisi");
-    const insList = isPinjamSewa(form) ? [] : form.instruktur;
+    const insList = isPinjamSewa(form) || form.kelas_gabungan ? [] : form.instruktur;
     if (insList.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
     if (insList.some((i) => instrukturJam(i) > 150))
       return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
@@ -222,7 +223,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       sesi_teori: { tgl_mulai: form.sesi_teori?.tgl_mulai || "", tgl_selesai: form.sesi_teori?.tgl_selesai || "" },
       sesi_praktik: { tgl_mulai: form.sesi_praktik?.tgl_mulai || "", tgl_selesai: form.sesi_praktik?.tgl_selesai || "" },
       jp: Number(form.jp) || 0,
-      instruktur: (isPinjamSewa(form) ? [] : form.instruktur).map((i) => {
+      kelas_gabungan: !!form.kelas_gabungan,
+      instruktur: (isPinjamSewa(form) || form.kelas_gabungan ? [] : form.instruktur).map((i) => {
         const per = (i.periode || []).filter((p) => p.tgl_mulai && p.tgl_selesai);
         const starts = per.map((p) => p.tgl_mulai);
         const ends = per.map((p) => p.tgl_selesai);
@@ -255,12 +257,22 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl p-0 gap-0 bg-card">
         <DialogHeader className="p-6 pb-4 border-b border-border">
-          <DialogTitle className="font-display text-xl">
-            {editing ? "Ubah Judul Pembelajaran" : "Tambah Judul Pembelajaran"}
-          </DialogTitle>
-          <DialogDescription>
-            Pilih judul & instruktur dari data master, lalu lengkapi detail jadwal.
-          </DialogDescription>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-3 pr-6">
+            <div className="space-y-1.5">
+              <DialogTitle className="font-display text-xl">
+                {editing ? "Ubah Judul Pembelajaran" : "Tambah Judul Pembelajaran"}
+              </DialogTitle>
+              <DialogDescription>
+                Pilih judul & instruktur dari data master, lalu lengkapi detail jadwal.
+              </DialogDescription>
+            </div>
+            <label data-testid="form-kelas-gabungan" title="Kelas yang digabung dengan kelas utama yang sedang berjalan"
+              className={`shrink-0 inline-flex items-center gap-2 cursor-pointer rounded-md border-2 px-3 py-2 text-sm font-semibold transition-colors ${form.kelas_gabungan ? "bg-orange-500 border-orange-500 text-white" : "bg-orange-50 border-orange-300 text-orange-700 hover:bg-orange-100"}`}>
+              <input type="checkbox" data-testid="form-kelas-gabungan-checkbox" className="h-4 w-4 accent-orange-600"
+                checked={!!form.kelas_gabungan} onChange={(e) => set("kelas_gabungan", e.target.checked)} />
+              Kelas Gabungan
+            </label>
+          </div>
         </DialogHeader>
 
         <ScrollArea className="max-h-[65vh]">
@@ -412,10 +424,12 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
             )}
 
             {/* Instruktur */}
-            {isPinjamSewa(form) ? (
+            {isPinjamSewa(form) || form.kelas_gabungan ? (
               <div data-testid="instruktur-sewa-disabled" className="border border-border rounded-md px-4 py-3 bg-muted/40 flex items-center gap-2 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
-                <span><span className="font-semibold text-foreground">Instruktur</span> tidak diisi untuk PINJAM-SEWA — tanggung jawab pihak penyewa.</span>
+                {form.kelas_gabungan && !isPinjamSewa(form)
+                  ? <span data-testid="instruktur-gabungan-info"><span className="font-semibold text-foreground">Instruktur</span> tidak diisi untuk Kelas Gabungan — pengajar mengikuti kelas utama.</span>
+                  : <span><span className="font-semibold text-foreground">Instruktur</span> tidak diisi untuk PINJAM-SEWA — tanggung jawab pihak penyewa.</span>}
               </div>
             ) : (
             <div className="border border-border rounded-md">

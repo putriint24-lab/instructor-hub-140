@@ -251,7 +251,7 @@ function WeekView({ rows, weekStart, setWeekStart, onSelect, onDayClick, roomFil
                 <div className="px-3 py-2 text-sm font-medium flex items-center bg-muted/30 border-r border-border">{room}</div>
                 {days.map((d, i) => {
                   const segs = segments.filter((s) => (s.ruang || "Tanpa Ruang") === room && inRange(d, s));
-                  const conflict = !isSharedRoom(room) && new Set(segs.map((s) => s.training.id)).size > 1;
+                  const conflict = !isSharedRoom(room) && new Set(segs.filter((s) => !s.training.kelas_gabungan).map((s) => s.training.id)).size > 1;
                   const isToday = toDate(d).getTime() === today;
                   return (
                     <div key={i} className={`min-h-[64px] p-1 border-l border-border space-y-1 ${conflict ? "bg-rose-50 ring-1 ring-inset ring-rose-300" : isToday ? "bg-primary/5" : ""}`}>

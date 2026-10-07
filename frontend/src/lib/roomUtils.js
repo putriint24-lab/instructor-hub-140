@@ -34,6 +34,7 @@ function ts(s) {
 export function detectRoomConflicts(trainings = []) {
   const byRoom = {};
   trainings.forEach((t) => {
+    if (t.kelas_gabungan) return;
     expandRoomSegments(t).forEach((seg) => {
       if (isSharedRoom(seg.ruang)) return;
       const s = ts(seg.tgl_mulai);
