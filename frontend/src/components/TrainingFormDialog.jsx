@@ -1,3 +1,4 @@
+import { KelasUtamaPicker } from "@/components/KelasUtamaPicker";
 import { AdministrasiFields, normalizeUrl, isPinjamSewa } from "@/components/AdministrasiFields";
 import { useEffect, useState, useMemo } from "react";
 import {
@@ -21,7 +22,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false,
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "",
   link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
@@ -224,6 +225,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       sesi_praktik: { tgl_mulai: form.sesi_praktik?.tgl_mulai || "", tgl_selesai: form.sesi_praktik?.tgl_selesai || "" },
       jp: Number(form.jp) || 0,
       kelas_gabungan: !!form.kelas_gabungan,
+      kelas_utama_id: form.kelas_gabungan ? (form.kelas_utama_id || "") : "",
       instruktur: (isPinjamSewa(form) || form.kelas_gabungan ? [] : form.instruktur).map((i) => {
         const per = (i.periode || []).filter((p) => p.tgl_mulai && p.tgl_selesai);
         const starts = per.map((p) => p.tgl_mulai);
@@ -424,6 +426,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
             )}
 
             {/* Instruktur */}
+            {form.kelas_gabungan && !isPinjamSewa(form) && (
+              <KelasUtamaPicker form={form} set={set} allTrainings={allTrainings} editingId={editing?.id} />
+            )}
             {isPinjamSewa(form) || form.kelas_gabungan ? (
               <div data-testid="instruktur-sewa-disabled" className="border border-border rounded-md px-4 py-3 bg-muted/40 flex items-center gap-2 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
