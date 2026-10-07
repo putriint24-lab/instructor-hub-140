@@ -198,7 +198,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Pilih Kelas Utama (`kelas_utama_id`): saat Kelas Gabungan dicentang muncul pemilih kelas utama (bukan gabungan/PINJAM-SEWA/diri sendiri). Memilih kelas utama menyalin ruang & tanggal ruang, dan menampilkan daftar instruktur kelas utama (nama, NIP, JP) read-only. Tooltip badge di Jadwal: "Gabung dengan: [kelas utama]".
 - Honor Kelas Gabungan mengikuti kelas utama: honor_status disalin saat simpan (honor_from_main) & disinkronkan ke semua kelas gabungan setiap kali honor kelas utama diproses/diubah/disimpan (sync_gabungan_honor). Klik badge honor kelas gabungan → info "mengikuti kelas utama" (tidak membuka dialog). Kelas gabungan dikecualikan dari notifikasi honor.
 - Tombol salin Kode Transaksi di dialog Pembayaran Per Instruktur.
-- Judul kolom Jadwal diganti: "Srt Panggil" → "Srt Peserta", "Srt Bantuan" → "Srt Instruktur" (label filter & notifikasi belum diubah). Export Rekap Periode + 5 kolom.
+- Judul kolom Jadwal diganti: "Srt Panggil" → "Srt Peserta", "Srt Bantuan" → "Srt Instruktur" (label filter "Srt Peserta Belum"/"Srt Instruktur Belum" & label pengingat di lonceng juga sudah disamakan). Export Rekap Periode + 5 kolom.
 - Kotak tanggal (Bulanan) & judul hari (Mingguan) bisa diklik → dialog "Kegiatan [tanggal]" berisi semua kegiatan hari itu (judul, jenis, tanggal, ruang hari itu, metode, mess, instruktur) + total mess; klik kegiatan membuka detail. Mengikuti filter aktif.
 
 ## Backlog / Future (P2, optional)

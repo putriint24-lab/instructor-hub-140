@@ -753,9 +753,9 @@ async def surat_notifications(current=Depends(get_current_user)):
     for d in docs:
         missing = []
         if not (d.get("no_surat_pemanggilan") or "").strip():
-            missing.append("Srt Panggil")
+            missing.append("Srt Peserta")
         if not (d.get("no_surat_bantuan_instruktur") or "").strip():
-            missing.append("Srt Bantuan")
+            missing.append("Srt Instruktur")
         if missing:
             items.append({
                 "id": str(d["_id"]),

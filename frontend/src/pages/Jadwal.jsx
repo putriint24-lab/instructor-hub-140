@@ -441,8 +441,8 @@ export default function Jadwal() {
           <SelectContent>
             <SelectItem value="ALL">Semua Surat</SelectItem>
             <SelectItem value="ANY">Ada Surat Belum</SelectItem>
-            <SelectItem value="PANGGIL">Srt Panggil Belum</SelectItem>
-            <SelectItem value="BANTUAN">Srt Bantuan Belum</SelectItem>
+            <SelectItem value="PANGGIL">Srt Peserta Belum</SelectItem>
+            <SelectItem value="BANTUAN">Srt Instruktur Belum</SelectItem>
           </SelectContent>
         </Select>
       </div>
