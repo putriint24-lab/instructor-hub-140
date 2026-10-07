@@ -35,6 +35,16 @@ export function AdministrasiFields({ form, set }) {
         <Field label="Korespondensi Bantuan Instruktur" k="korespondensi_bantuan_instruktur" form={form} set={set} placeholder="Unit/instansi tujuan & keterangan" testid="form-korespondensi-input" disabled={sewa} />
         <Field label="No. Surat Bantuan Instruktur" k="no_surat_bantuan_instruktur" form={form} set={set} placeholder="[nomor surat]" testid="form-no-surat-bantuan-input" disabled={sewa} />
       </div>
+      {sewa && (
+        <div data-testid="form-penyewa-section" className="rounded-md border border-fuchsia-200 bg-fuchsia-50/40 p-3 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-fuchsia-700">Data Penyewa</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Field label="Nama Penyewa" k="nama_penyewa" form={form} set={set} placeholder="Nama penanggung jawab" testid="form-nama-penyewa-input" />
+            <Field label="Instansi / Organisasi" k="instansi_penyewa" form={form} set={set} placeholder="Nama instansi" testid="form-instansi-penyewa-input" />
+            <Field label="Kontak Person" k="kontak_penyewa" form={form} set={set} placeholder="Nama & No. HP" testid="form-kontak-penyewa-input" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

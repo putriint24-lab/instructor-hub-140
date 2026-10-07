@@ -140,6 +140,9 @@ class TrainingBase(BaseModel):
     no_surat_pemanggilan: str = ""
     korespondensi_bantuan_instruktur: str = ""
     no_surat_bantuan_instruktur: str = ""
+    nama_penyewa: str = ""
+    instansi_penyewa: str = ""
+    kontak_penyewa: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -276,6 +279,10 @@ def apply_peserta_rules(body) -> None:
         body.no_surat_pemanggilan = ""
         body.korespondensi_bantuan_instruktur = ""
         body.no_surat_bantuan_instruktur = ""
+    else:
+        body.nama_penyewa = ""
+        body.instansi_penyewa = ""
+        body.kontak_penyewa = ""
 
 def serialize(doc: dict) -> dict:
     doc = dict(doc)
@@ -827,6 +834,9 @@ async def _rekap_data(start: str, end: str):
             "no_surat_pemanggilan": d.get("no_surat_pemanggilan") or "",
             "korespondensi_bantuan_instruktur": d.get("korespondensi_bantuan_instruktur") or "",
             "no_surat_bantuan_instruktur": d.get("no_surat_bantuan_instruktur") or "",
+            "nama_penyewa": d.get("nama_penyewa") or "",
+            "instansi_penyewa": d.get("instansi_penyewa") or "",
+            "kontak_penyewa": d.get("kontak_penyewa") or "",
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -895,7 +905,7 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
@@ -905,11 +915,12 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
                *((it["realisasi_online"], it["realisasi_offline"]) if it["metode"] in ("BL", "HL") else ("-", "-")),
                it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-", it["instruktur_nip"] or "-",
                it["link_wag"] or "-", it["link_zoom"] or "-", it["no_surat_pemanggilan"] or "-",
-               it["korespondensi_bantuan_instruktur"] or "-", it["no_surat_bantuan_instruktur"] or "-"]
+               it["korespondensi_bantuan_instruktur"] or "-", it["no_surat_bantuan_instruktur"] or "-",
+               it["nama_penyewa"] or "-", it["instansi_penyewa"] or "-", it["kontak_penyewa"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"

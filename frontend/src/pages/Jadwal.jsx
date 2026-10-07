@@ -498,7 +498,15 @@ export default function Jadwal() {
                         data-testid={`select-row-${r.id}`} aria-label="Pilih jadwal" />
                     </TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
-                    <TableCell className="font-medium">{r.nm_judul}</TableCell>
+                    <TableCell className="font-medium">
+                      {r.nm_judul}
+                      {r.jenis_diklat === "PINJAM-SEWA" && (r.nama_penyewa || r.instansi_penyewa || r.kontak_penyewa) && (
+                        <div data-testid={`penyewa-info-${r.id}`} className="mt-0.5 text-xs font-normal text-fuchsia-700">
+                          Penyewa: {[r.nama_penyewa, r.instansi_penyewa].filter(Boolean).join(" · ") || "-"}
+                          {r.kontak_penyewa && <span className="text-muted-foreground"> · CP: {r.kontak_penyewa}</span>}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {r.jenis_diklat
                         ? <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge>
