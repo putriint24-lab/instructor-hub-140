@@ -271,7 +271,12 @@ export default function Jadwal() {
       const fd = new FormData();
       fd.append("file", f);
       const { data } = await api.post("/jadwal/import", fd);
-      toast.success(`${data.imported} jadwal pembelajaran berhasil diimpor`);
+      if (data.imported > 0) toast.success(`${data.imported} jadwal pembelajaran berhasil diimpor. Lengkapi data lainnya melalui Edit Jadwal.`);
+      if (data.skipped > 0) {
+        toast.warning(`${data.skipped} baris dilewati`, { description: data.errors.slice(0, 5).join("\n"), duration: 12000 });
+      } else if (data.imported === 0) {
+        toast.info("Tidak ada baris data yang diimpor");
+      }
       load();
     } catch (err) {
       toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Gagal mengimpor file");

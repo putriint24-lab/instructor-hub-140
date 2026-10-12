@@ -1361,18 +1361,36 @@ async def clear_master_instruktur(current=Depends(get_current_user)):
     res = await db.master_instruktur.delete_many({})
     return {"deleted": res.deleted_count}
 
+BULAN_ID = {"januari": 1, "jan": 1, "februari": 2, "feb": 2, "pebruari": 2, "maret": 3, "mar": 3, "april": 4, "apr": 4,
+            "mei": 5, "juni": 6, "jun": 6, "juli": 7, "jul": 7, "agustus": 8, "agu": 8, "agt": 8, "ags": 8, "aug": 8,
+            "september": 9, "sep": 9, "sept": 9, "oktober": 10, "okt": 10, "oct": 10, "november": 11, "nov": 11, "nop": 11,
+            "desember": 12, "des": 12, "dec": 12, "may": 5, "january": 1, "february": 2, "march": 3, "june": 6,
+            "july": 7, "august": 8, "october": 10, "december": 12}
+
 def _parse_date(v):
+    import datetime as _dt
     if v is None or v == "":
         return ""
-    if isinstance(v, datetime):
+    if isinstance(v, _dt.datetime):
         return v.strftime("%Y-%m-%d")
+    if isinstance(v, _dt.date):
+        return v.isoformat()
+    if isinstance(v, (int, float)) and 20000 < float(v) < 80000:
+        return (_dt.date(1899, 12, 30) + _dt.timedelta(days=int(float(v)))).isoformat()
     s = str(v).strip()
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%m/%d/%Y", "%Y/%m/%d", "%d %m %Y"):
+    s = re.sub(r"[ T]\d{1,2}:\d{2}(:\d{2})?(\.\d+)?$", "", s).strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y/%m/%d", "%d %m %Y", "%d/%m/%y", "%d-%m-%y"):
         try:
             return datetime.strptime(s, fmt).strftime("%Y-%m-%d")
         except ValueError:
             continue
-    return s
+    m = re.match(r"^(\d{1,2})[\s\-/]+([A-Za-z]+)[\s\-/,]+(\d{4})$", s)
+    if m and m.group(2).lower() in BULAN_ID:
+        try:
+            return _dt.date(int(m.group(3)), BULAN_ID[m.group(2).lower()], int(m.group(1))).isoformat()
+        except ValueError:
+            return ""
+    return ""
 
 def _norm_metode(v):
     s = _norm_header(v)
@@ -1393,12 +1411,50 @@ def _norm_metode(v):
 
 @api_router.get("/jadwal/template")
 async def template_jadwal(current=Depends(get_current_user)):
-    return _template_response(
-        ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Durasi (JP)", "Metode", "Rencana Peserta"],
-        [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", "2026-02-01", "2026-02-05", 24, "DL", 25],
-         ["B.1.100.002.1", "DATA ANALYTICS DASAR", "2026-03-10", "2026-03-14", 40, "HL", 30]],
-        "Template Jadwal",
-        "template_jadwal_pembelajaran.xlsx",
+    import datetime as _dt
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Template Jadwal"
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    headers = ["Kode Pembelajaran", "Judul Pembelajaran", "Tanggal Mulai", "Tanggal Selesai", "Rencana Peserta"]
+    widths = [20, 50, 16, 16, 16]
+    for ci, h in enumerate(headers, 1):
+        c = ws.cell(1, ci, h)
+        c.fill = PatternFill("solid", fgColor="007AFF"); c.font = Font(color="FFFFFF", bold=True); c.border = border
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = widths[ci - 1]
+    examples = [["B.1.100.001.1", "TEKNIK ASESMEN RISIKO", _dt.date(2026, 2, 2), _dt.date(2026, 2, 6), 25],
+                ["B.1.100.002.1", "DATA ANALYTICS DASAR", _dt.date(2026, 3, 10), _dt.date(2026, 3, 13), 30]]
+    for ri, row in enumerate(examples, start=2):
+        for ci, v in enumerate(row, 1):
+            c = ws.cell(ri, ci, v); c.border = border
+            if ci in (3, 4):
+                c.number_format = "DD/MM/YYYY"
+    for ri in range(4, 501):
+        for ci in (3, 4):
+            ws.cell(ri, ci).number_format = "DD/MM/YYYY"
+    ws.freeze_panes = "A2"
+    info = wb.create_sheet("Petunjuk")
+    notes = [
+        "PETUNJUK IMPORT JADWAL PEMBELAJARAN",
+        "1. Isi data mulai baris ke-2 pada sheet 'Template Jadwal'. Jangan mengubah judul kolom di baris pertama.",
+        "2. Kolom wajib: Judul Pembelajaran, Tanggal Mulai, Tanggal Selesai.",
+        "3. Format tanggal: DD/MM/YYYY (contoh 02/02/2026). Juga diterima: 2026-02-02 atau 2 Februari 2026.",
+        "4. Tanggal Selesai tidak boleh lebih awal dari Tanggal Mulai.",
+        "5. Rencana Peserta diisi angka (boleh kosong = 0).",
+        "6. Data lain (jenis diklat, metode, ruang, instruktur, JP, dll.) dilengkapi melalui fitur Edit Jadwal.",
+        "7. Hapus 2 baris contoh sebelum mengimpor.",
+    ]
+    for i, n in enumerate(notes, 1):
+        info.cell(i, 1, n).font = Font(bold=(i == 1), size=13 if i == 1 else 11)
+    info.column_dimensions["A"].width = 110
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="template_jadwal_pembelajaran.xlsx"'},
     )
 
 def _norm_status(v):
@@ -1417,7 +1473,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
         wb = openpyxl.load_workbook(io.BytesIO(await file.read()), data_only=True)
     except Exception:
         raise HTTPException(status_code=400, detail="File tidak dapat dibaca. Pastikan format .xlsx")
-    ws = wb.active
+    ws = wb["Template Jadwal"] if "Template Jadwal" in wb.sheetnames else wb.worksheets[0]
     cols = {}
     for c in range(1, ws.max_column + 1):
         h = _norm_header(ws.cell(1, c).value)
@@ -1431,46 +1487,45 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             cols["mulai"] = c
         elif "selesai" in h or "akhir" in h:
             cols["selesai"] = c
-        elif "jp" in h or "durasi" in h:
-            cols["jp"] = c
-        elif "metode" in h or "metoda" in h:
-            cols["metode"] = c
-        elif "status" in h and "honor" not in h and "bayar" not in h:
-            cols["status"] = c
         elif "peserta" in h:
             cols["peserta"] = c
         elif "nama" in h and "nama" not in cols:
             cols["nama"] = c
-    if "nama" not in cols:
-        raise HTTPException(status_code=400, detail="Kolom 'Judul Pembelajaran' tidak ditemukan pada baris pertama")
+    missing_cols = [lbl for k, lbl in (("nama", "Judul Pembelajaran"), ("mulai", "Tanggal Mulai"), ("selesai", "Tanggal Selesai")) if k not in cols]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Kolom {', '.join(missing_cols)} tidak ditemukan pada baris pertama. Gunakan template terbaru.")
     now = datetime.now(timezone.utc).isoformat()
-    rows = []
+    rows, errors = [], []
     for r in range(2, ws.max_row + 1):
         nama = _val(ws.cell(r, cols["nama"]).value)
-        if not nama:
+        raw_m, raw_s = ws.cell(r, cols["mulai"]).value, ws.cell(r, cols["selesai"]).value
+        if not nama and raw_m in (None, "") and raw_s in (None, ""):
             continue
-        jp_raw = _val(ws.cell(r, cols["jp"]).value) if "jp" in cols else "0"
-        try:
-            jp = int(float(jp_raw)) if jp_raw else 0
-        except ValueError:
-            jp = 0
+        tm, ts = _parse_date(raw_m), _parse_date(raw_s)
+        if not nama:
+            errors.append(f"Baris {r}: Judul Pembelajaran kosong"); continue
+        if not tm or not ts:
+            errors.append(f"Baris {r}: format tanggal tidak terbaca (mulai '{raw_m}', selesai '{raw_s}')"); continue
+        if ts < tm:
+            errors.append(f"Baris {r}: Tanggal Selesai lebih awal dari Tanggal Mulai"); continue
         peserta_raw = _val(ws.cell(r, cols["peserta"]).value) if "peserta" in cols else "0"
         try:
             rencana = int(float(peserta_raw)) if peserta_raw else 0
         except ValueError:
-            rencana = 0
+            errors.append(f"Baris {r}: Rencana Peserta harus angka"); continue
         rows.append({
             "kode_judul": _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else "",
             "nm_judul": nama,
             "jenis_diklat": "",
-            "metode": _norm_metode(ws.cell(r, cols["metode"]).value) if "metode" in cols else "DL",
-            "tgl_mulai": _parse_date(ws.cell(r, cols["mulai"]).value) if "mulai" in cols else "",
-            "tgl_selesai": _parse_date(ws.cell(r, cols["selesai"]).value) if "selesai" in cols else "",
+            "metode": "",
+            "tgl_mulai": tm,
+            "tgl_selesai": ts,
             "angkatan": 1,
             "rencana_peserta": rencana,
             "realisasi_peserta": 0,
             "ruang": "",
-            "jp": jp,
+            "ruang_jadwal": [],
+            "jp": 0,
             "status": "Draft",
             "honor_status": "Belum Diproses",
             "instruktur": [],
@@ -1479,7 +1534,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
         })
     if rows:
         await db.trainings.insert_many(rows)
-    return {"imported": len(rows)}
+    return {"imported": len(rows), "skipped": len(errors), "errors": errors[:20]}
 
 @api_router.get("/kalender/export")
 async def export_kalender(year: int, month: int, room: Optional[str] = "ALL", instruktur: Optional[str] = "ALL", nip: Optional[str] = None, current=Depends(get_current_user)):
