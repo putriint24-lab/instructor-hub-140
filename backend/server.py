@@ -145,6 +145,8 @@ class TrainingBase(BaseModel):
     kontak_penyewa: str = ""
     kelas_gabungan: bool = False
     kelas_utama_id: str = ""
+    status_surat_peserta: str = ""
+    status_surat_instruktur: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -744,6 +746,31 @@ async def honor_notifications(current=Depends(get_current_user)):
     overdue = sum(1 for i in items if i["overdue"])
     return {"count": len(items), "overdue": overdue, "items": items}
 
+class SuratUpdate(BaseModel):
+    jenis: str
+    status: str
+    nomor: str = ""
+
+@api_router.patch("/trainings/{tid}/surat", response_model=Training)
+async def update_surat(tid: str, body: SuratUpdate, current=Depends(get_current_user)):
+    fields = {"peserta": ("no_surat_pemanggilan", "status_surat_peserta"),
+              "instruktur": ("no_surat_bantuan_instruktur", "status_surat_instruktur")}
+    if body.jenis not in fields or body.status not in ("Belum", "Diproses", "Sudah"):
+        raise HTTPException(status_code=400, detail="Jenis atau status surat tidak valid")
+    existing = await db.trainings.find_one({"_id": ObjectId(tid)})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    if existing.get("jenis_diklat") == "PINJAM-SEWA":
+        raise HTTPException(status_code=400, detail="Surat tidak berlaku untuk PINJAM-SEWA")
+    if body.status == "Sudah" and not body.nomor.strip():
+        raise HTTPException(status_code=400, detail="Nomor surat wajib diisi untuk status Sudah")
+    nomor_f, status_f = fields[body.jenis]
+    upd = {nomor_f: body.nomor.strip() if body.status == "Sudah" else "",
+           status_f: "" if body.status == "Belum" else body.status,
+           "updated_at": datetime.now(timezone.utc).isoformat()}
+    await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": upd})
+    return serialize(await db.trainings.find_one({"_id": ObjectId(tid)}))
+
 @api_router.get("/notifications/surat")
 async def surat_notifications(current=Depends(get_current_user)):
     now = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
@@ -753,9 +780,9 @@ async def surat_notifications(current=Depends(get_current_user)):
     for d in docs:
         missing = []
         if not (d.get("no_surat_pemanggilan") or "").strip():
-            missing.append("Srt Peserta")
+            missing.append("Srt Peserta Diproses" if d.get("status_surat_peserta") == "Diproses" else "Srt Peserta Belum")
         if not (d.get("no_surat_bantuan_instruktur") or "").strip():
-            missing.append("Srt Instruktur")
+            missing.append("Srt Instruktur Diproses" if d.get("status_surat_instruktur") == "Diproses" else "Srt Instruktur Belum")
         if missing:
             items.append({
                 "id": str(d["_id"]),

@@ -1,5 +1,5 @@
 import { TrainingLinks, copyText } from "@/components/TrainingLinks";
-import { SuratStatus } from "@/components/SuratStatus";
+import { SuratStatus, suratState } from "@/components/SuratStatus";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -188,11 +188,15 @@ export default function Jadwal() {
   };
   const suratRows = useMemo(() => {
     if (surat === "ALL") return rows;
-    const no = (v) => !(v || "").trim();
-    return rows.filter((r) => r.jenis_diklat !== "PINJAM-SEWA" && (
-      surat === "PANGGIL" ? no(r.no_surat_pemanggilan)
-        : surat === "BANTUAN" ? no(r.no_surat_bantuan_instruktur)
-          : no(r.no_surat_pemanggilan) || no(r.no_surat_bantuan_instruktur)));
+    const st = (r) => [suratState(r.no_surat_pemanggilan, r.status_surat_peserta), suratState(r.no_surat_bantuan_instruktur, r.status_surat_instruktur)];
+    return rows.filter((r) => {
+      if (r.jenis_diklat === "PINJAM-SEWA") return false;
+      const [p, b] = st(r);
+      if (surat === "PANGGIL") return p === "Belum";
+      if (surat === "BANTUAN") return b === "Belum";
+      if (surat === "DIPROSES") return p === "Diproses" || b === "Diproses";
+      return p === "Belum" || b === "Belum";
+    });
   }, [rows, surat]);
   const sortedRows = useMemo(() => {
     if (!sortKey) return suratRows;
@@ -443,6 +447,7 @@ export default function Jadwal() {
             <SelectItem value="ANY">Ada Surat Belum</SelectItem>
             <SelectItem value="PANGGIL">Srt Peserta Belum</SelectItem>
             <SelectItem value="BANTUAN">Srt Instruktur Belum</SelectItem>
+            <SelectItem value="DIPROSES">Ada Surat Diproses</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -534,10 +539,12 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell><TrainingLinks r={r} /></TableCell>
                     <TableCell className="text-center">
-                      <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-panggil-${r.id}`} title="No. Surat Pemanggilan Peserta" nomor={r.no_surat_pemanggilan} />
+                      <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-panggil-${r.id}`} title="No. Surat Pemanggilan Peserta" nomor={r.no_surat_pemanggilan}
+                        status={r.status_surat_peserta} tid={r.id} jenis="peserta" onUpdated={load} />
                     </TableCell>
                     <TableCell className="text-center">
                       <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-bantuan-${r.id}`} title="No. Surat Bantuan Instruktur" nomor={r.no_surat_bantuan_instruktur}
+                        status={r.status_surat_instruktur} tid={r.id} jenis="instruktur" onUpdated={load}
                         extra={{ label: "Korespondensi Bantuan Instruktur", value: r.korespondensi_bantuan_instruktur }} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>

@@ -51,7 +51,7 @@ function SuratReminder({ surat, onOpen }) {
             <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
               Mulai: {formatTanggal(it.tgl_mulai)}
               {it.missing.map((m) => (
-                <Badge key={m} variant="outline" className="bg-rose-100 text-rose-700 border-rose-200 text-[10px] py-0">{m} Belum</Badge>
+                <Badge key={m} variant="outline" className={`${m.endsWith("Diproses") ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-rose-100 text-rose-700 border-rose-200"} text-[10px] py-0`}>{m}</Badge>
               ))}
             </div>
           </button>
