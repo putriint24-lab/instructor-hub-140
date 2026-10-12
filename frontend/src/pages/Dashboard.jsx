@@ -3,6 +3,7 @@ import api from "@/lib/api";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
 } from "recharts";
+import { formatTanggal } from "@/lib/constants";
 import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Hourglass, BedDouble, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -166,6 +167,23 @@ export default function Dashboard() {
               <Bar dataKey="value" name="Peserta Menginap" radius={[6, 6, 0, 0]} fill="#F59E0B" />
             </BarChart>
           </ResponsiveContainer>
+        </div>
+      )}
+      {(stats.menginap_luar?.length || 0) > 0 && (
+        <div className="bg-card border border-border rounded-md p-6" data-testid="menginap-luar-card">
+          <h2 className="font-display text-lg font-semibold">Peserta Menginap di Luar UPDL</h2>
+          <p className="text-sm text-muted-foreground mb-4">Kelas ini tidak dihitung dalam penggunaan mess UPDL.</p>
+          <div className="divide-y divide-border">
+            {stats.menginap_luar.map((m) => (
+              <div key={m.id} data-testid={`menginap-luar-row-${m.id}`} className="py-2.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="font-medium">{m.nm_judul}</span>
+                <span className="text-muted-foreground text-xs">
+                  {formatTanggal(m.tgl_mulai)} – {formatTanggal(m.tgl_selesai)} · {m.peserta} peserta ·{" "}
+                  <span className="font-semibold text-violet-700">{m.lokasi}</span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

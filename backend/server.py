@@ -147,6 +147,8 @@ class TrainingBase(BaseModel):
     kelas_utama_id: str = ""
     status_surat_peserta: str = ""
     status_surat_instruktur: str = ""
+    menginap_luar: bool = False
+    lokasi_menginap: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -243,6 +245,8 @@ def compute_peserta(doc: dict):
         mess = int(doc.get("realisasi_peserta"))
     elif metode in ("BL", "HL") and int(doc.get("realisasi_offline") or 0) > 0:
         mess = int(doc.get("realisasi_offline"))
+    if doc.get("menginap_luar"):
+        mess = 0
     return online, offline, mess
 
 def _instr_pairs(d: dict) -> list:
@@ -406,6 +410,10 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     derive_instruktur_periode(body)
     if body.jenis_diklat == "PINJAM-SEWA" or body.kelas_gabungan:
         body.instruktur = []
+    if not body.menginap_luar:
+        body.lokasi_menginap = ""
+    elif not body.lokasi_menginap.strip():
+        raise HTTPException(status_code=400, detail="Lokasi menginap peserta wajib diisi")
     if not body.kelas_gabungan:
         body.kelas_utama_id = ""
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
@@ -526,6 +534,10 @@ async def update_training(tid: str, body: TrainingCreate, current=Depends(get_cu
     derive_instruktur_periode(body)
     if body.jenis_diklat == "PINJAM-SEWA" or body.kelas_gabungan:
         body.instruktur = []
+    if not body.menginap_luar:
+        body.lokasi_menginap = ""
+    elif not body.lokasi_menginap.strip():
+        raise HTTPException(status_code=400, detail="Lokasi menginap peserta wajib diisi")
     if not body.kelas_gabungan:
         body.kelas_utama_id = ""
     validate_instructors(body.instruktur, body.tgl_mulai, body.tgl_selesai)
@@ -822,7 +834,12 @@ async def dashboard_stats(current=Depends(get_current_user)):
     MONTHS_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
     mess_by_month: dict = {}
     total_mess = 0
+    menginap_luar = []
     for d in docs:
+        if d.get("menginap_luar"):
+            _, off, _ = compute_peserta({**d, "menginap_luar": False})
+            menginap_luar.append({"id": str(d["_id"]), "nm_judul": d.get("nm_judul"), "lokasi": d.get("lokasi_menginap") or "-",
+                                  "tgl_mulai": d.get("tgl_mulai"), "tgl_selesai": d.get("tgl_selesai"), "peserta": off})
         _, _, mess = compute_peserta(d)
         if mess <= 0:
             continue
@@ -845,6 +862,7 @@ async def dashboard_stats(current=Depends(get_current_user)):
         "total_jam_mengajar": total_jam_mengajar,
         "total_mess": total_mess,
         "mess_by_month": mess_series,
+        "menginap_luar": sorted(menginap_luar, key=lambda x: x["tgl_mulai"] or ""),
         "honor_belum": honor_belum,
         "honor_selesai": honor_selesai,
         "honor_overdue": honor_overdue,
@@ -897,6 +915,7 @@ async def _rekap_data(start: str, end: str):
             "nama_penyewa": d.get("nama_penyewa") or "",
             "instansi_penyewa": d.get("instansi_penyewa") or "",
             "kontak_penyewa": d.get("kontak_penyewa") or "",
+            "lokasi_menginap": (d.get("lokasi_menginap") or "") if d.get("menginap_luar") else "",
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -965,7 +984,7 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa", "Lokasi Menginap (Luar UPDL)"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
@@ -976,11 +995,11 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
                it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-", it["instruktur_nip"] or "-",
                it["link_wag"] or "-", it["link_zoom"] or "-", it["no_surat_pemanggilan"] or "-",
                it["korespondensi_bantuan_instruktur"] or "-", it["no_surat_bantuan_instruktur"] or "-",
-               it["nama_penyewa"] or "-", it["instansi_penyewa"] or "-", it["kontak_penyewa"] or "-"]
+               it["nama_penyewa"] or "-", it["instansi_penyewa"] or "-", it["kontak_penyewa"] or "-", it["lokasi_menginap"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30, 30]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"

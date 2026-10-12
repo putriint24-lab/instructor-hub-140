@@ -514,11 +514,19 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">
-                      {r.nm_judul}
+                      <button type="button" data-testid={`judul-edit-${r.id}`} onClick={() => openEdit(r)} title="Klik untuk edit jadwal"
+                        className="text-left hover:text-primary hover:underline underline-offset-2 transition-colors">
+                        {r.nm_judul}
+                      </button>
                       {r.kelas_gabungan && (
                         <Badge data-testid={`gabungan-badge-${r.id}`} variant="outline"
                           title={(() => { const u = rows.find((x) => x.id === r.kelas_utama_id); return u ? `Gabung dengan: ${u.nm_judul}` : "Kelas utama belum dipilih"; })()}
                           className="ml-1.5 align-middle bg-orange-100 text-orange-700 border-orange-300 text-[10px] py-0">Kelas Gabungan</Badge>
+                      )}
+                      {r.menginap_luar && (
+                        <div data-testid={`menginap-luar-${r.id}`} className="mt-0.5 text-xs font-normal text-violet-700">
+                          Menginap di luar UPDL: {r.lokasi_menginap || "-"}
+                        </div>
                       )}
                       {r.jenis_diklat === "PINJAM-SEWA" && (r.nama_penyewa || r.instansi_penyewa || r.kontak_penyewa) && (
                         <div data-testid={`penyewa-info-${r.id}`} className="mt-0.5 text-xs font-normal text-fuchsia-700">

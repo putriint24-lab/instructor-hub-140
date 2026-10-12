@@ -22,7 +22,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "",
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "",
   link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
@@ -179,6 +179,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     const effSelesai = form.metode === "BL" ? (form.sesi_praktik?.tgl_selesai || "") : form.tgl_selesai;
     if (!effMulai || !effSelesai) return toast.error("Tanggal mulai & selesai wajib diisi");
     const insList = isPinjamSewa(form) || form.kelas_gabungan ? [] : form.instruktur;
+    if (form.menginap_luar && !(form.lokasi_menginap || "").trim()) return toast.error("Isi lokasi menginap peserta");
     if (insList.some((i) => !i.nama.trim())) return toast.error("Pilih instruktur dari master untuk setiap baris");
     if (insList.some((i) => instrukturJam(i) > 150))
       return toast.error("Jam mengajar per instruktur maksimal 150 dalam satu judul pembelajaran");
@@ -226,6 +227,8 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       jp: Number(form.jp) || 0,
       kelas_gabungan: !!form.kelas_gabungan,
       kelas_utama_id: form.kelas_gabungan ? (form.kelas_utama_id || "") : "",
+      menginap_luar: !!form.menginap_luar,
+      lokasi_menginap: form.menginap_luar ? (form.lokasi_menginap || "").trim() : "",
       instruktur: (isPinjamSewa(form) || form.kelas_gabungan ? [] : form.instruktur).map((i) => {
         const per = (i.periode || []).filter((p) => p.tgl_mulai && p.tgl_selesai);
         const starts = per.map((p) => p.tgl_mulai);
@@ -268,12 +271,25 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 Pilih judul & instruktur dari data master, lalu lengkapi detail jadwal.
               </DialogDescription>
             </div>
+            <div className="shrink-0 flex flex-col items-stretch gap-2">
             <label data-testid="form-kelas-gabungan" title="Kelas yang digabung dengan kelas utama yang sedang berjalan"
-              className={`shrink-0 inline-flex items-center gap-2 cursor-pointer rounded-md border-2 px-3 py-2 text-sm font-semibold transition-colors ${form.kelas_gabungan ? "bg-orange-500 border-orange-500 text-white" : "bg-orange-50 border-orange-300 text-orange-700 hover:bg-orange-100"}`}>
+              className={`inline-flex items-center gap-2 cursor-pointer rounded-md border-2 px-3 py-2 text-sm font-semibold transition-colors ${form.kelas_gabungan ? "bg-orange-500 border-orange-500 text-white" : "bg-orange-50 border-orange-300 text-orange-700 hover:bg-orange-100"}`}>
               <input type="checkbox" data-testid="form-kelas-gabungan-checkbox" className="h-4 w-4 accent-orange-600"
                 checked={!!form.kelas_gabungan} onChange={(e) => set("kelas_gabungan", e.target.checked)} />
               Kelas Gabungan
             </label>
+            <label data-testid="form-menginap-luar" title="Peserta tidak memakai mess UPDL"
+              className={`inline-flex items-center gap-2 cursor-pointer rounded-md border-2 px-3 py-2 text-sm font-semibold transition-colors ${form.menginap_luar ? "bg-violet-600 border-violet-600 text-white" : "bg-violet-50 border-violet-300 text-violet-700 hover:bg-violet-100"}`}>
+              <input type="checkbox" data-testid="form-menginap-luar-checkbox" className="h-4 w-4 accent-violet-700"
+                checked={!!form.menginap_luar} onChange={(e) => set("menginap_luar", e.target.checked)} />
+              Peserta Menginap Di Luar UPDL
+            </label>
+            {form.menginap_luar && (
+              <Input data-testid="form-lokasi-menginap-input" value={form.lokasi_menginap || ""} autoFocus
+                onChange={(e) => set("lokasi_menginap", e.target.value)} placeholder="Lokasi menginap, mis. Hotel Horison *"
+                className="h-9 border-violet-300 focus-visible:ring-violet-500" />
+            )}
+            </div>
           </div>
         </DialogHeader>
 
