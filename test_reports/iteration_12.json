@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only verification of Link Zoom conditional-visibility fix in Tambah/Edit Judul Pembelajaran dialog. Reproduced on imported TEST_Zoom Import training (metode=''), confirmed all requested behaviors, and performed cleanup (deleted TEST_Zoom Import).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "empty_metode_shows_hint_and_hides_zoom_input": "PASS (form-link-zoom-hint visible, form-link-zoom-input absent)",
+    "metode_trigger_shows_placeholder_and_red_border": "PASS (text='Pilih metode pembelajaran', class contains 'border-rose-400')",
+    "save_blocked_with_empty_metode": "PASS (toast 'Pilih metode pembelajaran terlebih dahulu' shown)",
+    "metode_DL_shows_zoom_hides_hint": "PASS",
+    "metode_BL_shows_zoom": "PASS",
+    "metode_HL_shows_zoom": "PASS",
+    "metode_SL_hides_both": "PASS",
+    "metode_ICT_hides_both": "PASS",
+    "edit_save_persists_link_zoom": "PASS (toast 'Perubahan disimpan', row shows [data-testid=link-zoom-{id}] href=https://zoom.us/j/999)",
+    "regression_new_default_DL_shows_zoom": "PASS (Tambah dialog default metode='DL · Distance Learning', zoom input visible, hint absent)"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AdministrasiFields.jsx correctly gates zoom input and hint on form.metode; TrainingFormDialog.submit() both validates !form.metode and strips link_zoom for non-DL/BL/HL metodes before payload — matches spec.",
+    "Note: hint only renders when metode is strictly empty string; IHT (if ever added) + SL + ICT currently show nothing. Spec explicitly asks hint only for empty metode — behaviour matches."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100%"},
+  "test_credentials": "admin@plnupdlsemarang.com / Admin@2026 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Used existing seeded TEST_Zoom Import (id 6ace5925d1d4f899ab0de1d8); deleted at end of test via DELETE /api/trainings/{id} (HTTP 200).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Zoom field conditional-render behavior validated end-to-end on live preview URL. TEST_Zoom Import no longer in DB — re-seed if needed for future runs.",
+  "rca of the issue": "Original user bug: zoom input disappeared for imported trainings because import creates metode=''. Fix in AdministrasiFields.jsx: render zoom input when metode in [DL,BL,HL]; render hint when metode is empty. Fix in TrainingFormDialog.jsx: validate !form.metode on submit and only serialize link_zoom when metode is DL/BL/HL. Verified correct."
+}
