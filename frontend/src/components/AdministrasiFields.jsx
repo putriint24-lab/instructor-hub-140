@@ -31,6 +31,14 @@ export function AdministrasiFields({ form, set }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Field label="Link WAG Peserta" k="link_wag" form={form} set={set} placeholder="https://chat.whatsapp.com/..." testid="form-link-wag-input" />
         {zoom && <Field label="Link Zoom Pembelajaran" k="link_zoom" form={form} set={set} placeholder="https://zoom.us/j/..." testid="form-link-zoom-input" />}
+        {!form.metode && (
+          <div data-testid="form-link-zoom-hint" className="space-y-1.5">
+            <Label className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Link Zoom Pembelajaran</Label>
+            <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded px-2 py-2">
+              Pilih Metode terlebih dahulu. Link Zoom tersedia untuk metode DL, BL, dan HL.
+            </p>
+          </div>
+        )}
         <Field label="No. Surat Pemanggilan Peserta" k="no_surat_pemanggilan" form={form} set={set} placeholder="[nomor surat]" testid="form-no-surat-pemanggilan-input" disabled={sewa} />
         <Field label="Korespondensi Bantuan Instruktur" k="korespondensi_bantuan_instruktur" form={form} set={set} placeholder="Unit/instansi tujuan & keterangan" testid="form-korespondensi-input" disabled={sewa} />
         <Field label="No. Surat Bantuan Instruktur" k="no_surat_bantuan_instruktur" form={form} set={set} placeholder="[nomor surat]" testid="form-no-surat-bantuan-input" disabled={sewa} />

@@ -167,6 +167,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
   const submit = async () => {
     if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
+    if (!form.metode) return toast.error("Pilih metode pembelajaran terlebih dahulu");
     if (form.metode === "BL") {
       const t = form.sesi_teori || {}, p = form.sesi_praktik || {};
       if (!t.tgl_mulai || !t.tgl_selesai) return toast.error("Sesi Teori (DL · online) wajib diisi tanggalnya untuk metode BL");
@@ -317,9 +318,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-wider font-semibold">Metode</Label>
-                <Select value={form.metode} onValueChange={(v) => set("metode", v)}>
-                  <SelectTrigger data-testid="form-metode-select"><SelectValue /></SelectTrigger>
+                <Label className={`text-xs uppercase tracking-wider font-semibold ${!form.metode ? "text-rose-600" : ""}`}>Metode{!form.metode && " *"}</Label>
+                <Select value={form.metode || undefined} onValueChange={(v) => set("metode", v)}>
+                  <SelectTrigger data-testid="form-metode-select" className={!form.metode ? "border-rose-400" : ""}><SelectValue placeholder="Pilih metode pembelajaran" /></SelectTrigger>
                   <SelectContent>
                     {METODE_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o} · {METODE_LABEL[o]}</SelectItem>)}
                   </SelectContent>
