@@ -28,6 +28,9 @@ const EMPTY = {
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
 };
 
+const matchMaster = (list, f) =>
+  list.find((m) => f.kode_judul && m.kode_judul === f.kode_judul) || list.find((m) => f.nm_judul && m.nm_judul === f.nm_judul);
+
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -55,11 +58,15 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
           const names = (r.data || []).map((x) => x.nama_ruangan).filter(Boolean);
           const opts = names.some(isSharedRoom) ? names : [...names, "ONLINE ZOOM"];
           setRuangOptions(opts);
-          setForm((f) => ({
-            ...f,
-            ruang: opts.includes(f.ruang) ? f.ruang : "",
-            ruang_jadwal: (f.ruang_jadwal || []).map((x) => (opts.includes(x.ruang) ? x : { ...x, ruang: "" })),
-          }));
+          setForm((f) => {
+            const mj = matchMaster(j.data || [], f);
+            return {
+              ...f,
+              jp: mj && mj.total_jp > 0 ? mj.total_jp : f.jp,
+              ruang: opts.includes(f.ruang) ? f.ruang : "",
+              ruang_jadwal: (f.ruang_jadwal || []).map((x) => (opts.includes(x.ruang) ? x : { ...x, ruang: "" })),
+            };
+          });
         })
         .catch(() => {});
     }
@@ -72,12 +79,14 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     value: m.id, label: m.nip ? `${m.nama} · ${m.nip}` : m.nama,
   }));
 
-  const selectedJudulId = masterJudul.find((m) => m.nm_judul === form.nm_judul)?.id || "";
+  const masterMatch = matchMaster(masterJudul, form);
+  const selectedJudulId = masterMatch?.id || "";
+  const jpFromMaster = !!masterMatch && masterMatch.total_jp > 0;
 
   const onSelectJudul = (id) => {
     const m = masterJudul.find((x) => x.id === id);
     if (!m) return;
-    setForm((f) => ({ ...f, nm_judul: m.nm_judul, kode_judul: m.kode_judul, jp: m.total_jp || f.jp }));
+    setForm((f) => ({ ...f, nm_judul: m.nm_judul, kode_judul: m.kode_judul, jp: m.total_jp > 0 ? m.total_jp : f.jp }));
   };
 
   const addInstruktur = () => {
@@ -407,8 +416,12 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               )}
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">JP (Jam Pelajaran)</Label>
-                <Input data-testid="form-jp-input" type="number" min="0" value={form.jp}
+                <Input data-testid="form-jp-input" type="number" min="0" value={form.jp} readOnly={jpFromMaster}
+                  className={jpFromMaster ? "bg-muted/50 cursor-not-allowed" : ""}
                   onChange={(e) => set("jp", e.target.value)} />
+                <p data-testid="form-jp-info" className="text-[11px] text-muted-foreground">
+                  {jpFromMaster ? "Otomatis dari Master Judul" : !form.nm_judul ? "Terisi otomatis setelah judul dipilih" : "JP belum ada di Master Judul, isi manual"}
+                </p>
               </div>
             </div>
             <AdministrasiFields form={form} set={set} />

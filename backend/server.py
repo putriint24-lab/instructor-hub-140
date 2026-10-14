@@ -1514,6 +1514,9 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
     if missing_cols:
         raise HTTPException(status_code=400, detail=f"Kolom {', '.join(missing_cols)} tidak ditemukan pada baris pertama. Gunakan template terbaru.")
     now = datetime.now(timezone.utc).isoformat()
+    masters = await db.master_judul.find({}).to_list(5000)
+    jp_by_kode = {(m.get("kode_judul") or "").strip(): int(m.get("total_jp") or 0) for m in masters if m.get("kode_judul")}
+    jp_by_nama = {(m.get("nm_judul") or "").strip(): int(m.get("total_jp") or 0) for m in masters if m.get("nm_judul")}
     rows, errors = [], []
     for r in range(2, ws.max_row + 1):
         nama = _val(ws.cell(r, cols["nama"]).value)
@@ -1532,8 +1535,9 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             rencana = int(float(peserta_raw)) if peserta_raw else 0
         except ValueError:
             errors.append(f"Baris {r}: Rencana Peserta harus angka"); continue
+        kode = _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else ""
         rows.append({
-            "kode_judul": _val(ws.cell(r, cols["kode"]).value) if "kode" in cols else "",
+            "kode_judul": kode,
             "nm_judul": nama,
             "jenis_diklat": "",
             "metode": "",
@@ -1544,7 +1548,7 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
             "realisasi_peserta": 0,
             "ruang": "",
             "ruang_jadwal": [],
-            "jp": 0,
+            "jp": jp_by_kode.get(kode) or jp_by_nama.get(nama) or 0,
             "status": "Draft",
             "honor_status": "Belum Diproses",
             "instruktur": [],
