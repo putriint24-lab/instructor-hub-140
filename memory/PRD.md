@@ -204,7 +204,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Checkbox "Peserta Menginap Di Luar UPDL" (`menginap_luar`, `lokasi_menginap` wajib bila dicentang) di bawah Kelas Gabungan. Mess UPDL = 0 untuk kelas ini. Lokasi tampil di daftar Jadwal (bawah judul), detail Kalender & dialog harian, kartu Dashboard "Peserta Menginap di Luar UPDL", kolom export Rekap Periode.
 - Klik judul pembelajaran di daftar Jadwal membuka form Edit.
 - Fix Link Zoom "hilang": penyebabnya metode kosong (jadwal hasil import). Form kini menampilkan placeholder "Pilih metode pembelajaran" (label/border merah), petunjuk di posisi Link Zoom saat metode kosong, dan simpan diblokir bila metode kosong. Zoom tetap hanya untuk DL/BL/HL. Diverifikasi testing agent (iteration_12, 100%).
-- JP otomatis dari Master Judul: saat judul dipilih (atau saat edit, cocok berdasarkan kode lalu nama) JP diisi dari total_jp master dan kolom JP dikunci (read-only, info "Otomatis dari Master Judul"); bila master tidak punya JP, tetap bisa diisi manual. Import jadwal juga mengisi JP dari master (kode/nama). Export Rekap Periode + 5 kolom.
+- JP otomatis dari Master Judul: saat judul dipilih (atau saat edit, cocok berdasarkan kode lalu nama) JP diisi dari total_jp master dan kolom JP dikunci (read-only, info "Otomatis dari Master Judul"); bila master tidak punya JP, tetap bisa diisi manual. Import jadwal juga mengisi JP dari master (kode/nama).
+- Field "No. Surat Penugasan" (`no_surat_penugasan`) di form, kolom kanan tepat di bawah Jenis Diklat (sejajar Metode). Export Rekap Periode + 5 kolom.
 - Kotak tanggal (Bulanan) & judul hari (Mingguan) bisa diklik → dialog "Kegiatan [tanggal]" berisi semua kegiatan hari itu (judul, jenis, tanggal, ruang hari itu, metode, mess, instruktur) + total mess; klik kegiatan membuka detail. Mengikuti filter aktif.
 
 ## Backlog / Future (P2, optional)

@@ -22,7 +22,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "",
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "", no_surat_penugasan: "",
   link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
@@ -334,6 +334,11 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     {METODE_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o} · {METODE_LABEL[o]}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase tracking-wider font-semibold">No. Surat Penugasan</Label>
+                <Input data-testid="form-no-surat-penugasan-input" value={form.no_surat_penugasan || ""}
+                  onChange={(e) => set("no_surat_penugasan", e.target.value)} placeholder="[nomor surat penugasan]" />
               </div>
               {editing && (
                 <div className="space-y-1.5">

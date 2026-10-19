@@ -149,6 +149,7 @@ class TrainingBase(BaseModel):
     status_surat_instruktur: str = ""
     menginap_luar: bool = False
     lokasi_menginap: str = ""
+    no_surat_penugasan: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
