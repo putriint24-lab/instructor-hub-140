@@ -12,6 +12,7 @@ import MasterJudul from "@/pages/MasterJudul";
 import MasterInstruktur from "@/pages/MasterInstruktur";
 import MasterRuang from "@/pages/MasterRuang";
 import RekapHonor from "@/pages/RekapHonor";
+import Reschedule from "@/pages/Reschedule";
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -46,6 +47,7 @@ function App() {
               <Route path="kalender" element={<Kalender />} />
               <Route path="rekap" element={<Rekap />} />
               <Route path="rekap-honor" element={<RekapHonor />} />
+              <Route path="reschedule" element={<Reschedule />} />
               <Route path="master/judul" element={<MasterJudul />} />
               <Route path="master/instruktur" element={<MasterInstruktur />} />
               <Route path="master/ruang" element={<MasterRuang />} />

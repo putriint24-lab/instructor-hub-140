@@ -784,6 +784,101 @@ async def update_surat(tid: str, body: SuratUpdate, current=Depends(get_current_
     await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": upd})
     return serialize(await db.trainings.find_one({"_id": ObjectId(tid)}))
 
+class RescheduleBase(BaseModel):
+    nip: str
+    nama_peserta: str
+    unit_asal: str = ""
+    nm_judul: str
+    kode_judul: str = ""
+    training_semula_id: str = ""
+    semula_mulai: str
+    semula_selesai: str
+    training_baru_id: str = ""
+    baru_mulai: str
+    baru_selesai: str
+    alasan: str = ""
+
+def _validate_reschedule(b: RescheduleBase):
+    if not b.nip.strip() or not b.nama_peserta.strip() or not b.nm_judul.strip():
+        raise HTTPException(status_code=400, detail="NIP, Nama Peserta, dan Judul Pembelajaran wajib diisi")
+    if not all([b.semula_mulai, b.semula_selesai, b.baru_mulai, b.baru_selesai]):
+        raise HTTPException(status_code=400, detail="Tanggal jadwal semula dan terbaru wajib diisi")
+    if b.semula_selesai < b.semula_mulai or b.baru_selesai < b.baru_mulai:
+        raise HTTPException(status_code=400, detail="Tanggal selesai tidak boleh lebih awal dari tanggal mulai")
+
+async def _list_reschedule(year: Optional[int], q: Optional[str]):
+    query: dict = {}
+    if year:
+        y = str(year)
+        query["$or"] = [{"semula_mulai": {"$regex": f"^{y}"}}, {"baru_mulai": {"$regex": f"^{y}"}}]
+    docs = await db.reschedule.find(query).sort("semula_mulai", -1).to_list(5000)
+    items = [serialize(d) for d in docs]
+    if q:
+        s = q.lower()
+        items = [i for i in items if s in f"{i.get('nip','')} {i.get('nama_peserta','')} {i.get('nm_judul','')} {i.get('unit_asal','')}".lower()]
+    return items
+
+@api_router.get("/reschedule")
+async def list_reschedule(year: Optional[int] = None, q: Optional[str] = None, current=Depends(get_current_user)):
+    return await _list_reschedule(year, q)
+
+@api_router.post("/reschedule")
+async def create_reschedule(body: RescheduleBase, current=Depends(get_current_user)):
+    _validate_reschedule(body)
+    doc = body.model_dump()
+    doc["created_at"] = doc["updated_at"] = datetime.now(timezone.utc).isoformat()
+    res = await db.reschedule.insert_one(doc)
+    return serialize(await db.reschedule.find_one({"_id": res.inserted_id}))
+
+@api_router.put("/reschedule/{rid}")
+async def update_reschedule(rid: str, body: RescheduleBase, current=Depends(get_current_user)):
+    _validate_reschedule(body)
+    doc = body.model_dump()
+    doc["updated_at"] = datetime.now(timezone.utc).isoformat()
+    res = await db.reschedule.update_one({"_id": ObjectId(rid)}, {"$set": doc})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="Data reschedule tidak ditemukan")
+    return serialize(await db.reschedule.find_one({"_id": ObjectId(rid)}))
+
+@api_router.delete("/reschedule/{rid}")
+async def delete_reschedule(rid: str, current=Depends(get_current_user)):
+    await db.reschedule.delete_one({"_id": ObjectId(rid)})
+    return {"ok": True}
+
+@api_router.get("/reschedule/export")
+async def export_reschedule(year: Optional[int] = None, current=Depends(get_current_user)):
+    items = await _list_reschedule(year, None)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Rekap Reschedule"
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    ws.cell(1, 1, f"REKAP PESERTA RESCHEDULE{f' TAHUN {year}' if year else ''}").font = Font(bold=True, size=14, color="0A2463")
+    ws.merge_cells(start_row=3, start_column=6, end_row=3, end_column=7)
+    ws.merge_cells(start_row=3, start_column=8, end_row=3, end_column=9)
+    ws.cell(3, 6, "Jadwal Semula"); ws.cell(3, 8, "Jadwal Terbaru")
+    headers = ["No", "NIP", "Nama Peserta", "Unit Asal", "Judul Pembelajaran", "Mulai", "Selesai", "Mulai", "Selesai", "Alasan Reschedule"]
+    for ci, h in enumerate(headers, 1):
+        c = ws.cell(4, ci, h)
+        for cell in (c, ws.cell(3, ci)):
+            cell.fill = PatternFill("solid", fgColor="0A2463"); cell.font = Font(color="FFFFFF", bold=True)
+            cell.border = border; cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for ri, it in enumerate(items, start=5):
+        vals = [ri - 4, it.get("nip"), it.get("nama_peserta"), it.get("unit_asal") or "-", it.get("nm_judul"),
+                it.get("semula_mulai"), it.get("semula_selesai"), it.get("baru_mulai"), it.get("baru_selesai"), it.get("alasan") or "-"]
+        for ci, v in enumerate(vals, 1):
+            ws.cell(ri, ci, v).border = border
+    if not items:
+        ws.cell(5, 1, "Belum ada data reschedule.")
+    for ci, w in enumerate([5, 18, 28, 24, 44, 12, 12, 12, 12, 40], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    fname = f"rekap_peserta_reschedule{'_' + str(year) if year else ''}.xlsx"
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
 @api_router.get("/notifications/surat")
 async def surat_notifications(current=Depends(get_current_user)):
     now = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
