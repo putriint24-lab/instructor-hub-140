@@ -31,15 +31,23 @@ export default function Reschedule() {
   useEffect(() => { api.get("/trainings").then((r) => setTrainings(r.data || [])); }, []);
 
   const exportExcel = async () => {
-    const res = await api.get("/reschedule/export", { params: { year: year === "ALL" ? undefined : year }, responseType: "blob" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(res.data);
-    a.download = `rekap_peserta_reschedule${year === "ALL" ? "" : "_" + year}.xlsx`;
-    a.click();
+    try {
+      const res = await api.get("/reschedule/export", { params: { year: year === "ALL" ? undefined : year }, responseType: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(res.data);
+      a.download = `rekap_peserta_reschedule${year === "ALL" ? "" : "_" + year}.xlsx`;
+      a.click();
+    } catch {
+      toast.error("Gagal mengekspor rekap reschedule");
+    }
   };
   const remove = async () => {
-    await api.delete(`/reschedule/${toDelete.id}`);
-    toast.success("Data reschedule dihapus");
+    try {
+      await api.delete(`/reschedule/${toDelete.id}`);
+      toast.success("Data reschedule dihapus");
+    } catch {
+      toast.error("Gagal menghapus data reschedule");
+    }
     setToDelete(null);
     load();
   };

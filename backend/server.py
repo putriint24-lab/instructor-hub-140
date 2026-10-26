@@ -830,19 +830,27 @@ async def create_reschedule(body: RescheduleBase, current=Depends(get_current_us
     res = await db.reschedule.insert_one(doc)
     return serialize(await db.reschedule.find_one({"_id": res.inserted_id}))
 
+def _rs_oid(rid: str) -> ObjectId:
+    if not ObjectId.is_valid(rid):
+        raise HTTPException(status_code=404, detail="Data reschedule tidak ditemukan")
+    return ObjectId(rid)
+
 @api_router.put("/reschedule/{rid}")
 async def update_reschedule(rid: str, body: RescheduleBase, current=Depends(get_current_user)):
     _validate_reschedule(body)
+    oid = _rs_oid(rid)
     doc = body.model_dump()
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
-    res = await db.reschedule.update_one({"_id": ObjectId(rid)}, {"$set": doc})
+    res = await db.reschedule.update_one({"_id": oid}, {"$set": doc})
     if not res.matched_count:
         raise HTTPException(status_code=404, detail="Data reschedule tidak ditemukan")
-    return serialize(await db.reschedule.find_one({"_id": ObjectId(rid)}))
+    return serialize(await db.reschedule.find_one({"_id": oid}))
 
 @api_router.delete("/reschedule/{rid}")
 async def delete_reschedule(rid: str, current=Depends(get_current_user)):
-    await db.reschedule.delete_one({"_id": ObjectId(rid)})
+    res = await db.reschedule.delete_one({"_id": _rs_oid(rid)})
+    if not res.deleted_count:
+        raise HTTPException(status_code=404, detail="Data reschedule tidak ditemukan")
     return {"ok": True}
 
 @api_router.get("/reschedule/export")
@@ -865,9 +873,12 @@ async def export_reschedule(year: Optional[int] = None, current=Depends(get_curr
             cell.border = border; cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     for ri, it in enumerate(items, start=5):
         vals = [ri - 4, it.get("nip"), it.get("nama_peserta"), it.get("unit_asal") or "-", it.get("nm_judul"),
-                it.get("semula_mulai"), it.get("semula_selesai"), it.get("baru_mulai"), it.get("baru_selesai"), it.get("alasan") or "-"]
+                *[datetime.strptime(it[k][:10], "%Y-%m-%d") if it.get(k) else "-" for k in ("semula_mulai", "semula_selesai", "baru_mulai", "baru_selesai")],
+                it.get("alasan") or "-"]
         for ci, v in enumerate(vals, 1):
-            ws.cell(ri, ci, v).border = border
+            c = ws.cell(ri, ci, v); c.border = border
+            if 6 <= ci <= 9:
+                c.number_format = "DD/MM/YYYY"
     if not items:
         ws.cell(5, 1, "Belum ada data reschedule.")
     for ci, w in enumerate([5, 18, 28, 24, 44, 12, 12, 12, 12, 40], 1):

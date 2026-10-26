@@ -205,7 +205,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Klik judul pembelajaran di daftar Jadwal membuka form Edit.
 - Fix Link Zoom "hilang": penyebabnya metode kosong (jadwal hasil import). Form kini menampilkan placeholder "Pilih metode pembelajaran" (label/border merah), petunjuk di posisi Link Zoom saat metode kosong, dan simpan diblokir bila metode kosong. Zoom tetap hanya untuk DL/BL/HL. Diverifikasi testing agent (iteration_12, 100%).
 - JP otomatis dari Master Judul: saat judul dipilih (atau saat edit, cocok berdasarkan kode lalu nama) JP diisi dari total_jp master dan kolom JP dikunci (read-only, info "Otomatis dari Master Judul"); bila master tidak punya JP, tetap bisa diisi manual. Import jadwal juga mengisi JP dari master (kode/nama).
-- Field "No. Surat Penugasan" (`no_surat_penugasan`) di form, kolom kanan tepat di bawah Jenis Diklat (sejajar Metode). Export Rekap Periode + 5 kolom.
+- Field "No. Surat Penugasan" (`no_surat_penugasan`) di form, kolom kanan tepat di bawah Jenis Diklat (sejajar Metode).
+- Menu "Rekap Peserta Reschedule" (/reschedule, koleksi `reschedule`): NIP, Nama, Unit Asal, Judul (pilih Jadwal Semula dari daftar jadwal → judul & tanggal otomatis), Jadwal Terbaru (pilih jadwal lain dengan judul dasar sama, abaikan akhiran "periode N"; tanggal bisa diubah manual), Alasan. CRUD + pencarian + filter tahun + export Excel (tanggal DD/MM/YYYY). Diuji testing agent (iteration_13) lalu perbaikan: pencocokan judul periode, 404 untuk id tidak valid/tidak ada, try/catch export & hapus. Export Rekap Periode + 5 kolom.
 - Kotak tanggal (Bulanan) & judul hari (Mingguan) bisa diklik → dialog "Kegiatan [tanggal]" berisi semua kegiatan hari itu (judul, jenis, tanggal, ruang hari itu, metode, mess, instruktur) + total mess; klik kegiatan membuka detail. Mengikuti filter aktif.
 
 ## Backlog / Future (P2, optional)

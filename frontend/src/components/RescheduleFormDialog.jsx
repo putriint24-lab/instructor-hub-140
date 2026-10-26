@@ -34,13 +34,14 @@ export function RescheduleFormDialog({ open, onOpenChange, editing, trainings, o
     if (!t) return;
     setForm((f) => ({ ...f, training_semula_id: id, nm_judul: t.nm_judul, kode_judul: t.kode_judul || "",
       semula_mulai: t.tgl_mulai, semula_selesai: t.tgl_selesai,
-      ...(f.training_baru_id && trainings.find((x) => x.id === f.training_baru_id)?.nm_judul !== t.nm_judul ? { training_baru_id: "" } : {}) }));
+      ...(f.training_baru_id && base(trainings.find((x) => x.id === f.training_baru_id)?.nm_judul) !== base(t.nm_judul) ? { training_baru_id: "" } : {}) }));
   };
   const pickBaru = (id) => {
     const t = trainings.find((x) => x.id === id);
     if (t) setForm((f) => ({ ...f, training_baru_id: id, baru_mulai: t.tgl_mulai, baru_selesai: t.tgl_selesai }));
   };
-  const baruList = trainings.filter((t) => t.id !== form.training_semula_id && (!form.nm_judul || t.nm_judul === form.nm_judul));
+  const base = (s) => (s || "").replace(/\s*periode\s*\d*\s*$/i, "").trim().toLowerCase();
+  const baruList = trainings.filter((t) => t.id !== form.training_semula_id && (!form.nm_judul || base(t.nm_judul) === base(form.nm_judul)));
 
   const submit = async () => {
     setSaving(true);
