@@ -1,0 +1,80 @@
+[
+ {
+  "email": "pengajaran01@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 01",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$ttlm5H0cGBHaR0Lmy7xREOSKYb4je//k2TCE3g4ENBDbIF6BV1aqu"
+ },
+ {
+  "email": "pengajaran02@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 02",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$vHfza4k0MZZni2TR9j.SD.QKMPD.jHw0z9sZuE92NPkdZ6wA3yO2G"
+ },
+ {
+  "email": "pengajaran03@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 03",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$1KYvoDz/llAjsWBDLSIKduLSosil3uuTo24ClAePClVwp0wvCq3xK"
+ },
+ {
+  "email": "pengajaran04@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 04",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$eDXEs5Uj9ENGsEmgnVeBYeyD.jiEZAybWBVqPSNAJS2PD.3KAINa."
+ },
+ {
+  "email": "pengajaran05@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 05",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$g6BDGD9gAsFWOutLMLQTB.LMn74WMy/rkobwZvezEKbVu7Zt1wzsK"
+ },
+ {
+  "email": "pengajaran06@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 06",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$588T/wQS4FKpIf1TjD/6/u1GLI52KEIzICFncBGfD2.kKS1Ve/L.2"
+ },
+ {
+  "email": "pengajaran07@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 07",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$9ymtGYwDB6P4QMbYxnYcL.yZi/JFENMhzSp7Ku2VSSVN0lXzK3cEi"
+ },
+ {
+  "email": "pengajaran08@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 08",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$8qohoKHtB8VXT.SCWMee3.OH4F6Ej7cv2qv7v10x95gFGNMyqjBuC"
+ },
+ {
+  "email": "pengajaran09@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 09",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$YzEvxelHBm4KOdDbsZOXN.O/Zxi1/BlbMFjRnVS70TecbZLezP6Fi"
+ },
+ {
+  "email": "pengajaran10@plnupdlsemarang.com",
+  "name": "Bagian Pengajaran 10",
+  "role": "pengajaran",
+  "password_hash": "$2b$12$GMQxoc2n4//elgRkBU0e/O9z2o021n8u5cOdIvJkJh/ALI62FP9SO"
+ },
+ {
+  "email": "umum01@plnupdlsemarang.com",
+  "name": "Bagian Umum 01",
+  "role": "umum",
+  "password_hash": "$2b$12$u3tDUcgWDbbYoQTLw0Rq5OJUcV5XIplCqTW/XZKwhDOfLqC/KrHjG"
+ },
+ {
+  "email": "umum02@plnupdlsemarang.com",
+  "name": "Bagian Umum 02",
+  "role": "umum",
+  "password_hash": "$2b$12$VAcPgF8KV2ucXqktuq2uiupHpzTmPcrhwFjD7aPmdk3Yhxa/4ue7K"
+ },
+ {
+  "email": "umum03@plnupdlsemarang.com",
+  "name": "Bagian Umum 03",
+  "role": "umum",
+  "password_hash": "$2b$12$fVLNYLDWcGWn.9f3eWfmxuuWaBg6TYqdM.jChVHOylaskvkJaCiCy"
+ }
+]

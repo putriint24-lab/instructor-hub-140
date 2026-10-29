@@ -48,10 +48,11 @@ def verify_password(plain: str, hashed: str) -> bool:
     except Exception:
         return False
 
-def create_access_token(user_id: str, email: str) -> str:
+def create_access_token(user_id: str, email: str, token_version: int = 0) -> str:
     payload = {
         "sub": user_id,
         "email": email,
+        "ver": token_version,
         "exp": datetime.now(timezone.utc) + timedelta(days=7),
         "type": "access",
     }
@@ -68,6 +69,8 @@ async def get_current_user(
         user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
         if not user:
             raise HTTPException(status_code=401, detail="User tidak ditemukan")
+        if user.get("active") is False or payload.get("ver", 0) != user.get("token_version", 0):
+            raise HTTPException(status_code=401, detail="Sesi berakhir, silakan login kembali")
         user["id"] = str(user["_id"])
         user.pop("_id", None)
         user.pop("password_hash", None)
@@ -76,6 +79,11 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="Token kedaluwarsa")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Token tidak valid")
+
+async def require_admin(current=Depends(get_current_user)) -> dict:
+    if current.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mengelola akun")
+    return current
 
 # ------------------------------------------------------------------ models
 PyObjectId = Annotated[str, BeforeValidator(str)]
@@ -366,7 +374,9 @@ async def login(body: LoginRequest):
     user = await db.users.find_one({"email": email})
     if not user or not verify_password(body.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Email atau kata sandi salah")
-    token = create_access_token(str(user["_id"]), email)
+    if user.get("active") is False:
+        raise HTTPException(status_code=403, detail="Akun dinonaktifkan. Hubungi admin.")
+    token = create_access_token(str(user["_id"]), email, user.get("token_version", 0))
     return {
         "token": token,
         "user": {"id": str(user["_id"]), "email": user["email"], "name": user.get("name"), "role": user.get("role")},
@@ -375,6 +385,89 @@ async def login(body: LoginRequest):
 @api_router.get("/auth/me")
 async def me(current=Depends(get_current_user)):
     return current
+
+# ------------------------------------------------------------------ user management (admin)
+USER_ROLES = {"admin", "pengajaran", "umum"}
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    name: str
+    role: str
+
+class UserUpdate(BaseModel):
+    name: str
+    role: str
+    active: bool = True
+
+def _gen_password() -> str:
+    import secrets, string
+    al = string.ascii_letters + string.digits
+    return "".join(secrets.choice(al) for _ in range(10))
+
+def _user_out(u: dict) -> dict:
+    return {"id": str(u["_id"]), "email": u["email"], "name": u.get("name", ""), "role": u.get("role", ""),
+            "active": u.get("active", True), "created_at": u.get("created_at", "")}
+
+def _check_role(role: str):
+    if role not in USER_ROLES:
+        raise HTTPException(status_code=400, detail="Peran tidak valid")
+
+@api_router.get("/users")
+async def list_users(_=Depends(require_admin)):
+    rows = await db.users.find({}).sort("email", 1).to_list(1000)
+    return [_user_out(u) for u in rows]
+
+@api_router.post("/users")
+async def create_user(body: UserCreate, _=Depends(require_admin)):
+    _check_role(body.role)
+    email = body.email.lower()
+    if not body.name.strip():
+        raise HTTPException(status_code=400, detail="Nama wajib diisi")
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(status_code=400, detail="Email sudah terdaftar")
+    pw = _gen_password()
+    doc = {"email": email, "name": body.name.strip(), "role": body.role, "active": True,
+           "password_hash": hash_password(pw), "created_at": datetime.now(timezone.utc).isoformat()}
+    res = await db.users.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return {**_user_out(doc), "password": pw}
+
+async def _get_user_or_404(uid: str) -> dict:
+    try:
+        u = await db.users.find_one({"_id": ObjectId(uid)})
+    except Exception:
+        u = None
+    if not u:
+        raise HTTPException(status_code=404, detail="Akun tidak ditemukan")
+    return u
+
+@api_router.put("/users/{uid}")
+async def update_user(uid: str, body: UserUpdate, current=Depends(require_admin)):
+    _check_role(body.role)
+    u = await _get_user_or_404(uid)
+    if uid == current["id"] and (not body.active or body.role != "admin"):
+        raise HTTPException(status_code=400, detail="Tidak dapat menonaktifkan atau menurunkan peran akun sendiri")
+    upd = {"name": body.name.strip() or u.get("name", ""), "role": body.role, "active": body.active}
+    ops = {"$set": upd}
+    if not body.active:
+        ops["$inc"] = {"token_version": 1}
+    await db.users.update_one({"_id": u["_id"]}, ops)
+    return _user_out({**u, **upd})
+
+@api_router.post("/users/{uid}/reset-password")
+async def reset_user_password(uid: str, _=Depends(require_admin)):
+    u = await _get_user_or_404(uid)
+    pw = _gen_password()
+    await db.users.update_one({"_id": u["_id"]}, {"$set": {"password_hash": hash_password(pw)}, "$inc": {"token_version": 1}})
+    return {"email": u["email"], "password": pw}
+
+@api_router.delete("/users/{uid}")
+async def delete_user(uid: str, current=Depends(require_admin)):
+    u = await _get_user_or_404(uid)
+    if uid == current["id"]:
+        raise HTTPException(status_code=400, detail="Tidak dapat menghapus akun sendiri")
+    await db.users.delete_one({"_id": u["_id"]})
+    return {"ok": True}
 
 # ------------------------------------------------------------------ training routes
 @api_router.get("/trainings", response_model=List[Training])
@@ -2016,6 +2109,15 @@ async def seed_admin():
     elif not verify_password(pw, existing["password_hash"]):
         await db.users.update_one({"email": email}, {"$set": {"password_hash": hash_password(pw)}})
 
+async def seed_users():
+    path = ROOT_DIR / "users_seed.json"
+    if not path.exists():
+        return
+    for u in json.loads(path.read_text(encoding="utf-8")):
+        if await db.users.find_one({"email": u["email"]}) is None:
+            await db.users.insert_one({**u, "active": True, "created_at": datetime.now(timezone.utc).isoformat()})
+            logger.info("Seeded user %s", u["email"])
+
 async def seed_trainings():
     count = await db.trainings.count_documents({})
     if count > 0:
@@ -2082,6 +2184,7 @@ async def seed_masters():
 async def startup():
     await db.users.create_index("email", unique=True)
     await seed_admin()
+    await seed_users()
     await seed_trainings()
 
 @app.on_event("shutdown")

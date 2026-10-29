@@ -6,7 +6,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock, Users } from "lucide-react";
+
+const ROLE_NAME = { admin: "Admin", pengajaran: "Bagian Pengajaran", umum: "Bagian Umum" };
+const AKUN_NAV = { to: "/akun", label: "Kelola Akun", icon: Users, testid: "nav-akun" };
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, testid: "nav-dashboard" },
@@ -133,6 +136,9 @@ export default function Layout() {
   const location = useLocation();
   const masterActive = location.pathname.startsWith("/master");
   const [masterOpen, setMasterOpen] = useState(masterActive);
+  const isAdmin = user?.role === "admin";
+  const nav = isAdmin ? [...NAV, AKUN_NAV] : NAV;
+  const navFlat = isAdmin ? [...NAV_FLAT, AKUN_NAV] : NAV_FLAT;
 
   useEffect(() => {
     if (masterActive) setMasterOpen(true);
@@ -154,7 +160,7 @@ export default function Layout() {
           <span className="font-display font-bold tracking-tight">RENDIKLAT</span>
         </div>
         <nav className="flex-1 px-3 py-5 space-y-1">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
@@ -225,7 +231,7 @@ export default function Layout() {
             <NotificationBell />
             <div className="text-right hidden sm:block">
               <div className="text-sm font-semibold leading-tight">{user?.name || "Admin"}</div>
-              <div className="text-xs text-muted-foreground">{user?.email}</div>
+              <div className="text-xs text-muted-foreground" data-testid="header-user-role">{ROLE_NAME[user?.role] || user?.role} · {user?.email}</div>
             </div>
             <div className="h-9 w-9 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center font-display font-semibold">
               {(user?.name || "A").charAt(0)}
@@ -245,7 +251,7 @@ export default function Layout() {
 
         {/* Mobile nav */}
         <nav className="md:hidden flex gap-1 px-3 py-2 border-b border-border bg-card overflow-x-auto">
-          {NAV_FLAT.map((n) => (
+          {navFlat.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}

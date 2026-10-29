@@ -13,6 +13,13 @@ import MasterInstruktur from "@/pages/MasterInstruktur";
 import MasterRuang from "@/pages/MasterRuang";
 import RekapHonor from "@/pages/RekapHonor";
 import Reschedule from "@/pages/Reschedule";
+import KelolaAkun from "@/pages/KelolaAkun";
+
+function AdminRoute({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== "admin") return <Navigate to="/" replace />;
+  return children;
+}
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -51,6 +58,7 @@ function App() {
               <Route path="master/judul" element={<MasterJudul />} />
               <Route path="master/instruktur" element={<MasterInstruktur />} />
               <Route path="master/ruang" element={<MasterRuang />} />
+              <Route path="akun" element={<AdminRoute><KelolaAkun /></AdminRoute>} />
             </Route>
           </Routes>
         </BrowserRouter>
