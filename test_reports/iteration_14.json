@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the 13 seeded staff accounts and admin-only Kelola Akun (user management). Backend: 24/24 pytest pass. All 13 staff logins return the correct role. Non-admins get 403 on every /api/users* route but can still use trainings/dashboard/me. Admin can list (14), create (generated 10-char password), get 400 on duplicate/invalid role/blank name, edit, deactivate (login 403, old token 401) and re-activate, reset password (old pw 401, new works, old token 401), delete (404 after), and is blocked (400) from deactivating, demoting or deleting their own account. Frontend: admin sees nav-akun; table shows 14 accounts; full add, password dialog, copy, search, toggle, edit, reset and delete UI flow works; self row has the switch disabled, no delete button, and the role select disabled. Pengajaran and umum users don't see nav-akun, /akun redirects to /, the header shows the role, and jadwal/reschedule/master pages load. Fixed one bug: the copy button threw an uncaught Clipboard NotAllowedError, which brought up the runtime error overlay and blocked the page.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/auth/login", "issue": "No brute-force lockout (7 failed attempts all return 401, never 429). Not part of this feature."},
+      {"endpoint": "CORS", "issue": "allow_origins defaults to '*' (CORS_ORIGINS env). Acceptable for Bearer-token auth, but not explicit origins."},
+      {"endpoint": "seed_admin", "issue": "Resets the existing admin's password to the seed value if it differs (startup code: elif not verify_password -> update). An admin password change gets reverted on restart. This goes against the auth playbook rule that seeding must never change an existing admin's password."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PasswordDialog copy button", "issue": "navigator.clipboard.writeText was not awaited or caught. When clipboard permission was denied, an uncaught NotAllowedError showed the runtime error overlay and blocked all clicks, and the 'Disalin' toast appeared even on failure. FIXED by testing agent (async try/catch + execCommand fallback + error toast).", "selector": "[data-testid=copy-password-btn]", "priority": "HIGH (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Kelola Akun mobile 390px", "issues": ["The page doesn't overflow, but the table scrolls sideways inside its container, so the Status switch and Aksi buttons start off-screen. Consider a card layout on mobile or hiding the Email column."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_user_management.py", "/app/test_reports/pytest/pytest_user_mgmt.xml"],
+  "action_items": [
+    "Update /app/memory/test_credentials.md with the 13 staff account emails and passwords (it currently lists only admin; the passwords exist only in /tmp/plain_accounts.txt, which is temporary)",
+    "Optional: stop seed_admin from overwriting an existing admin's password",
+    "Optional: mobile-friendly layout for the Kelola Akun table"
+  ],
+  "critical_code_review_comments": [
+    "seed_admin overwrites a changed admin password on every restart",
+    "Changing a role via PUT does not bump token_version. That's fine, because the role is read from the DB on every request.",
+    "Staff passwords are documented only in /tmp/plain_accounts.txt, which can be lost"
+  ],
+  "updated_files": ["/app/frontend/src/components/UserDialogs.jsx", "/app/backend/tests/test_user_management.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% (after copy-button fix)"},
+  "seed_data_creation": "Temporary test_*@plnupdlsemarang.com / TEST_* users were created and all deleted. The final count is 14 users, all active.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Staff passwords are in /tmp/plain_accounts.txt (also hardcoded in tests/test_user_management.py). Run: REACT_APP_BACKEND_URL=... pytest tests/test_user_management.py. The test_ui@ user was created and deleted via the UI."
+}

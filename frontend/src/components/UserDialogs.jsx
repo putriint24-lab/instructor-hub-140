@@ -63,9 +63,25 @@ export function UserFormDialog({ form, onClose, onSave, self }) {
 }
 
 export function PasswordDialog({ data, onClose }) {
-  const copy = () => {
-    navigator.clipboard.writeText(`Email: ${data.email}\nPassword: ${data.password}`);
-    toast.success("Disalin");
+  const copy = async () => {
+    const text = `Email: ${data.email}\nPassword: ${data.password}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Disalin");
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) toast.success("Disalin");
+        else toast.error("Gagal menyalin, salin manual");
+      } catch {
+        toast.error("Gagal menyalin, salin manual");
+      }
+    }
   };
   return (
     <Dialog open={!!data} onOpenChange={(o) => !o && onClose()}>

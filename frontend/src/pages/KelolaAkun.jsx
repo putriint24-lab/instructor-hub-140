@@ -15,8 +15,8 @@ const err = (e) => toast.error(formatApiErrorDetail(e.response?.data?.detail) ||
 function UserRow({ u, self, onEdit, onToggle, onReset, onDelete }) {
   return (
     <TableRow data-testid={`user-row-${u.id}`} className={u.active ? "" : "opacity-60"}>
-      <TableCell className="font-medium">{u.name}</TableCell>
-      <TableCell className="font-mono text-xs">{u.email}</TableCell>
+      <TableCell className="font-medium">{u.name}<div className="sm:hidden font-mono text-[11px] text-muted-foreground">{u.email}</div></TableCell>
+      <TableCell className="hidden sm:table-cell font-mono text-xs">{u.email}</TableCell>
       <TableCell><Badge variant="outline" className={ROLE_COLOR[u.role]}>{ROLE_LABEL[u.role] || u.role}</Badge></TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export default function KelolaAkun() {
       <div className="border border-border rounded-md bg-card overflow-x-auto">
         <Table>
           <TableHeader className="bg-muted/60">
-            <TableRow><TableHead>Nama</TableHead><TableHead>Email</TableHead><TableHead>Bagian</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Aksi</TableHead></TableRow>
+            <TableRow><TableHead>Nama</TableHead><TableHead className="hidden sm:table-cell">Email</TableHead><TableHead>Bagian</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Aksi</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {shown.map((u) => (

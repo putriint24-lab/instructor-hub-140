@@ -209,7 +209,15 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Menu "Rekap Peserta Reschedule" (/reschedule, koleksi `reschedule`): NIP, Nama, Unit Asal, Judul (pilih Jadwal Semula dari daftar jadwal → judul & tanggal otomatis), Jadwal Terbaru (pilih jadwal lain dengan judul dasar sama, abaikan akhiran "periode N"; tanggal bisa diubah manual), Alasan. CRUD + pencarian + filter tahun + export Excel (tanggal DD/MM/YYYY). Diuji testing agent (iteration_13) lalu perbaikan: pencocokan judul periode, 404 untuk id tidak valid/tidak ada, try/catch export & hapus. Export Rekap Periode + 5 kolom.
 - Kotak tanggal (Bulanan) & judul hari (Mingguan) bisa diklik → dialog "Kegiatan [tanggal]" berisi semua kegiatan hari itu (judul, jenis, tanggal, ruang hari itu, metode, mess, instruktur) + total mess; klik kegiatan membuka detail. Mengikuti filter aktif.
 
+## 2026-10-29 — Akun Pengguna & Kelola Akun
+- Permintaan: "Buatkan akun untuk akses ke aplikasi ini dengan rincian sebagai berikut : - bagian pengajaran sebanyak 10 buah - bagian umum sebanyak 3 buah".
+- Peran: admin, pengajaran, umum. Pengajaran & Umum = semua menu kecuali Kelola Akun.
+- 13 akun (pengajaran01–10@, umum01–03@plnupdlsemarang.com, password acak) di-seed dari backend/users_seed.json (hash bcrypt, insert-only saat startup → ikut ke production saat publish).
+- Menu admin "Kelola Akun" (/akun): tambah (password otomatis), ubah nama/bagian, aktif/nonaktif, reset password, hapus; tidak bisa menonaktifkan/menghapus akun sendiri. Nonaktif/reset membatalkan sesi lama (token_version). Diuji testing agent (iteration_14, 100%).
+
 ## Backlog / Future (P2, optional)
+- seed_admin mengembalikan password admin ke nilai .env setiap restart (perilaku lama).
+- Batasan percobaan login (brute-force lockout).
 - Ganti native date input dengan shadcn Calendar untuk konsistensi.
 - Single source of truth untuk STATUS_BAYAR_OPTIONS (saat ini duplikat di Jadwal.jsx & constants.js).
 - Refactor server.py (>1100 baris) jika ada penambahan besar berikutnya.
