@@ -499,6 +499,84 @@ async def list_trainings(
         result = [r for r in result if r["status"] == status]
     return result
 
+# ------------------------------------------------------------------ activity log
+LOG_FIELDS = {
+    "kode_judul": "Kode Judul", "nm_judul": "Judul", "jenis_diklat": "Jenis Diklat", "metode": "Metode",
+    "tgl_mulai": "Tanggal Mulai", "tgl_selesai": "Tanggal Selesai", "angkatan": "Angkatan", "jp": "JP",
+    "rencana_peserta": "Rencana Peserta", "realisasi_peserta": "Realisasi Peserta",
+    "realisasi_online": "Realisasi Online", "realisasi_offline": "Realisasi Offline",
+    "peserta_online": "Rencana Online", "peserta_offline": "Rencana Offline",
+    "sesi_teori": "Sesi Teori", "sesi_praktik": "Sesi Praktik", "ruang": "Ruang", "ruang_jadwal": "Jadwal Ruang",
+    "instruktur": "Instruktur", "link_wag": "Link WAG", "link_zoom": "Link Zoom",
+    "no_surat_penugasan": "No. Surat Penugasan", "no_surat_pemanggilan": "No. Srt Peserta",
+    "status_surat_peserta": "Status Srt Peserta", "korespondensi_bantuan_instruktur": "Korespondensi Bantuan Instruktur",
+    "no_surat_bantuan_instruktur": "No. Srt Instruktur", "status_surat_instruktur": "Status Srt Instruktur",
+    "nama_penyewa": "Nama Penyewa", "instansi_penyewa": "Instansi Penyewa", "kontak_penyewa": "Kontak Penyewa",
+    "kelas_gabungan": "Kelas Gabungan", "kelas_utama_id": "Kelas Utama", "menginap_luar": "Menginap di Luar UPDL",
+    "lokasi_menginap": "Lokasi Menginap", "status": "Status", "honor_status": "Status Honor",
+}
+
+def _log_val(field: str, v) -> str:
+    if field == "instruktur":
+        return ", ".join(f"{i.get('nama', '')}" + (f" ({i.get('nip')})" if i.get("nip") else "") for i in (v or []))
+    if field == "ruang_jadwal":
+        return "; ".join(f"{r.get('ruang', '')} {r.get('tgl_mulai', '')}–{r.get('tgl_selesai', '')}" for r in (v or []))
+    if isinstance(v, dict):
+        return " ".join(str(x) for x in v.values() if x not in (None, "", 0))
+    if isinstance(v, bool):
+        return "Ya" if v else "Tidak"
+    return "" if v is None else str(v)
+
+def diff_training(old: dict, new: dict) -> list:
+    out = []
+    for f, label in LOG_FIELDS.items():
+        if f not in new:
+            continue
+        a, b = _log_val(f, old.get(f)), _log_val(f, new.get(f))
+        if a.strip() != b.strip() and not (a in ("", "0", "Tidak") and b in ("", "0", "Tidak")):
+            out.append({"field": label, "from": a, "to": b})
+    return out
+
+async def log_activity(user: dict, action: str, training: dict, changes: Optional[list] = None, detail: str = ""):
+    await db.activity_log.insert_one({
+        "training_id": str(training.get("_id", "")),
+        "nm_judul": training.get("nm_judul", ""),
+        "tgl_mulai": training.get("tgl_mulai", ""),
+        "action": action,
+        "detail": detail,
+        "changes": changes or [],
+        "user_email": user.get("email", ""),
+        "user_name": user.get("name", ""),
+        "user_role": user.get("role", ""),
+        "at": datetime.now(timezone.utc).isoformat(),
+    })
+
+LOG_ACTIONS = ["Tambah", "Edit", "Hapus", "Import", "Status Honor", "Pembayaran Honor", "Status Surat"]
+
+@api_router.get("/activity-log")
+async def list_activity_log(q: Optional[str] = None, action: Optional[str] = None, user: Optional[str] = None,
+                            date_from: Optional[str] = None, date_to: Optional[str] = None,
+                            skip: int = 0, limit: int = 50, current=Depends(get_current_user)):
+    query: dict = {}
+    if q:
+        query["nm_judul"] = {"$regex": re.escape(q), "$options": "i"}
+    if action and action != "ALL":
+        query["action"] = action
+    if user and user != "ALL":
+        query["user_email"] = user
+    if date_from or date_to:
+        rng = {}
+        if date_from:
+            rng["$gte"] = date_from
+        if date_to:
+            rng["$lte"] = date_to + "T99"
+        query["at"] = rng
+    limit = max(1, min(limit, 200))
+    total = await db.activity_log.count_documents(query)
+    rows = await db.activity_log.find(query, {"_id": 0}).sort("at", -1).skip(max(0, skip)).limit(limit).to_list(limit)
+    users = await db.activity_log.distinct("user_email")
+    return {"total": total, "items": rows, "users": sorted(users), "actions": LOG_ACTIONS}
+
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
@@ -522,6 +600,7 @@ async def create_training(body: TrainingCreate, current=Depends(get_current_user
     doc["updated_at"] = now
     res = await db.trainings.insert_one(doc)
     created = await db.trainings.find_one({"_id": res.inserted_id})
+    await log_activity(current, "Tambah", created)
     return serialize(created)
 
 @api_router.post("/trainings/bulk-delete")
@@ -534,7 +613,10 @@ async def bulk_delete_trainings(body: BulkDeleteRequest, current=Depends(get_cur
             continue
     if not oids:
         return {"deleted": 0}
+    gone = await db.trainings.find({"_id": {"$in": oids}}, {"nm_judul": 1, "tgl_mulai": 1}).to_list(len(oids))
     res = await db.trainings.delete_many({"_id": {"$in": oids}})
+    for g in gone:
+        await log_activity(current, "Hapus", g, detail="Hapus massal")
     await db.honor_history.delete_many({"training_id": {"$in": body.ids}})
     await db.honor_instruktur_history.delete_many({"training_id": {"$in": body.ids}})
     return {"deleted": res.deleted_count}
@@ -645,6 +727,9 @@ async def update_training(tid: str, body: TrainingCreate, current=Depends(get_cu
     await honor_from_main(doc)
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": doc})
+    changes = diff_training(existing, doc)
+    if changes:
+        await log_activity(current, "Edit", {**existing, **doc}, changes)
     await sync_gabungan_honor(tid)
     old_honor = existing.get("honor_status", "Belum Diproses")
     if doc.get("honor_status") != old_honor:
@@ -654,9 +739,11 @@ async def update_training(tid: str, body: TrainingCreate, current=Depends(get_cu
 
 @api_router.delete("/trainings/{tid}")
 async def delete_training(tid: str, current=Depends(get_current_user)):
-    res = await db.trainings.delete_one({"_id": ObjectId(tid)})
-    if res.deleted_count == 0:
+    existing = await db.trainings.find_one({"_id": ObjectId(tid)})
+    if not existing:
         raise HTTPException(status_code=404, detail="Judul pembelajaran tidak ditemukan")
+    await db.trainings.delete_one({"_id": existing["_id"]})
+    await log_activity(current, "Hapus", existing)
     await db.honor_history.delete_many({"training_id": tid})
     await db.honor_instruktur_history.delete_many({"training_id": tid})
     return {"ok": True}
@@ -675,6 +762,7 @@ async def update_honor(tid: str, body: HonorUpdate, current=Depends(get_current_
     )
     if body.honor_status != old_honor:
         await record_honor_history(existing, old_honor, body.honor_status, current, body.catatan)
+        await log_activity(current, "Status Honor", existing, [{"field": "Status Honor", "from": old_honor, "to": body.honor_status}], body.catatan or "")
     await sync_gabungan_honor(tid)
     updated = await db.trainings.find_one({"_id": ObjectId(tid)})
     return serialize(updated)
@@ -787,6 +875,11 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
     )
     for entry, action in changed_entries:
         await record_instruktur_history(existing, entry, action, current, pic)
+    pay_changes = [{"field": f"Honor {e['nama']}", "from": "", "to": f"{e.get('status_bayar', '')} {e.get('kode_transaksi', '')}".strip()} for e, _a in changed_entries]
+    if new_status != old_honor:
+        pay_changes.insert(0, {"field": "Status Honor", "from": old_honor, "to": new_status})
+    if pay_changes:
+        await log_activity(current, "Pembayaran Honor", existing, pay_changes, f"PIC: {pic}")
     if new_status != old_honor:
         kode_gabungan = "; ".join(f"{e['nama']}:{e['kode_transaksi']} ({e['status_bayar']})" for e in pembayaran if e["diproses"])
         await record_honor_history(
@@ -875,6 +968,12 @@ async def update_surat(tid: str, body: SuratUpdate, current=Depends(get_current_
            status_f: "" if body.status == "Belum" else body.status,
            "updated_at": datetime.now(timezone.utc).isoformat()}
     await db.trainings.update_one({"_id": ObjectId(tid)}, {"$set": upd})
+    label = "Srt Peserta" if body.jenis == "peserta" else "Srt Instruktur"
+    old_st = existing.get(status_f) or ("Sudah" if existing.get(nomor_f) else "Belum")
+    old_txt = old_st + (f" ({existing.get(nomor_f)})" if existing.get(nomor_f) else "")
+    new_txt = body.status + (f" ({upd[nomor_f]})" if upd[nomor_f] else "")
+    if old_txt != new_txt:
+        await log_activity(current, "Status Surat", existing, [{"field": label, "from": old_txt, "to": new_txt}])
     return serialize(await db.trainings.find_one({"_id": ObjectId(tid)}))
 
 class RescheduleBase(BaseModel):
@@ -1757,6 +1856,8 @@ async def import_jadwal(file: UploadFile = File(...), current=Depends(get_curren
         })
     if rows:
         await db.trainings.insert_many(rows)
+        for r in rows:
+            await log_activity(current, "Import", r, detail=f"File: {file.filename}")
     return {"imported": len(rows), "skipped": len(errors), "errors": errors[:20]}
 
 @api_router.get("/kalender/export")
@@ -2183,6 +2284,7 @@ async def seed_masters():
 @app.on_event("startup")
 async def startup():
     await db.users.create_index("email", unique=True)
+    await db.activity_log.create_index([("at", -1)])
     await seed_admin()
     await seed_users()
     await seed_trainings()

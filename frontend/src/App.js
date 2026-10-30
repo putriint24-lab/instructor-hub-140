@@ -14,6 +14,7 @@ import MasterRuang from "@/pages/MasterRuang";
 import RekapHonor from "@/pages/RekapHonor";
 import Reschedule from "@/pages/Reschedule";
 import KelolaAkun from "@/pages/KelolaAkun";
+import Riwayat from "@/pages/Riwayat";
 
 function AdminRoute({ children }) {
   const { user } = useAuth();
@@ -58,6 +59,7 @@ function App() {
               <Route path="master/judul" element={<MasterJudul />} />
               <Route path="master/instruktur" element={<MasterInstruktur />} />
               <Route path="master/ruang" element={<MasterRuang />} />
+              <Route path="riwayat" element={<Riwayat />} />
               <Route path="akun" element={<AdminRoute><KelolaAkun /></AdminRoute>} />
             </Route>
           </Routes>
