@@ -1,0 +1,36 @@
+{
+  "summary": "Tested the Riwayat Perubahan Data (activity log) feature on the backend and the frontend. Backend: 10/10 pytest tests passed. They cover Tambah, Edit (only the fields that changed; no log when nothing changed), Hapus (single and bulk 'Hapus massal'), Import per row with training_id, Status Surat (peserta/instruktur from->to; no log when the status is the same), Status Honor (with catatan as detail), Pembayaran Honor (Status Honor change, per-instructor entry, 'PIC: ...' detail), the filters q/action/user/date_from/date_to/ALL, skip/limit pagination, newest-first order, regex-safe search, and access by the admin, pengajaran and umum roles (401/403 without a token). Frontend: nav-riwayat is visible for the umum and pengajaran accounts. A real UI edit of a TEST_ training (Rencana Peserta 12->33) was logged with exactly one change and no extra changes from the form payload. Also checked in the UI: the list, all filters, pagination with 57 entries (50 + 7; prev/next disabled correctly), the empty state, and the mobile 390px layout (no horizontal overflow). All TEST_ trainings and activity_log entries were cleaned up.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/activity-log date_from/date_to", "issue": "The date filter compares the UTC ISO 'at' string. Users are in WIB (UTC+7) and the UI shows local time, so a change made between 00:00 and 06:59 WIB falls under the previous day and drops out of a single-day filter. Fix: convert date_from/date_to from local time (+07:00) to UTC before querying."},
+      {"endpoint": "POST /api/trainings/{id}/honor/process", "issue": "The per-instructor 'Honor <nama>' change always has from='' (shown as '(kosong)'), even when an already processed period is edited ('Diubah'). It should show the previous status_bayar/kode_transaksi."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Riwayat Perubahan filters", "issues": ["log-date-from/log-date-to use the browser's native date input (shows mm/dd/yyyy, which does not match the Indonesian locale) instead of the shadcn Calendar/Popover date picker", "The date inputs have no visible labels (only a title tooltip)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_activity_log.py", "/app/test_reports/pytest/pytest_activity_log.xml"],
+  "action_items": [
+    "(minor) Convert the activity-log date filter range from WIB to UTC",
+    "(minor) Fill the 'from' value for changed honor payment entries in the Pembayaran Honor log",
+    "(minor) Replace the native date inputs on Riwayat with the shadcn date picker and add labels"
+  ],
+  "critical_code_review_comments": [
+    "log_activity runs after the DB write and is not transactional. If the log insert fails, the change is saved but not logged. Acceptable, but consider try/except so a log error does not return 500 after a successful write.",
+    "bulk-delete and import call log_activity in a loop (one insert per row). Use insert_many for large imports.",
+    "list_activity_log calls distinct('user_email') over the whole collection on every request. This is fine now but grows with log size; it needs an index on user_email or caching.",
+    "There is no retention or cleanup policy for activity_log.",
+    "server.py is ~2300 lines and should be split into routers (activity log, trainings, honor, master, import/export)."
+  ],
+  "updated_files": ["/app/backend/tests/test_activity_log.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Temporary TEST_LOG_* / TEST_UI_RIWAYAT trainings and 57 log entries. All were deleted afterwards (trainings and activity_log entries with nm_judul ^TEST_). The activity_log collection is now empty (0 entries), as it was before this test apart from the test data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Activity log regression: run test_activity_log.py with REACT_APP_BACKEND_URL exported. It cleans up its trainings, but its activity_log rows remain; delete them with nm_judul ^TEST_ through motor. Credentials are in /app/memory/test_credentials.md. Honor process payloads use pembayaran[].periode[] with diproses/kode_transaksi/status_bayar."
+}

@@ -100,8 +100,12 @@ export default function Riwayat() {
           </SelectContent>
         </Select>
         <div className="flex gap-2">
-          <Input type="date" data-testid="log-date-from" value={f.date_from} onChange={(e) => set("date_from", e.target.value)} className="bg-card" title="Dari tanggal" />
-          <Input type="date" data-testid="log-date-to" value={f.date_to} onChange={(e) => set("date_to", e.target.value)} className="bg-card" title="Sampai tanggal" />
+          <label className="flex-1 min-w-0 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Dari
+            <Input type="date" data-testid="log-date-from" value={f.date_from} onChange={(e) => set("date_from", e.target.value)} className="bg-card mt-0.5 w-full min-w-0 px-2" />
+          </label>
+          <label className="flex-1 min-w-0 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Sampai
+            <Input type="date" data-testid="log-date-to" value={f.date_to} onChange={(e) => set("date_to", e.target.value)} className="bg-card mt-0.5 w-full min-w-0 px-2" />
+          </label>
         </div>
       </div>
       <div className="bg-card border border-border rounded-md">

@@ -215,6 +215,10 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - 13 akun (pengajaran01–10@, umum01–03@plnupdlsemarang.com, password acak) di-seed dari backend/users_seed.json (hash bcrypt, insert-only saat startup → ikut ke production saat publish).
 - Menu admin "Kelola Akun" (/akun): tambah (password otomatis), ubah nama/bagian, aktif/nonaktif, reset password, hapus; tidak bisa menonaktifkan/menghapus akun sendiri. Nonaktif/reset membatalkan sesi lama (token_version). Diuji testing agent (iteration_14, 100%).
 
+## 2026-10-30 — Riwayat Perubahan Data
+- Menu "Riwayat Perubahan" (/riwayat, semua akun). Koleksi `activity_log` mencatat Tambah, Edit (hanya kolom yang berubah, dari→ke), Hapus (termasuk hapus massal), Import (per baris), Status Surat, Status Honor, Pembayaran Honor beserta nama/email/bagian akun & waktu.
+- Filter judul, aksi, akun, rentang tanggal (WIB), paginasi 50/halaman. Diuji testing agent (iteration_15, 100%); perbaikan sesudahnya: filter tanggal berbasis WIB, nilai lama pada perubahan pembayaran honor, label tanggal.
+
 ## Backlog / Future (P2, optional)
 - seed_admin mengembalikan password admin ke nilai .env setiap restart (perilaku lama).
 - Batasan percobaan login (brute-force lockout).

@@ -566,10 +566,15 @@ async def list_activity_log(q: Optional[str] = None, action: Optional[str] = Non
         query["user_email"] = user
     if date_from or date_to:
         rng = {}
-        if date_from:
-            rng["$gte"] = date_from
-        if date_to:
-            rng["$lte"] = date_to + "T99"
+        wib = timezone(timedelta(hours=7))
+        try:
+            if date_from:
+                rng["$gte"] = datetime.fromisoformat(date_from).replace(tzinfo=wib).astimezone(timezone.utc).isoformat()
+            if date_to:
+                end = datetime.fromisoformat(date_to).replace(tzinfo=wib) + timedelta(days=1)
+                rng["$lt"] = end.astimezone(timezone.utc).isoformat()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Format tanggal tidak valid")
         query["at"] = rng
     limit = max(1, min(limit, 200))
     total = await db.activity_log.count_documents(query)
@@ -838,6 +843,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
                         "nilai_bruto": pentry["nilai_bruto"],
                         "tgl_mulai_mengajar": pentry["tgl_mulai"],
                         "tgl_selesai_mengajar": pentry["tgl_selesai"],
+                        "_from": f"{old_pp.get('status_bayar', '')} {old_pp.get('kode_transaksi', '')}".strip() if (old_pp and was) else "",
                     }, "Diproses" if (old_pp is None or not was) else "Diubah"))
         any_proc = len(proc_status) > 0
         agg_status = (proc_status[0] if len(set(proc_status)) == 1 else "Dibayar Sebagian") if proc_status else "Tidak Dibayar"
@@ -875,7 +881,7 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
     )
     for entry, action in changed_entries:
         await record_instruktur_history(existing, entry, action, current, pic)
-    pay_changes = [{"field": f"Honor {e['nama']}", "from": "", "to": f"{e.get('status_bayar', '')} {e.get('kode_transaksi', '')}".strip()} for e, _a in changed_entries]
+    pay_changes = [{"field": f"Honor {e['nama']}", "from": e.get("_from", ""), "to": f"{e.get('status_bayar', '')} {e.get('kode_transaksi', '')}".strip()} for e, _a in changed_entries]
     if new_status != old_honor:
         pay_changes.insert(0, {"field": "Status Honor", "from": old_honor, "to": new_status})
     if pay_changes:
