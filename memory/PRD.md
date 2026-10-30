@@ -218,6 +218,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 ## 2026-10-30 — Riwayat Perubahan Data
 - Menu "Riwayat Perubahan" (/riwayat, semua akun). Koleksi `activity_log` mencatat Tambah, Edit (hanya kolom yang berubah, dari→ke), Hapus (termasuk hapus massal), Import (per baris), Status Surat, Status Honor, Pembayaran Honor beserta nama/email/bagian akun & waktu.
 - Filter judul, aksi, akun, rentang tanggal (WIB), paginasi 50/halaman. Diuji testing agent (iteration_15, 100%); perbaikan sesudahnya: filter tanggal berbasis WIB, nilai lama pada perubahan pembayaran honor, label tanggal.
+- 2026-10-30: Export Excel Riwayat Perubahan (GET /api/activity-log/export) mengikuti filter aktif (judul, aksi, akun, tanggal WIB); kolom No, Waktu (WIB), Aksi, Judul, Tgl Mulai Jadwal, Nama Akun, Email, Bagian, Rincian Perubahan, Keterangan; baris info filter + waktu cetak, header beku & autofilter.
 
 ## Backlog / Future (P2, optional)
 - seed_admin mengembalikan password admin ke nilai .env setiap restart (perilaku lama).

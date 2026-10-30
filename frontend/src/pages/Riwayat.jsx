@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { History, Search, ArrowRight } from "lucide-react";
+import { History, Search, ArrowRight, FileDown } from "lucide-react";
 import { formatTanggal } from "@/lib/constants";
 import { toast } from "sonner";
 
@@ -73,12 +73,35 @@ export default function Riwayat() {
     return () => clearTimeout(t);
   }, [load, f.q]);
 
+  const [exporting, setExporting] = useState(false);
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const params = { ...f };
+      Object.keys(params).forEach((k) => { if (params[k] === "" || params[k] === "ALL") delete params[k]; });
+      const res = await api.get("/activity-log/export", { params, responseType: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(res.data);
+      a.download = `riwayat_perubahan_${f.date_from || "awal"}_${f.date_to || "sekarang"}.xlsx`;
+      a.click();
+    } catch {
+      toast.error("Gagal mengekspor riwayat perubahan");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const pages = Math.max(1, Math.ceil(data.total / PAGE));
   return (
     <div className="space-y-6" data-testid="riwayat-page">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2"><History className="h-7 w-7 text-primary" /> Riwayat Perubahan Data</h1>
-        <p className="text-muted-foreground mt-1">Catatan siapa yang menambah, mengubah, atau menghapus jadwal pembelajaran.</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2"><History className="h-7 w-7 text-primary" /> Riwayat Perubahan Data</h1>
+          <p className="text-muted-foreground mt-1">Catatan siapa yang menambah, mengubah, atau menghapus jadwal pembelajaran.</p>
+        </div>
+        <Button variant="outline" onClick={exportExcel} disabled={exporting} data-testid="log-export-btn" className="gap-2 shrink-0">
+          <FileDown className="h-4 w-4" /> {exporting ? "Mengekspor..." : "Export Excel"}
+        </Button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
         <div className="relative md:col-span-2">

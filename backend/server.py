@@ -557,6 +557,65 @@ LOG_ACTIONS = ["Tambah", "Edit", "Hapus", "Import", "Status Honor", "Pembayaran 
 async def list_activity_log(q: Optional[str] = None, action: Optional[str] = None, user: Optional[str] = None,
                             date_from: Optional[str] = None, date_to: Optional[str] = None,
                             skip: int = 0, limit: int = 50, current=Depends(get_current_user)):
+    query = _log_query(q, action, user, date_from, date_to)
+    limit = max(1, min(limit, 200))
+    total = await db.activity_log.count_documents(query)
+    rows = await db.activity_log.find(query, {"_id": 0}).sort("at", -1).skip(max(0, skip)).limit(limit).to_list(limit)
+    users = await db.activity_log.distinct("user_email")
+    return {"total": total, "items": rows, "users": sorted(users), "actions": LOG_ACTIONS}
+
+WIB = timezone(timedelta(hours=7))
+ROLE_NAMES = {"admin": "Admin", "pengajaran": "Bagian Pengajaran", "umum": "Bagian Umum"}
+
+@api_router.get("/activity-log/export")
+async def export_activity_log(q: Optional[str] = None, action: Optional[str] = None, user: Optional[str] = None,
+                              date_from: Optional[str] = None, date_to: Optional[str] = None, current=Depends(get_current_user)):
+    query = _log_query(q, action, user, date_from, date_to)
+    rows = await db.activity_log.find(query, {"_id": 0}).sort("at", -1).to_list(20000)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Riwayat Perubahan"
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    ws.cell(1, 1, "RIWAYAT PERUBAHAN DATA JADWAL PEMBELAJARAN").font = Font(bold=True, size=14, color="0A2463")
+    flt = [f"Periode: {date_from or 'awal'} s/d {date_to or 'sekarang'}"]
+    if action and action != "ALL":
+        flt.append(f"Aksi: {action}")
+    if user and user != "ALL":
+        flt.append(f"Akun: {user}")
+    if q:
+        flt.append(f"Judul: {q}")
+    ws.cell(2, 1, " | ".join(flt) + f" | Dicetak: {datetime.now(WIB).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
+    headers = ["No", "Waktu (WIB)", "Aksi", "Judul Pembelajaran", "Tgl Mulai Jadwal", "Nama Akun", "Email", "Bagian", "Rincian Perubahan", "Keterangan"]
+    for ci, h in enumerate(headers, 1):
+        c = ws.cell(4, ci, h)
+        c.fill = PatternFill("solid", fgColor="0A2463"); c.font = Font(color="FFFFFF", bold=True)
+        c.border = border; c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for ri, it in enumerate(rows, start=5):
+        at = datetime.fromisoformat(it["at"]).astimezone(WIB).replace(tzinfo=None)
+        tgl = datetime.strptime(it["tgl_mulai"][:10], "%Y-%m-%d") if it.get("tgl_mulai") else "-"
+        changes = "\n".join(f"{c['field']}: {c.get('from') or '(kosong)'} → {c.get('to') or '(kosong)'}" for c in it.get("changes") or [])
+        vals = [ri - 4, at, it.get("action"), it.get("nm_judul") or "-", tgl, it.get("user_name") or "-", it.get("user_email"),
+                ROLE_NAMES.get(it.get("user_role"), it.get("user_role") or "-"), changes or "-", it.get("detail") or "-"]
+        for ci, v in enumerate(vals, 1):
+            c = ws.cell(ri, ci, v); c.border = border
+            c.alignment = Alignment(vertical="top", wrap_text=ci in (4, 9, 10))
+        ws.cell(ri, 2).number_format = "DD/MM/YYYY HH:MM"
+        ws.cell(ri, 5).number_format = "DD/MM/YYYY"
+    if not rows:
+        ws.cell(5, 1, "Tidak ada riwayat perubahan untuk filter ini.")
+    for ci, w in enumerate([5, 17, 16, 40, 13, 24, 32, 18, 60, 30], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws.freeze_panes = "A5"
+    ws.auto_filter.ref = f"A4:J{max(4, len(rows) + 4)}"
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    fname = f"riwayat_perubahan_{date_from or 'awal'}_{date_to or 'sekarang'}.xlsx"
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+def _log_query(q, action, user, date_from, date_to) -> dict:
     query: dict = {}
     if q:
         query["nm_judul"] = {"$regex": re.escape(q), "$options": "i"}
@@ -576,11 +635,7 @@ async def list_activity_log(q: Optional[str] = None, action: Optional[str] = Non
         except ValueError:
             raise HTTPException(status_code=400, detail="Format tanggal tidak valid")
         query["at"] = rng
-    limit = max(1, min(limit, 200))
-    total = await db.activity_log.count_documents(query)
-    rows = await db.activity_log.find(query, {"_id": 0}).sort("at", -1).skip(max(0, skip)).limit(limit).to_list(limit)
-    users = await db.activity_log.distinct("user_email")
-    return {"total": total, "items": rows, "users": sorted(users), "actions": LOG_ACTIONS}
+    return query
 
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
