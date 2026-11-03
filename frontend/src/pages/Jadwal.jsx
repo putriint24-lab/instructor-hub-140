@@ -147,7 +147,7 @@ function HonorHistory({ row }) {
 
 const ddmmyyyy = (s) => (s ? s.slice(0, 10).split("-").reverse().join("-") : "");
 export const kontrakText = (t, nama, mulai, selesai) =>
-  ["HONOR", t?.jenis_diklat, "-", t?.nm_judul, "Angkatan", t?.angkatan, nama, `${ddmmyyyy(mulai)} s.d ${ddmmyyyy(selesai)}`]
+  ["HONOR", t?.jenis_diklat, "-", t?.nm_judul, "Angkatan", t?.angkatan, nama, `(${ddmmyyyy(mulai)} s.d ${ddmmyyyy(selesai)})`]
     .filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(" ");
 
 function KontrakText({ text, onCopy, testid }) {

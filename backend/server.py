@@ -1451,7 +1451,7 @@ def kontrak_text(it: dict) -> str:
     def dmy(s):
         return "-".join(reversed(s[:10].split("-"))) if s else ""
     parts = ["HONOR", it.get("jenis_diklat"), "-", it.get("nm_judul"), "Angkatan", it.get("angkatan"), it.get("nama_instruktur"),
-             f"{dmy(it.get('tgl_mulai_mengajar') or it.get('tgl_mulai'))} s.d {dmy(it.get('tgl_selesai_mengajar') or it.get('tgl_selesai'))}"]
+             f"({dmy(it.get('tgl_mulai_mengajar') or it.get('tgl_mulai'))} s.d {dmy(it.get('tgl_selesai_mengajar') or it.get('tgl_selesai'))})"]
     return " ".join(str(p) for p in parts if p is not None and str(p).strip())
 
 @api_router.get("/rekap/pembayaran-honor")

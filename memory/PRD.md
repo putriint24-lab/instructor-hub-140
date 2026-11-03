@@ -221,7 +221,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - 2026-10-30: Export Excel Riwayat Perubahan (GET /api/activity-log/export) mengikuti filter aktif (judul, aksi, akun, tanggal WIB); kolom No, Waktu (WIB), Aksi, Judul, Tgl Mulai Jadwal, Nama Akun, Email, Bagian, Rincian Perubahan, Keterangan; baris info filter + waktu cetak, header beku & autofilter.
 - 2026-10-30: Jenis Diklat "PURNABAKTI" ditambahkan ke dropdown (perilaku seperti jenis reguler, badge oranye).
 - Jenis Diklat "PRAJABATAN" ditambahkan ke dropdown (perilaku reguler, badge cyan).
-- Text Nama Kontrak otomatis per instruktur per periode di dialog Pembayaran Honor (+ tombol salin) dan kolom baru di export Rekap Pembayaran Honor. Format: "HONOR {Jenis Diklat} - {Judul} Angkatan {n} {Nama Instruktur} {dd-mm-yyyy} s.d {dd-mm-yyyy}".
+- Text Nama Kontrak otomatis per instruktur per periode di dialog Pembayaran Honor (+ tombol salin) dan kolom baru di export Rekap Pembayaran Honor. Format: "HONOR {Jenis Diklat} - {Judul} Angkatan {n} {Nama Instruktur} ({dd-mm-yyyy} s.d {dd-mm-yyyy})".
 
 ## Backlog / Future (P2, optional)
 - seed_admin mengembalikan password admin ke nilai .env setiap restart (perilaku lama).
