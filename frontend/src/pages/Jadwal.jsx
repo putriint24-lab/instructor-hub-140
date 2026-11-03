@@ -145,6 +145,26 @@ function HonorHistory({ row }) {
   );
 }
 
+const ddmmyyyy = (s) => (s ? s.slice(0, 10).split("-").reverse().join("-") : "");
+export const kontrakText = (t, nama, mulai, selesai) =>
+  ["HONOR", t?.jenis_diklat, "-", t?.nm_judul, "Angkatan", t?.angkatan, nama, `${ddmmyyyy(mulai)} s.d ${ddmmyyyy(selesai)}`]
+    .filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(" ");
+
+function KontrakText({ text, onCopy, testid }) {
+  return (
+    <div className="flex items-start gap-1">
+      <div className="flex-1 min-w-0 rounded border border-dashed border-primary/30 bg-primary/5 px-2 py-1.5">
+        <div className="text-[10px] uppercase tracking-wider font-semibold text-primary">Text Nama Kontrak</div>
+        <div data-testid={testid} className="text-xs font-mono break-words">{text}</div>
+      </div>
+      <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" title="Salin nama kontrak"
+        data-testid={`${testid}-copy`} onClick={() => onCopy(text, "Nama kontrak")}>
+        <Copy className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
 export default function Jadwal() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -758,6 +778,7 @@ export default function Jadwal() {
                                   {pp.diproses ? "Diproses" : "Belum"}
                                 </Badge>
                               </div>
+                              <KontrakText testid={`pay-kontrak-${i}-${k}`} text={kontrakText(honorPay, row.nama, pp.tgl_mulai, pp.tgl_selesai)} onCopy={copyText} />
                               {pp.diproses && (
                                 <div className="space-y-2 pl-6">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
