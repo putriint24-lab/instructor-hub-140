@@ -220,6 +220,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Filter judul, aksi, akun, rentang tanggal (WIB), paginasi 50/halaman. Diuji testing agent (iteration_15, 100%); perbaikan sesudahnya: filter tanggal berbasis WIB, nilai lama pada perubahan pembayaran honor, label tanggal.
 - 2026-10-30: Export Excel Riwayat Perubahan (GET /api/activity-log/export) mengikuti filter aktif (judul, aksi, akun, tanggal WIB); kolom No, Waktu (WIB), Aksi, Judul, Tgl Mulai Jadwal, Nama Akun, Email, Bagian, Rincian Perubahan, Keterangan; baris info filter + waktu cetak, header beku & autofilter.
 - 2026-10-30: Jenis Diklat "PURNABAKTI" ditambahkan ke dropdown (perilaku seperti jenis reguler, badge oranye).
+- Jenis Diklat "PRAJABATAN" ditambahkan ke dropdown (perilaku reguler, badge cyan).
 
 ## Backlog / Future (P2, optional)
 - seed_admin mengembalikan password admin ke nilai .env setiap restart (perilaku lama).
