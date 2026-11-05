@@ -488,6 +488,8 @@ async def list_trainings(
     if honor and honor != "ALL":
         if honor == "PENDING":
             query["honor_status"] = {"$ne": "Selesai"}
+        elif honor == "Belum Diproses":
+            query["honor_status"] = {"$in": [None, "", "Belum Diproses"]}
         else:
             query["honor_status"] = honor
     if q:

@@ -1,5 +1,6 @@
 import { TrainingLinks, copyText } from "@/components/TrainingLinks";
 import { BIDANG_OPTIONS } from "@/components/BidangSelect";
+import { isHonorEligible } from "@/lib/constants";
 import { SuratStatus, suratState } from "@/components/SuratStatus";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
@@ -166,8 +167,7 @@ function KontrakText({ text, onCopy, testid }) {
   );
 }
 
-export const isHonorEligible = (r) => r.jenis_diklat !== "PINJAM-SEWA"
-  && (r.status === "Selesai" || (r.status === "Berlangsung" && Number(r.jp) > 80));
+export { isHonorEligible };
 
 export default function Jadwal({ honorMode = false }) {
   const [rows, setRows] = useState([]);
@@ -470,7 +470,7 @@ export default function Jadwal({ honorMode = false }) {
             {(honorMode ? ["Berlangsung", "Selesai"] : STATUS_OPTIONS).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={honor} onValueChange={setHonor}>
+        {honorMode && <Select value={honor} onValueChange={setHonor}>
           <SelectTrigger className="md:w-48 bg-card" data-testid="filter-honor"><SelectValue placeholder="Honor" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Semua Honor</SelectItem>
@@ -479,7 +479,7 @@ export default function Jadwal({ honorMode = false }) {
             <SelectItem value="Diproses Sebagian">Diproses Sebagian</SelectItem>
             <SelectItem value="Selesai">Selesai</SelectItem>
           </SelectContent>
-        </Select>
+        </Select>}
         <Select value={surat} onValueChange={setSurat}>
           <SelectTrigger className="md:w-56 bg-card" data-testid="filter-surat"><SelectValue placeholder="Surat" /></SelectTrigger>
           <SelectContent>

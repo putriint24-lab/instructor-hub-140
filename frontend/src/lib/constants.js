@@ -2,6 +2,8 @@ export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGA
 export const METODE_OPTIONS = ["SL", "DL", "HL", "ICT", "IHT", "BL"];
 export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
 export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
+export const isHonorEligible = (r) => r.jenis_diklat !== "PINJAM-SEWA"
+  && (r.status === "Selesai" || (r.status === "Berlangsung" && Number(r.jp) > 80));
 export const HONOR_COLOR = {
   "Belum Diproses": "bg-rose-100 text-rose-700 border-rose-200",
   Diproses: "bg-amber-100 text-amber-700 border-amber-200",

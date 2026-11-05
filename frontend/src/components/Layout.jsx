@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
-import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
+import { HONOR_COLOR, formatTanggal, isHonorEligible } from "@/lib/constants";
 import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock, Users, History, Landmark } from "lucide-react";
 
 const ROLE_NAME = { admin: "Admin", pengajaran: "Bagian Pengajaran", umum: "Bagian Umum" };
@@ -66,6 +66,16 @@ function SuratReminder({ surat, onOpen }) {
       </div>
     </div>
   );
+}
+
+function useHonorPending(pathname) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    api.get("/trainings").then(({ data }) => {
+      setCount(data.filter((r) => isHonorEligible(r) && !r.kelas_gabungan && (r.honor_status || "Belum Diproses") === "Belum Diproses").length);
+    }).catch(() => {});
+  }, [pathname]);
+  return count;
 }
 
 function NotificationBell() {
@@ -141,6 +151,7 @@ export default function Layout() {
   const [masterOpen, setMasterOpen] = useState(masterActive);
   const isAdmin = user?.role === "admin";
   const nav = isAdmin ? [...NAV, AKUN_NAV] : NAV;
+  const honorPending = useHonorPending(location.pathname);
   const navFlat = isAdmin ? [...NAV_FLAT, AKUN_NAV] : NAV_FLAT;
 
   useEffect(() => {
@@ -179,6 +190,12 @@ export default function Layout() {
             >
               <n.icon className="h-4 w-4" />
               {n.label}
+              {n.to === "/pembayaran-honor" && honorPending > 0 && (
+                <span data-testid="honor-pending-count" title={`${honorPending} kelas honor belum diproses`}
+                  className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">
+                  {honorPending}
+                </span>
+              )}
             </NavLink>
           ))}
 
@@ -267,6 +284,12 @@ export default function Layout() {
             >
               <n.icon className="h-3.5 w-3.5" />
               {n.label}
+              {n.to === "/pembayaran-honor" && honorPending > 0 && (
+                <span data-testid="honor-pending-count-mobile"
+                  className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {honorPending}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
