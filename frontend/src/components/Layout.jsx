@@ -16,7 +16,7 @@ const NAV = [
   { to: "/jadwal", label: "Jadwal Pembelajaran", icon: ListChecks, testid: "nav-jadwal" },
   { to: "/kalender", label: "Kalender", icon: CalendarDays, testid: "nav-kalender" },
   { to: "/rekap", label: "Rekap Periode", icon: CalendarRange, testid: "nav-rekap" },
-  { to: "/rekap-bidang", label: "Rekap per Bidang", icon: Landmark, testid: "nav-rekap-bidang" },
+  { to: "/rekap-bidang", label: "Rekap Penugasan Per Bidang", icon: Landmark, testid: "nav-rekap-bidang" },
   { to: "/rekap-honor", label: "Rekap Pembayaran Honor", icon: Banknote, testid: "nav-rekap-honor" },
   { to: "/reschedule", label: "Rekap Peserta Reschedule", icon: CalendarClock, testid: "nav-reschedule" },
   { to: "/riwayat", label: "Riwayat Perubahan", icon: History, testid: "nav-riwayat" },

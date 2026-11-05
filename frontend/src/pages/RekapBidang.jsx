@@ -43,7 +43,7 @@ export default function RekapBidang() {
     <div className="space-y-6" data-testid="rekap-bidang-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2"><Landmark className="h-7 w-7 text-primary" /> Rekap per Bidang</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2"><Landmark className="h-7 w-7 text-primary" /> Rekap Penugasan Per Bidang</h1>
           <p className="text-muted-foreground mt-1">Jumlah kelas dan peserta per Bidang sebagai Pemberi Penugasan dan Sumber Anggaran (di luar IKP-KKJ & PINJAM-SEWA).</p>
         </div>
         <Select value={year} onValueChange={setYear}>
