@@ -157,13 +157,6 @@ const vipPendingItems = (rows) => rows.flatMap((r) => (r.honor_status === "Tidak
   (p.periode || []).filter((pp) => pp.diproses && !pp.vip && pp.status_bayar !== "Tidak Diproses")
     .map((pp) => ({ training_id: r.id, nama: p.nama, tgl_mulai: pp.tgl_mulai, tgl_selesai: pp.tgl_selesai })))));
 
-function VipBadge({ r }) {
-  const per = (r.honor_pembayaran || []).flatMap((p) => (p.periode || []).filter((pp) => pp.diproses && pp.status_bayar !== "Tidak Diproses"));
-  if (!per.length) return <span className="text-xs text-muted-foreground">-</span>;
-  const done = per.filter((pp) => pp.vip).length;
-  const cls = done === per.length ? "bg-emerald-100 text-emerald-700 border-emerald-200" : done ? "bg-amber-100 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-600 border-slate-200";
-  return <Badge variant="outline" data-testid={`vip-badge-${r.id}`} className={`${cls} whitespace-nowrap`}>{done}/{per.length}</Badge>;
-}
 
 const SAP_LABEL = { "IKP-KKJ": "PROF", LEADERSHIP: "KPM", PIL: "PIL", ACADEMY: "TNA" };
 export const sapText = (t, nama) => {
@@ -619,7 +612,6 @@ export default function Jadwal({ honorMode = false }) {
                 {!honorMode && <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>}
                 {!honorMode && <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>}
                 {!honorMode && <SortHead k="ruang">Ruang</SortHead>}
-                {honorMode && <TableHead className="text-center whitespace-nowrap">VIP</TableHead>}
                 <SortHead k="instruktur" className="text-center">Instruktur</SortHead>
                 <SortHead k="status">Status</SortHead>
                 {honorMode && <SortHead k="honor_status">Honor</SortHead>}
@@ -730,7 +722,6 @@ export default function Jadwal({ honorMode = false }) {
                         </Popover>
                       ) : r.ruang}
                     </TableCell>}
-                    {honorMode && <TableCell className="text-center"><VipBadge r={r} /></TableCell>}
                     <TableCell className="text-center">
                       {(r.instruktur?.length || 0) > 0 ? (
                         <Popover>
