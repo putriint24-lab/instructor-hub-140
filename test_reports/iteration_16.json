@@ -1,0 +1,21 @@
+{
+  "summary": "Tested the Pemberi Penugasan/Sumber Anggaran filters on Jadwal, GET /api/rekap/bidang, the Rekap per Bidang page, and form create/edit with pemberi/sumber. Backend: 7/7 pytest pass. Checked: response structure (9 bidang + Belum diisi, in order), 401 without a token, staff (umum) access, 422 for a missing or invalid year, delta counts for kelas/rencana/realisasi, IKP-KKJ excluded and its pemberi/sumber cleared on create, other year excluded, empty fields counted as Belum diisi, invalid bidang rejected with 400, update saved, and switching to PINJAM-SEWA clears both fields. Frontend: both filters default to 'Semua ...'. They filter client-side (P&K=1, SA=2, PMP+SA=1) and work together with search and jenis; the empty state shows. The Rekap per Bidang page (nav-rekap-bidang -> /rekap-bidang) matches the API for every cell and total. The year switch works (2025 -> 0). At 390px the table scrolls inside its wrapper (wrapper 348 wide, content 720 wide; page scrollWidth 390, no page overflow). In the edit form, changing pemberi to Bidang OEA1 saved and the change shows in both the filter and the rekap. On IKP-KKJ the selects are disabled ('Tidak berlaku untuk IKP-KKJ'); switching to PURNABAKTI enables them. All TEST_ trainings and 19 TEST_ activity_log entries were deleted.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Jadwal filters", "issues": ["md:w-52 trigger truncates the placeholder 'Semua Pemberi Penugasan' (shows 'Semua Pemberi Penugasar'); 7 filters in one row get crowded on smaller desktop widths. Consider wrapping (flex-wrap) or a wider trigger", "When filters are active, the empty state still says 'Tidak ada data. Tambahkan judul pembelajaran.'; a 'no result for this filter' message would be clearer"]},
+      {"screen": "Rekap per Bidang", "issues": ["Kelas cells stack the number above a bar, so the number sits higher than the Rencana/Realisasi numbers in the same row (minor vertical misalignment)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_rekap_bidang.py", "/app/backend/tests/ui_seed_bidang.py", "/app/test_reports/pytest/pytest_rekap_bidang.xml"],
+  "action_items": ["(minor) Widen or wrap the pemberi/anggaran filter triggers so 'Semua Pemberi Penugasan' is not truncated", "(minor) Use a filter-aware empty-state message on Jadwal"],
+  "critical_code_review_comments": ["rekap_bidang: `year` has no range check (e.g. year=99999 builds odd string bounds); harmless but could be validated", "RekapBidang.jsx has no loading state; while the request is pending it briefly shows an empty table with '0 kelas'", "The Jadwal pemberi/anggaran filters are client-side only and are not reflected in any export/bulk actions beyond the selection; this matches the spec"],
+  "updated_files": ["/app/backend/tests/test_rekap_bidang.py", "/app/backend/tests/ui_seed_bidang.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created temporary TEST_BID_* / TEST_UIBID_* trainings (2026/2027) and deleted them by id; activity_log entries with nm_judul ^TEST_(BID_|UIBID_) were deleted. No real data was modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "test_rekap_bidang.py uses a before/after delta, so it is safe with real data. ui_seed_bidang.py create|delete creates 3 Jan-2026 TEST_UIBID trainings for UI checks and stores their ids in /tmp/ui_bidang_ids.json. Existing real trainings are all 'Belum diisi'."
+}

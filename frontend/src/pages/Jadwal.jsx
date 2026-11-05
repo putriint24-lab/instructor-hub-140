@@ -439,7 +439,7 @@ export default function Jadwal() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input data-testid="search-input" value={q} onChange={(e) => setQ(e.target.value)}
@@ -480,14 +480,14 @@ export default function Jadwal() {
           </SelectContent>
         </Select>
         <Select value={pemberi} onValueChange={setPemberi}>
-          <SelectTrigger className="md:w-52 bg-card" data-testid="filter-pemberi"><SelectValue placeholder="Pemberi Penugasan" /></SelectTrigger>
+          <SelectTrigger className="md:w-60 bg-card" data-testid="filter-pemberi"><SelectValue placeholder="Pemberi Penugasan" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Semua Pemberi Penugasan</SelectItem>
             {BIDANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={anggaran} onValueChange={setAnggaran}>
-          <SelectTrigger className="md:w-52 bg-card" data-testid="filter-anggaran"><SelectValue placeholder="Sumber Anggaran" /></SelectTrigger>
+          <SelectTrigger className="md:w-60 bg-card" data-testid="filter-anggaran"><SelectValue placeholder="Sumber Anggaran" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Semua Sumber Anggaran</SelectItem>
             {BIDANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
