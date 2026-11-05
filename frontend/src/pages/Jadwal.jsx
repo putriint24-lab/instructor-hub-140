@@ -467,7 +467,7 @@ export default function Jadwal({ honorMode = false }) {
           <SelectTrigger className="md:w-48 bg-card" data-testid="filter-status"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Semua Status</SelectItem>
-            {STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+            {(honorMode ? ["Berlangsung", "Selesai"] : STATUS_OPTIONS).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={honor} onValueChange={setHonor}>

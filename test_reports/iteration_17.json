@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend testing of new 'Pembayaran Honorarium' menu (/pembayaran-honor). App was initially BROKEN: Layout.jsx imported 'Wallet' twice from lucide-react (duplicate identifier -> webpack 'Compiled with problems', whole app blank). Fixed by testing agent (removed duplicate). After fix all requested features pass: nav placed directly below Kalender for admin/pengajaran/umum; title correct; Template/Import/Tambah hidden; list = 34 (32 real Selesai + TEST Selesai + TEST Berlangsung jp100); excluded TEST Berlangsung jp40, TEST PINJAM-SEWA Selesai, TEST Terjadwal; judul click opens 'Pembayaran Honor Instruktur' dialog; payment save works -> badge 'Selesai', persists after reload; filters search/jenis/status/honor/surat/pemberi/anggaran work, empty-filter state + reset works; /jadwal regression OK (43 rows, buttons visible, judul opens 'Ubah Judul Pembelajaran'); mobile 390px no horizontal overflow, dialog usable.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Layout.jsx imports", "issue": "Duplicate 'Wallet' import in lucide-react import line caused SyntaxError, app failed to compile (FIXED by testing agent)", "selector": "n/a", "priority": "CRITICAL (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Pembayaran Honorarium", "issues": [
+        "Status filter still offers Draft/Terjadwal which always yield empty on this page; consider limiting to Selesai/Berlangsung",
+        "Row checkboxes, bulk delete, edit & delete action buttons still visible on the honor page; consider hiding destructive actions in honorMode (optional)",
+        "Reset Filter button only appears in empty state (pre-existing behaviour)"
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/ui_seed_honor_menu.py"],
+  "action_items": [
+    "Be careful with duplicate imports (Wallet in Layout.jsx was declared twice — already fixed, verify no regression)",
+    "Optional: limit status filter options on honor page to Selesai/Berlangsung; optionally hide bulk/delete actions in honorMode"
+  ],
+  "critical_code_review_comments": [
+    "isHonorEligible relies on backend effective status; correct. Filtering is client-side over /trainings result - fine for current dataset size.",
+    "Jadwal.jsx is ~918 lines (>700), consider splitting HonorPayDialog into its own component."
+  ],
+  "updated_files": ["/app/frontend/src/components/Layout.jsx", "/app/backend/tests/ui_seed_honor_menu.py"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% after compile fix"},
+  "seed_data_creation": "Created 5 TEST_HM_* trainings via ui_seed_honor_menu.py, deleted them by id afterwards, plus their 16 activity_log entries (by training_id). No real data modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "ui_seed_honor_menu.py create|delete makes TEST_HM_ trainings (Berlangsung jp100/jp40, PINJAM-SEWA Selesai, Selesai, Terjadwal) with ids in /tmp/ui_honor_menu_ids.json. Expected honor page count = real eligible (32) + 2."
+}
