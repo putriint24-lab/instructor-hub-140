@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
-import { Landmark } from "lucide-react";
+import { Landmark, FileDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 const THIS_YEAR = new Date().getFullYear();
@@ -37,6 +38,22 @@ export default function RekapBidang() {
       .catch((e) => toast.error(formatApiErrorDetail(e.response?.data?.detail) || e.message));
   }, [year]);
 
+  const [exporting, setExporting] = useState(false);
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const res = await api.get("/rekap/bidang/export", { params: { year }, responseType: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(res.data);
+      a.download = `rekap_penugasan_bidang_${year}.xlsx`;
+      a.click();
+    } catch {
+      toast.error("Gagal mengekspor rekap");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const items = data.items;
   const max = Math.max(1, ...items.map((i) => Math.max(i.penugasan.kelas, i.anggaran.kelas)));
   return (
@@ -46,10 +63,15 @@ export default function RekapBidang() {
           <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2"><Landmark className="h-7 w-7 text-primary" /> Rekap Penugasan Per Bidang</h1>
           <p className="text-muted-foreground mt-1">Jumlah kelas dan peserta per Bidang sebagai Pemberi Penugasan dan Sumber Anggaran (di luar IKP-KKJ & PINJAM-SEWA).</p>
         </div>
-        <Select value={year} onValueChange={setYear}>
-          <SelectTrigger className="w-32 bg-card" data-testid="bidang-year-select"><SelectValue /></SelectTrigger>
-          <SelectContent>{YEARS.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-        </Select>
+        <div className="flex gap-2">
+          <Select value={year} onValueChange={setYear}>
+            <SelectTrigger className="w-32 bg-card" data-testid="bidang-year-select"><SelectValue /></SelectTrigger>
+            <SelectContent>{YEARS.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button variant="outline" onClick={exportExcel} disabled={exporting} data-testid="bidang-export-btn" className="gap-2">
+            <FileDown className="h-4 w-4" /> {exporting ? "Mengekspor..." : "Export Excel"}
+          </Button>
+        </div>
       </div>
       <div className="text-sm text-muted-foreground" data-testid="bidang-total-kelas">{data.total_kelas} kelas pada tahun {year}</div>
       <div className="border border-border rounded-md bg-card overflow-x-auto">

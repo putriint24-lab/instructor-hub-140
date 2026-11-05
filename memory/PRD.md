@@ -223,7 +223,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Jenis Diklat "PRAJABATAN" ditambahkan ke dropdown (perilaku reguler, badge cyan).
 - Field "Pemberi Penugasan" (di bawah No. Surat Penugasan) & "Sumber Anggaran" (di sebelahnya): dropdown Bidang PMP/PKP/P&K/OEA1/OEA2/OEA3/EA1/EA2/SA; nonaktif & dikosongkan untuk IKP-KKJ dan PINJAM-SEWA (validasi backend); masuk export Rekap Periode (bersama No. Surat Penugasan) dan Riwayat Perubahan.
 - Filter "Pemberi Penugasan" & "Sumber Anggaran" di halaman Jadwal (client-side).
-- Halaman "Rekap Penugasan Per Bidang" (awalnya "Rekap per Bidang") (/rekap-bidang, GET /api/rekap/bidang?year=): per Bidang jumlah kelas, rencana & realisasi peserta sebagai Pemberi Penugasan dan Sumber Anggaran; baris "Belum diisi"; di luar IKP-KKJ & PINJAM-SEWA; filter tahun (tgl_mulai).
+- Halaman "Rekap Penugasan Per Bidang" (awalnya "Rekap per Bidang") + Export Excel per tahun (GET /api/rekap/bidang/export?year=). (/rekap-bidang, GET /api/rekap/bidang?year=): per Bidang jumlah kelas, rencana & realisasi peserta sebagai Pemberi Penugasan dan Sumber Anggaran; baris "Belum diisi"; di luar IKP-KKJ & PINJAM-SEWA; filter tahun (tgl_mulai).
 - Text Nama Kontrak otomatis per instruktur per periode di dialog Pembayaran Honor (+ tombol salin) dan kolom baru di export Rekap Pembayaran Honor. Format: "HONOR {Jenis Diklat} - {Judul} Angkatan {n} {Nama Instruktur} ({dd-mm-yyyy} s.d {dd-mm-yyyy})".
 
 ## Backlog / Future (P2, optional)

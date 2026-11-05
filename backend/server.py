@@ -1314,6 +1314,54 @@ async def _rekap_data(start: str, end: str):
 
 @api_router.get("/rekap/bidang")
 async def rekap_bidang(year: int, current=Depends(get_current_user)):
+    return await _bidang_data(year)
+
+@api_router.get("/rekap/bidang/export")
+async def rekap_bidang_export(year: int, current=Depends(get_current_user)):
+    data = await _bidang_data(year)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = f"Penugasan {year}"
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    center = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.cell(1, 1, f"REKAP PENUGASAN PER BIDANG TAHUN {year}").font = Font(bold=True, size=14, color="0A2463")
+    ws.cell(2, 1, f"{data['total_kelas']} kelas (di luar IKP-KKJ & PINJAM-SEWA) | Dicetak: {datetime.now(timezone(timedelta(hours=7))).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
+    ws.merge_cells("A4:A5"); ws.merge_cells("B4:D4"); ws.merge_cells("E4:G4")
+    ws.cell(4, 1, "Bidang"); ws.cell(4, 2, "Pemberi Penugasan"); ws.cell(4, 5, "Sumber Anggaran")
+    for ci, h in enumerate(["Kelas", "Rencana Peserta", "Realisasi Peserta"] * 2, 2):
+        ws.cell(5, ci, h)
+    for r in (4, 5):
+        for ci in range(1, 8):
+            c = ws.cell(r, ci)
+            c.fill = PatternFill("solid", fgColor="0A2463" if r == 4 else "007AFF"); c.font = Font(color="FFFFFF", bold=True)
+            c.border = border; c.alignment = center
+    keys = [("penugasan", f) for f in ("kelas", "rencana", "realisasi")] + [("anggaran", f) for f in ("kelas", "rencana", "realisasi")]
+    r = 6
+    for it in data["items"]:
+        ws.cell(r, 1, it["bidang"]).border = border
+        if it["bidang"] == "Belum diisi":
+            ws.cell(r, 1).font = Font(italic=True)
+        for ci, (k, f) in enumerate(keys, 2):
+            c = ws.cell(r, ci, it[k][f]); c.border = border; c.alignment = Alignment(horizontal="center")
+        r += 1
+    ws.cell(r, 1, "Total").font = Font(bold=True)
+    ws.cell(r, 1).border = border
+    for ci, (k, f) in enumerate(keys, 2):
+        c = ws.cell(r, ci, sum(it[k][f] for it in data["items"]))
+        c.font = Font(bold=True); c.border = border; c.alignment = Alignment(horizontal="center")
+        c.fill = PatternFill("solid", fgColor="E2E8F0")
+    ws.cell(r, 1).fill = PatternFill("solid", fgColor="E2E8F0")
+    ws.column_dimensions["A"].width = 18
+    for col in "BCDEFG":
+        ws.column_dimensions[col].width = 16
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f'attachment; filename="rekap_penugasan_bidang_{year}.xlsx"'})
+
+async def _bidang_data(year: int) -> dict:
     docs = await db.trainings.find(
         {"tgl_mulai": {"$gte": f"{year}-01-01", "$lte": f"{year}-12-31"}, "jenis_diklat": {"$nin": ["IKP-KKJ", "PINJAM-SEWA"]}},
         {"pemberi_penugasan": 1, "sumber_anggaran": 1, "rencana_peserta": 1, "realisasi_peserta": 1}).to_list(10000)
