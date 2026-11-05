@@ -52,7 +52,8 @@ function App() {
               }
             >
               <Route index element={<Dashboard />} />
-              <Route path="jadwal" element={<Jadwal />} />
+              <Route path="jadwal" element={<Jadwal key="jadwal" />} />
+              <Route path="pembayaran-honor" element={<Jadwal key="honor" honorMode />} />
               <Route path="kalender" element={<Kalender />} />
               <Route path="rekap" element={<Rekap />} />
               <Route path="rekap-bidang" element={<RekapBidang />} />

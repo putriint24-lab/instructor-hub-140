@@ -166,7 +166,10 @@ function KontrakText({ text, onCopy, testid }) {
   );
 }
 
-export default function Jadwal() {
+export const isHonorEligible = (r) => r.jenis_diklat !== "PINJAM-SEWA"
+  && (r.status === "Selesai" || (r.status === "Berlangsung" && Number(r.jp) > 80));
+
+export default function Jadwal({ honorMode = false }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [jenis, setJenis] = useState("ALL");
@@ -214,7 +217,7 @@ export default function Jadwal() {
     }
   };
   const suratRows = useMemo(() => {
-    const bid = rows.filter((r) => (pemberi === "ALL" || r.pemberi_penugasan === pemberi) && (anggaran === "ALL" || r.sumber_anggaran === anggaran));
+    const bid = rows.filter((r) => (!honorMode || isHonorEligible(r)) && (pemberi === "ALL" || r.pemberi_penugasan === pemberi) && (anggaran === "ALL" || r.sumber_anggaran === anggaran));
     if (surat === "ALL") return bid;
     const st = (r) => [suratState(r.no_surat_pemanggilan, r.status_surat_peserta), suratState(r.no_surat_bantuan_instruktur, r.status_surat_instruktur)];
     return bid.filter((r) => {
@@ -225,7 +228,7 @@ export default function Jadwal() {
       if (surat === "DIPROSES") return p === "Diproses" || b === "Diproses";
       return p === "Belum" || b === "Belum";
     });
-  }, [rows, surat, pemberi, anggaran]);
+  }, [rows, surat, pemberi, anggaran, honorMode]);
   const sortedRows = useMemo(() => {
     if (!sortKey) return suratRows;
     const arr = [...suratRows];
@@ -423,9 +426,12 @@ export default function Jadwal() {
     <div className="space-y-6" data-testid="jadwal-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Jadwal Pembelajaran</h1>
-          <p className="text-muted-foreground mt-1">Kelola judul pembelajaran, jadwal, dan instruktur pengampu.</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight" data-testid="page-title">{honorMode ? "Pembayaran Honorarium" : "Jadwal Pembelajaran"}</h1>
+          <p className="text-muted-foreground mt-1">{honorMode
+            ? "Pembelajaran yang sudah Selesai, serta pembelajaran > 80 JP yang sedang Berlangsung. Klik judul untuk memproses honor instruktur."
+            : "Kelola judul pembelajaran, jadwal, dan instruktur pengampu."}</p>
         </div>
+        {!honorMode && (
         <div className="flex flex-wrap gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importJadwal} data-testid="import-jadwal-input" />
           <Button variant="outline" onClick={downloadTemplate} data-testid="template-jadwal-btn"
@@ -440,6 +446,7 @@ export default function Jadwal() {
             <Plus className="h-4 w-4" /> Tambah Jadwal Pembelajaran
           </Button>
         </div>
+        )}
       </div>
 
       {/* Filters */}
@@ -557,7 +564,7 @@ export default function Jadwal() {
                         <FilterX className="h-4 w-4" /> Reset Filter
                       </Button>
                     </div>
-                  ) : <span data-testid="empty-data-state">Tidak ada data. Tambahkan judul pembelajaran.</span>}
+                  ) : <span data-testid="empty-data-state">{honorMode ? "Belum ada pembelajaran yang siap diproses honornya." : "Tidak ada data. Tambahkan judul pembelajaran."}</span>}
                 </TableCell></TableRow>
               ) : (
                 sortedRows.map((r) => (
@@ -569,7 +576,8 @@ export default function Jadwal() {
                     </TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">
-                      <button type="button" data-testid={`judul-edit-${r.id}`} onClick={() => openEdit(r)} title="Klik untuk edit jadwal"
+                      <button type="button" data-testid={`judul-edit-${r.id}`} onClick={() => (honorMode ? openHonorPay(r) : openEdit(r))}
+                        title={honorMode ? "Klik untuk proses pembayaran honor instruktur" : "Klik untuk edit jadwal"}
                         className="text-left hover:text-primary hover:underline underline-offset-2 transition-colors">
                         {r.nm_judul}
                       </button>
