@@ -480,7 +480,7 @@ export default function Jadwal({ honorMode = false }) {
             <SelectItem value="Selesai">Selesai</SelectItem>
           </SelectContent>
         </Select>}
-        <Select value={surat} onValueChange={setSurat}>
+        {!honorMode && <Select value={surat} onValueChange={setSurat}>
           <SelectTrigger className="md:w-56 bg-card" data-testid="filter-surat"><SelectValue placeholder="Surat" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Semua Surat</SelectItem>
@@ -489,7 +489,7 @@ export default function Jadwal({ honorMode = false }) {
             <SelectItem value="BANTUAN">Srt Instruktur Belum</SelectItem>
             <SelectItem value="DIPROSES">Ada Surat Diproses</SelectItem>
           </SelectContent>
-        </Select>
+        </Select>}
         <Select value={pemberi} onValueChange={setPemberi}>
           <SelectTrigger className="md:w-60 bg-card" data-testid="filter-pemberi"><SelectValue placeholder="Pemberi Penugasan" /></SelectTrigger>
           <SelectContent>
