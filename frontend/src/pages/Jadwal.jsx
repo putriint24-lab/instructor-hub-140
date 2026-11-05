@@ -250,6 +250,21 @@ export default function Jadwal({ honorMode = false }) {
     });
     return arr;
   }, [suratRows, sortKey, sortDir]);
+  const [exportingHonor, setExportingHonor] = useState(false);
+  const exportHonorarium = async () => {
+    setExportingHonor(true);
+    try {
+      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id) }, { responseType: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(res.data);
+      a.download = `pembayaran_honorarium_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.click();
+    } catch {
+      toast.error("Gagal mengekspor pembayaran honorarium");
+    } finally {
+      setExportingHonor(false);
+    }
+  };
   const SortHead = ({ k, children, className = "" }) => {
     const active = sortKey === k;
     const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
@@ -441,6 +456,11 @@ export default function Jadwal({ honorMode = false }) {
             ? "Pembelajaran yang sudah Selesai, serta pembelajaran > 80 JP yang sedang Berlangsung. Klik judul untuk memproses honor instruktur."
             : "Kelola judul pembelajaran, jadwal, dan instruktur pengampu."}</p>
         </div>
+        {honorMode && (
+          <Button variant="outline" onClick={exportHonorarium} disabled={exportingHonor || sortedRows.length === 0} data-testid="honorarium-export-btn" className="gap-2 shrink-0">
+            <FileDown className="h-4 w-4" /> {exportingHonor ? "Mengekspor..." : "Export Excel"}
+          </Button>
+        )}
         {!honorMode && (
         <div className="flex flex-wrap gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importJadwal} data-testid="import-jadwal-input" />

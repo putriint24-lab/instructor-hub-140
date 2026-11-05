@@ -1540,6 +1540,86 @@ def kontrak_text(it: dict) -> str:
 
 SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "TNA"}
 
+class HonorariumExport(BaseModel):
+    ids: List[str]
+
+def _dmy_date(s):
+    try:
+        return datetime.strptime((s or "")[:10], "%Y-%m-%d")
+    except ValueError:
+        return s or "-"
+
+@api_router.post("/honorarium/export")
+async def export_honorarium(body: HonorariumExport, current=Depends(get_current_user)):
+    oids = [ObjectId(i) for i in body.ids if ObjectId.is_valid(i)]
+    docs = {str(d["_id"]): d for d in await db.trainings.find({"_id": {"$in": oids}}).to_list(len(oids) or 1)}
+    rows = []
+    for tid in body.ids:
+        d = docs.get(tid)
+        if not d:
+            continue
+        ikp = d.get("jenis_diklat") == "IKP-KKJ"
+        base = {"kode_judul": d.get("kode_judul", ""), "nm_judul": d.get("nm_judul", ""), "jenis_diklat": d.get("jenis_diklat", ""),
+                "pemberi": "" if ikp else d.get("pemberi_penugasan", ""), "sumber": "" if ikp else d.get("sumber_anggaran", ""),
+                "metode": d.get("metode", ""), "tgl_mulai": d.get("tgl_mulai", ""), "tgl_selesai": d.get("tgl_selesai", ""),
+                "angkatan": d.get("angkatan")}
+        pay = {p.get("nama"): p for p in d.get("honor_pembayaran") or []}
+        tidak = d.get("honor_status") == "Tidak Diproses"
+        instr = d.get("instruktur") or []
+        if not instr:
+            rows.append({**base, "nama_instruktur": "", "jp": None, "nilai": None, "kode": "", "proc": None, "status": d.get("honor_status") or "Belum Diproses"})
+        for ins in instr:
+            p = pay.get(ins.get("nama"), {})
+            pp_map = {(x.get("tgl_mulai"), x.get("tgl_selesai")): x for x in p.get("periode") or []}
+            periods = ins.get("periode") or [{"tgl_mulai": d.get("tgl_mulai"), "tgl_selesai": d.get("tgl_selesai"), "jp": ins.get("jam_mengajar", 0)}]
+            for per in periods:
+                pp = pp_map.get((per.get("tgl_mulai"), per.get("tgl_selesai")), {})
+                done = bool(pp.get("diproses"))
+                rows.append({**base, "nama_instruktur": ins.get("nama", ""), "tgl_mulai_mengajar": per.get("tgl_mulai"),
+                             "tgl_selesai_mengajar": per.get("tgl_selesai"), "jp": int(per.get("jp") or 0),
+                             "nilai": float(pp.get("nilai_bruto") or 0) if done else 0, "kode": pp.get("kode_transaksi", "") if done else "",
+                             "proc": d.get("honor_processed_at") if done else None,
+                             "status": "Tidak Diproses" if tidak else (pp.get("status_bayar") or "-") if done else "Belum Diproses"})
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Pembayaran Honorarium"
+    thin = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    wib = timezone(timedelta(hours=7))
+    ws.cell(1, 1, "PEMBAYARAN HONORARIUM INSTRUKTUR").font = Font(bold=True, size=14, color="0A2463")
+    ws.cell(2, 1, f"{len(docs)} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
+    headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran", "Metode",
+               "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
+               "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
+    for ci, h in enumerate(headers, 1):
+        c = ws.cell(4, ci, h)
+        c.fill = PatternFill("solid", fgColor="0A2463"); c.font = Font(color="FFFFFF", bold=True)
+        c.border = border; c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for ri, it in enumerate(rows, start=5):
+        proc = datetime.fromisoformat(it["proc"]).astimezone(wib).replace(tzinfo=None) if it.get("proc") else "-"
+        named = bool(it.get("nama_instruktur"))
+        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it["metode"],
+                _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it["jp"], it["nilai"], it["kode"],
+                kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
+        for ci, v in enumerate(vals, 1):
+            c = ws.cell(ri, ci, v); c.border = border
+            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 14))
+        ws.cell(ri, 8).number_format = ws.cell(ri, 9).number_format = "DD/MM/YYYY"
+        ws.cell(ri, 12).number_format = "#,##0"
+        ws.cell(ri, 16).number_format = "DD/MM/YYYY HH:MM"
+    tr = len(rows) + 5
+    ws.cell(tr, 11, "Total").font = Font(bold=True)
+    c = ws.cell(tr, 12, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 12, 16, 18, 70, 52, 17, 16], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
+    ws.freeze_panes = "D5"
+    ws.auto_filter.ref = f"A4:Q{max(4, len(rows) + 4)}"
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f'attachment; filename="pembayaran_honorarium_{datetime.now(wib).strftime("%Y%m%d")}.xlsx"'})
+
 def sap_text(it: dict) -> str:
     jenis = it.get("jenis_diklat") or ""
     label = SAP_LABEL.get(jenis) or ("NOTA" if jenis.startswith("PENUGASAN") or jenis in ("PURNABAKTI", "PRAJABATAN") else "")
