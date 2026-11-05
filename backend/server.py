@@ -556,7 +556,7 @@ async def log_activity(user: dict, action: str, training: dict, changes: Optiona
         "at": datetime.now(timezone.utc).isoformat(),
     })
 
-LOG_ACTIONS = ["Tambah", "Edit", "Hapus", "Import", "Status Honor", "Pembayaran Honor", "Status Surat"]
+LOG_ACTIONS = ["Tambah", "Edit", "Hapus", "Import", "Status Honor", "Pembayaran Honor", "Status Surat", "Input VIP"]
 
 @api_router.get("/activity-log")
 async def list_activity_log(q: Optional[str] = None, action: Optional[str] = None, user: Optional[str] = None,
@@ -892,6 +892,10 @@ async def process_honor(tid: str, body: HonorProcess, current=Depends(get_curren
                 "nilai_bruto": 0.0 if tidak_diproses else float(pp.nilai_bruto or 0),
             }
             periode_entries.append(pentry)
+            if diproses:
+                prev = old_periods.get((pentry["tgl_mulai"], pentry["tgl_selesai"])) or {}
+                if prev.get("vip"):
+                    pentry.update(vip=True, vip_at=prev.get("vip_at", ""), vip_by=prev.get("vip_by", ""))
             if diproses:
                 if pentry["kode_transaksi"]:
                     proc_codes.append(pentry["kode_transaksi"])
@@ -1542,6 +1546,43 @@ SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "T
 
 class HonorariumExport(BaseModel):
     ids: List[str]
+    only_new: bool = False
+
+class VipItem(BaseModel):
+    training_id: str
+    nama: str
+    tgl_mulai: str
+    tgl_selesai: str
+
+class VipMark(BaseModel):
+    items: List[VipItem]
+    vip: bool = True
+
+@api_router.post("/honorarium/vip")
+async def mark_vip(body: VipMark, current=Depends(get_current_user)):
+    by_tid: dict = {}
+    for it in body.items:
+        by_tid.setdefault(it.training_id, set()).add((it.nama, it.tgl_mulai, it.tgl_selesai))
+    now = datetime.now(timezone.utc).isoformat()
+    updated = 0
+    for tid, keys in by_tid.items():
+        if not ObjectId.is_valid(tid):
+            continue
+        d = await db.trainings.find_one({"_id": ObjectId(tid)})
+        if not d:
+            continue
+        pays = d.get("honor_pembayaran") or []
+        changes = []
+        for p in pays:
+            for pp in p.get("periode") or []:
+                if (p.get("nama"), pp.get("tgl_mulai"), pp.get("tgl_selesai")) in keys and pp.get("diproses") and bool(pp.get("vip")) != body.vip:
+                    pp.update(vip=body.vip, vip_at=now if body.vip else "", vip_by=current.get("email", "") if body.vip else "")
+                    updated += 1
+                    changes.append({"field": f"VIP {p.get('nama')} {pp.get('tgl_mulai')}", "from": "Belum" if body.vip else "Sudah", "to": "Sudah" if body.vip else "Belum"})
+        if changes:
+            await db.trainings.update_one({"_id": d["_id"]}, {"$set": {"honor_pembayaran": pays}})
+            await log_activity(current, "Input VIP", d, changes)
+    return {"updated": updated}
 
 def _dmy_date(s):
     try:
@@ -1567,7 +1608,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
         tidak = d.get("honor_status") == "Tidak Diproses"
         instr = d.get("instruktur") or []
         if not instr:
-            rows.append({**base, "nama_instruktur": "", "jp": None, "nilai": None, "kode": "", "proc": None, "status": d.get("honor_status") or "Belum Diproses"})
+            rows.append({**base, "nama_instruktur": "", "jp": None, "nilai": None, "kode": "", "proc": None, "status": d.get("honor_status") or "Belum Diproses", "vip": "-"})
         for ins in instr:
             p = pay.get(ins.get("nama"), {})
             pp_map = {(x.get("tgl_mulai"), x.get("tgl_selesai")): x for x in p.get("periode") or []}
@@ -1575,11 +1616,14 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
             for per in periods:
                 pp = pp_map.get((per.get("tgl_mulai"), per.get("tgl_selesai")), {})
                 done = bool(pp.get("diproses"))
+                if body.only_new and done and pp.get("vip"):
+                    continue
                 rows.append({**base, "nama_instruktur": ins.get("nama", ""), "tgl_mulai_mengajar": per.get("tgl_mulai"),
                              "tgl_selesai_mengajar": per.get("tgl_selesai"), "jp": int(per.get("jp") or 0),
                              "nilai": float(pp.get("nilai_bruto") or 0) if done else 0, "kode": pp.get("kode_transaksi", "") if done else "",
                              "proc": d.get("honor_processed_at") if done else None,
-                             "status": "Tidak Diproses" if tidak else (pp.get("status_bayar") or "-") if done else "Belum Diproses"})
+                             "status": "Tidak Diproses" if tidak else (pp.get("status_bayar") or "-") if done else "Belum Diproses",
+                             "vip": "Sudah" if (done and pp.get("vip")) else "Belum"})
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Pembayaran Honorarium"
@@ -1590,7 +1634,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
     ws.cell(2, 1, f"{len(docs)} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
     headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran", "Metode",
                "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
-               "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
+               "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar", "Sudah Input VIP"]
     for ci, h in enumerate(headers, 1):
         c = ws.cell(4, ci, h)
         c.fill = PatternFill("solid", fgColor="0A2463"); c.font = Font(color="FFFFFF", bold=True)
@@ -1600,7 +1644,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
         named = bool(it.get("nama_instruktur"))
         vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it["metode"],
                 _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it["jp"], it["nilai"], it["kode"],
-                kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
+                kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"], it["vip"]]
         for ci, v in enumerate(vals, 1):
             c = ws.cell(ri, ci, v); c.border = border
             c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 14))
@@ -1610,10 +1654,10 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
     tr = len(rows) + 5
     ws.cell(tr, 11, "Total").font = Font(bold=True)
     c = ws.cell(tr, 12, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
-    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 12, 16, 18, 70, 52, 17, 16], 1):
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 12, 16, 18, 70, 52, 17, 16, 14], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "D5"
-    ws.auto_filter.ref = f"A4:Q{max(4, len(rows) + 4)}"
+    ws.auto_filter.ref = f"A4:R{max(4, len(rows) + 4)}"
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)

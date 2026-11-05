@@ -7,6 +7,7 @@ import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -152,6 +153,18 @@ export const kontrakText = (t, nama, mulai, selesai) =>
   ["HONOR", t?.jenis_diklat, "-", t?.nm_judul, "Angkatan", t?.angkatan, nama, `(${ddmmyyyy(mulai)} s.d ${ddmmyyyy(selesai)})`]
     .filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(" ");
 
+const vipPendingItems = (rows) => rows.flatMap((r) => (r.honor_status === "Tidak Diproses" ? [] : (r.honor_pembayaran || []).flatMap((p) =>
+  (p.periode || []).filter((pp) => pp.diproses && !pp.vip && pp.status_bayar !== "Tidak Diproses")
+    .map((pp) => ({ training_id: r.id, nama: p.nama, tgl_mulai: pp.tgl_mulai, tgl_selesai: pp.tgl_selesai })))));
+
+function VipBadge({ r }) {
+  const per = (r.honor_pembayaran || []).flatMap((p) => (p.periode || []).filter((pp) => pp.diproses && pp.status_bayar !== "Tidak Diproses"));
+  if (!per.length) return <span className="text-xs text-muted-foreground">-</span>;
+  const done = per.filter((pp) => pp.vip).length;
+  const cls = done === per.length ? "bg-emerald-100 text-emerald-700 border-emerald-200" : done ? "bg-amber-100 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-600 border-slate-200";
+  return <Badge variant="outline" data-testid={`vip-badge-${r.id}`} className={`${cls} whitespace-nowrap`}>{done}/{per.length}</Badge>;
+}
+
 const SAP_LABEL = { "IKP-KKJ": "PROF", LEADERSHIP: "KPM", PIL: "PIL", ACADEMY: "TNA" };
 export const sapText = (t, nama) => {
   const jenis = t?.jenis_diklat || "";
@@ -251,14 +264,41 @@ export default function Jadwal({ honorMode = false }) {
     return arr;
   }, [suratRows, sortKey, sortDir]);
   const [exportingHonor, setExportingHonor] = useState(false);
+  const [onlyNew, setOnlyNew] = useState(true);
+  const [vipConfirm, setVipConfirm] = useState(null);
+  const markVip = async (items, vip) => {
+    const { data } = await api.post("/honorarium/vip", { items, vip });
+    load();
+    return data.updated;
+  };
+  const toggleVip = async (i, k, nama, pp, vip) => {
+    try {
+      await markVip([{ training_id: honorPay.id, nama, tgl_mulai: pp.tgl_mulai, tgl_selesai: pp.tgl_selesai }], vip);
+      updPeriodePay(i, k, { vip });
+      toast.success(vip ? "Ditandai sudah diinput ke VIP" : "Tanda VIP dihapus");
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Gagal menyimpan tanda VIP");
+    }
+  };
+  const confirmVip = async () => {
+    try {
+      const n = await markVip(vipConfirm, true);
+      toast.success(`${n} baris ditandai sudah diinput ke VIP`);
+    } catch {
+      toast.error("Gagal menandai VIP");
+    }
+    setVipConfirm(null);
+  };
   const exportHonorarium = async () => {
     setExportingHonor(true);
     try {
-      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id) }, { responseType: "blob" });
+      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id), only_new: onlyNew }, { responseType: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(res.data);
       a.download = `pembayaran_honorarium_${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
+      const pending = vipPendingItems(sortedRows);
+      if (pending.length) setVipConfirm(pending);
     } catch {
       toast.error("Gagal mengekspor pembayaran honorarium");
     } finally {
@@ -369,6 +409,8 @@ export default function Jadwal({ honorMode = false }) {
           kode_transaksi: op?.kode_transaksi || "",
           status_bayar: op?.status_bayar || "Dibayar Penuh",
           nilai_bruto: op?.nilai_bruto ? String(Math.round(op.nilai_bruto)) : "",
+          saved: !!op?.diproses,
+          vip: !!op?.vip,
         };
       });
       return { nama: it.nama, nip: it.nip || "", jam_mengajar: it.jam_mengajar || 0, periode };
@@ -457,9 +499,15 @@ export default function Jadwal({ honorMode = false }) {
             : "Kelola judul pembelajaran, jadwal, dan instruktur pengampu."}</p>
         </div>
         {honorMode && (
-          <Button variant="outline" onClick={exportHonorarium} disabled={exportingHonor || sortedRows.length === 0} data-testid="honorarium-export-btn" className="gap-2 shrink-0">
-            <FileDown className="h-4 w-4" /> {exportingHonor ? "Mengekspor..." : "Export Excel"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+              <Switch checked={onlyNew} onCheckedChange={setOnlyNew} data-testid="export-only-new-switch" />
+              Hanya yang belum masuk VIP
+            </label>
+            <Button variant="outline" onClick={exportHonorarium} disabled={exportingHonor || sortedRows.length === 0} data-testid="honorarium-export-btn" className="gap-2">
+              <FileDown className="h-4 w-4" /> {exportingHonor ? "Mengekspor..." : "Export Excel"}
+            </Button>
+          </div>
         )}
         {!honorMode && (
         <div className="flex flex-wrap gap-2">
@@ -555,9 +603,9 @@ export default function Jadwal({ honorMode = false }) {
           <Table>
             <TableHeader className="bg-muted/60 sticky top-0">
               <TableRow>
-                <TableHead className="w-10">
+                {!honorMode && <TableHead className="w-10">
                   <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} data-testid="select-all-checkbox" aria-label="Pilih semua" />
-                </TableHead>
+                </TableHead>}
                 <SortHead k="kode_judul" className="whitespace-nowrap">Kode</SortHead>
                 <SortHead k="nm_judul" className="min-w-[240px]">Nama Judul</SortHead>
                 <SortHead k="jenis_diklat">Jenis</SortHead>
@@ -571,11 +619,11 @@ export default function Jadwal({ honorMode = false }) {
                 {!honorMode && <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>}
                 {!honorMode && <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>}
                 {!honorMode && <SortHead k="ruang">Ruang</SortHead>}
-                {honorMode && <TableHead className="text-center">JP</TableHead>}
+                {honorMode && <TableHead className="text-center whitespace-nowrap">VIP</TableHead>}
                 <SortHead k="instruktur" className="text-center">Instruktur</SortHead>
                 <SortHead k="status">Status</SortHead>
                 {honorMode && <SortHead k="honor_status">Honor</SortHead>}
-                <TableHead className="text-right">Aksi</TableHead>
+                {!honorMode && <TableHead className="text-right">Aksi</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -600,10 +648,10 @@ export default function Jadwal({ honorMode = false }) {
                 sortedRows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
                     className={`hover:bg-muted/40 ${selected.includes(r.id) ? "bg-primary/5" : ""} ${isOverdue(r) ? "bg-red-50/60" : ""}`}>
-                    <TableCell className="w-10">
+                    {!honorMode && <TableCell className="w-10">
                       <Checkbox checked={selected.includes(r.id)} onCheckedChange={() => toggleOne(r.id)}
                         data-testid={`select-row-${r.id}`} aria-label="Pilih jadwal" />
-                    </TableCell>
+                    </TableCell>}
                     <TableCell className="font-mono text-xs whitespace-nowrap">{r.kode_judul}</TableCell>
                     <TableCell className="font-medium">
                       <button type="button" data-testid={`judul-edit-${r.id}`} onClick={() => (honorMode ? openHonorPay(r) : openEdit(r))}
@@ -682,7 +730,7 @@ export default function Jadwal({ honorMode = false }) {
                         </Popover>
                       ) : r.ruang}
                     </TableCell>}
-                    {honorMode && <TableCell className="text-center font-semibold">{r.jp}</TableCell>}
+                    {honorMode && <TableCell className="text-center"><VipBadge r={r} /></TableCell>}
                     <TableCell className="text-center">
                       {(r.instruktur?.length || 0) > 0 ? (
                         <Popover>
@@ -777,7 +825,7 @@ export default function Jadwal({ honorMode = false }) {
                         <HonorHistory row={r} />
                       </div>
                     </TableCell>}
-                    <TableCell className="text-right">
+                    {!honorMode && <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button size="icon" variant="ghost" data-testid={`edit-training-${r.id}`}
                           onClick={() => openEdit(r)} className="h-8 w-8 text-muted-foreground hover:text-primary">
@@ -788,7 +836,7 @@ export default function Jadwal({ honorMode = false }) {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>
+                    </TableCell>}
                   </TableRow>
                 ))
               )}
@@ -853,6 +901,14 @@ export default function Jadwal({ honorMode = false }) {
                               </div>
                               <KontrakText testid={`pay-kontrak-${i}-${k}`} text={kontrakText(honorPay, row.nama, pp.tgl_mulai, pp.tgl_selesai)} onCopy={copyText} />
                               <KontrakText testid={`pay-sap-${i}-${k}`} label="Catatan Text SAP" hint={`${sapText(honorPay, row.nama).length}/50`} text={sapText(honorPay, row.nama)} onCopy={copyText} />
+                              {pp.saved && (
+                                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                                  <Checkbox data-testid={`pay-vip-${i}-${k}`} checked={!!pp.vip}
+                                    onCheckedChange={(v) => toggleVip(i, k, row.nama, pp, !!v)} />
+                                  Sudah diinput ke VIP
+                                  {pp.vip && <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1">VIP</span>}
+                                </label>
+                              )}
                               {pp.diproses && (
                                 <div className="space-y-2 pl-6">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -912,6 +968,20 @@ export default function Jadwal({ honorMode = false }) {
         </DialogContent>
       </Dialog>
 
+      <AlertDialog open={!!vipConfirm} onOpenChange={(o) => !o && setVipConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Tandai sudah diinput ke VIP?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {vipConfirm?.length} baris honor yang sudah diproses ikut di file ini. Tandai sebagai sudah diinput ke VIP agar tidak muncul lagi di export berikutnya? Pilih "Nanti" bila belum diinput.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="vip-confirm-later">Nanti</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmVip} data-testid="vip-confirm-btn">Ya, tandai VIP</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={bulkOpen} onOpenChange={setBulkOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

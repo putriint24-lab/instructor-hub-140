@@ -11,6 +11,7 @@ import { toast } from "sonner";
 const PAGE = 50;
 const ACTION_COLOR = {
   Tambah: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  "Input VIP": "bg-violet-100 text-violet-800 border-violet-200",
   Import: "bg-teal-100 text-teal-800 border-teal-200",
   Edit: "bg-sky-100 text-sky-800 border-sky-200",
   Hapus: "bg-rose-100 text-rose-700 border-rose-200",
