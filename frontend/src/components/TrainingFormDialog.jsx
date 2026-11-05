@@ -1,5 +1,6 @@
 import { KelasUtamaPicker } from "@/components/KelasUtamaPicker";
 import { AdministrasiFields, normalizeUrl, isPinjamSewa } from "@/components/AdministrasiFields";
+import { BidangSelect, penugasanAktif } from "@/components/BidangSelect";
 import { useEffect, useState, useMemo } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
@@ -22,7 +23,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "", no_surat_penugasan: "",
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "", no_surat_penugasan: "", pemberi_penugasan: "", sumber_anggaran: "",
   link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
@@ -227,6 +228,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
         : Number(form.realisasi_peserta) || 0,
       realisasi_online: Number(form.realisasi_online) || 0,
       link_wag: normalizeUrl(form.link_wag),
+      ...(penugasanAktif(form) ? {} : { pemberi_penugasan: "", sumber_anggaran: "" }),
       link_zoom: ["DL", "BL", "HL"].includes(form.metode) ? normalizeUrl(form.link_zoom) : "",
       ...(isPinjamSewa(form) ? { no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "" } : { nama_penyewa: "", instansi_penyewa: "", kontak_penyewa: "" }),
       realisasi_offline: Number(form.realisasi_offline) || 0,
@@ -335,11 +337,13 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 md:col-span-2">
                 <Label className="text-xs uppercase tracking-wider font-semibold">No. Surat Penugasan</Label>
                 <Input data-testid="form-no-surat-penugasan-input" value={form.no_surat_penugasan || ""}
                   onChange={(e) => set("no_surat_penugasan", e.target.value)} placeholder="[nomor surat penugasan]" />
               </div>
+              <BidangSelect form={form} field="pemberi_penugasan" label="Pemberi Penugasan" set={set} />
+              <BidangSelect form={form} field="sumber_anggaran" label="Sumber Anggaran" set={set} />
               {editing && (
                 <div className="space-y-1.5">
                   <Label className="text-xs uppercase tracking-wider font-semibold">Status</Label>

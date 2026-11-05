@@ -158,6 +158,8 @@ class TrainingBase(BaseModel):
     menginap_luar: bool = False
     lokasi_menginap: str = ""
     no_surat_penugasan: str = ""
+    pemberi_penugasan: str = ""
+    sumber_anggaran: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -508,7 +510,8 @@ LOG_FIELDS = {
     "peserta_online": "Rencana Online", "peserta_offline": "Rencana Offline",
     "sesi_teori": "Sesi Teori", "sesi_praktik": "Sesi Praktik", "ruang": "Ruang", "ruang_jadwal": "Jadwal Ruang",
     "instruktur": "Instruktur", "link_wag": "Link WAG", "link_zoom": "Link Zoom",
-    "no_surat_penugasan": "No. Surat Penugasan", "no_surat_pemanggilan": "No. Srt Peserta",
+    "no_surat_penugasan": "No. Surat Penugasan", "pemberi_penugasan": "Pemberi Penugasan", "sumber_anggaran": "Sumber Anggaran",
+    "no_surat_pemanggilan": "No. Srt Peserta",
     "status_surat_peserta": "Status Srt Peserta", "korespondensi_bantuan_instruktur": "Korespondensi Bantuan Instruktur",
     "no_surat_bantuan_instruktur": "No. Srt Instruktur", "status_surat_instruktur": "Status Srt Instruktur",
     "nama_penyewa": "Nama Penyewa", "instansi_penyewa": "Instansi Penyewa", "kontak_penyewa": "Kontak Penyewa",
@@ -637,9 +640,20 @@ def _log_query(q, action, user, date_from, date_to) -> dict:
         query["at"] = rng
     return query
 
+BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"]
+
+def normalize_penugasan(body: TrainingCreate):
+    if body.jenis_diklat in ("IKP-KKJ", "PINJAM-SEWA"):
+        body.pemberi_penugasan = ""
+        body.sumber_anggaran = ""
+    for f, label in (("pemberi_penugasan", "Pemberi Penugasan"), ("sumber_anggaran", "Sumber Anggaran")):
+        if getattr(body, f) and getattr(body, f) not in BIDANG_OPTIONS:
+            raise HTTPException(status_code=400, detail=f"{label} tidak valid")
+
 @api_router.post("/trainings", response_model=Training)
 async def create_training(body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
+    normalize_penugasan(body)
     if body.jenis_diklat == "PINJAM-SEWA" or body.kelas_gabungan:
         body.instruktur = []
     if not body.menginap_luar:
@@ -768,6 +782,7 @@ async def sync_gabungan_honor(main_id: str) -> None:
 @api_router.put("/trainings/{tid}", response_model=Training)
 async def update_training(tid: str, body: TrainingCreate, current=Depends(get_current_user)):
     derive_instruktur_periode(body)
+    normalize_penugasan(body)
     if body.jenis_diklat == "PINJAM-SEWA" or body.kelas_gabungan:
         body.instruktur = []
     if not body.menginap_luar:
@@ -1276,6 +1291,9 @@ async def _rekap_data(start: str, end: str):
             "instansi_penyewa": d.get("instansi_penyewa") or "",
             "kontak_penyewa": d.get("kontak_penyewa") or "",
             "lokasi_menginap": (d.get("lokasi_menginap") or "") if d.get("menginap_luar") else "",
+            "no_surat_penugasan": d.get("no_surat_penugasan") or "",
+            "pemberi_penugasan": d.get("pemberi_penugasan") or "",
+            "sumber_anggaran": d.get("sumber_anggaran") or "",
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -1344,7 +1362,7 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa", "Lokasi Menginap (Luar UPDL)"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa", "Lokasi Menginap (Luar UPDL)", "No. Surat Penugasan", "Pemberi Penugasan", "Sumber Anggaran"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
@@ -1355,11 +1373,12 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
                it["ruang"], it["jp"], it["status"], it["instruktur_nama"] or "-", it["instruktur_nip"] or "-",
                it["link_wag"] or "-", it["link_zoom"] or "-", it["no_surat_pemanggilan"] or "-",
                it["korespondensi_bantuan_instruktur"] or "-", it["no_surat_bantuan_instruktur"] or "-",
-               it["nama_penyewa"] or "-", it["instansi_penyewa"] or "-", it["kontak_penyewa"] or "-", it["lokasi_menginap"] or "-"]
+               it["nama_penyewa"] or "-", it["instansi_penyewa"] or "-", it["kontak_penyewa"] or "-", it["lokasi_menginap"] or "-",
+               it["no_surat_penugasan"] or "-", it["pemberi_penugasan"] or "-", it["sumber_anggaran"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30, 30]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30, 30, 28, 20, 20]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"
