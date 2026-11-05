@@ -901,7 +901,7 @@ export default function Jadwal({ honorMode = false }) {
                               </div>
                               <KontrakText testid={`pay-kontrak-${i}-${k}`} text={kontrakText(honorPay, row.nama, pp.tgl_mulai, pp.tgl_selesai)} onCopy={copyText} />
                               <KontrakText testid={`pay-sap-${i}-${k}`} label="Catatan Text SAP" hint={`${sapText(honorPay, row.nama).length}/50`} text={sapText(honorPay, row.nama)} onCopy={copyText} />
-                              {pp.saved && (
+                              {pp.saved && pp.diproses && pp.status_bayar !== "Tidak Diproses" && honorPay?.honor_status !== "Tidak Diproses" && (
                                 <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                                   <Checkbox data-testid={`pay-vip-${i}-${k}`} checked={!!pp.vip}
                                     onCheckedChange={(v) => toggleVip(i, k, row.nama, pp, !!v)} />

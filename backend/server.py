@@ -110,6 +110,9 @@ class PeriodePembayaran(BaseModel):
     kode_transaksi: str = ""
     status_bayar: str = "Tidak Dibayar"
     nilai_bruto: float = 0
+    vip: bool = False
+    vip_at: str = ""
+    vip_by: str = ""
 
 class InstrukturPembayaran(BaseModel):
     nama: str
@@ -1575,7 +1578,7 @@ async def mark_vip(body: VipMark, current=Depends(get_current_user)):
         changes = []
         for p in pays:
             for pp in p.get("periode") or []:
-                if (p.get("nama"), pp.get("tgl_mulai"), pp.get("tgl_selesai")) in keys and pp.get("diproses") and bool(pp.get("vip")) != body.vip:
+                if (p.get("nama"), pp.get("tgl_mulai"), pp.get("tgl_selesai")) in keys and pp.get("diproses") and pp.get("status_bayar") != "Tidak Diproses" and d.get("honor_status") != "Tidak Diproses" and bool(pp.get("vip")) != body.vip:
                     pp.update(vip=body.vip, vip_at=now if body.vip else "", vip_by=current.get("email", "") if body.vip else "")
                     updated += 1
                     changes.append({"field": f"VIP {p.get('nama')} {pp.get('tgl_mulai')}", "from": "Belum" if body.vip else "Sudah", "to": "Sudah" if body.vip else "Belum"})
@@ -1616,7 +1619,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
             for per in periods:
                 pp = pp_map.get((per.get("tgl_mulai"), per.get("tgl_selesai")), {})
                 done = bool(pp.get("diproses"))
-                if body.only_new and done and pp.get("vip"):
+                if body.only_new and (tidak or (done and (pp.get("vip") or pp.get("status_bayar") == "Tidak Diproses"))):
                     continue
                 rows.append({**base, "nama_instruktur": ins.get("nama", ""), "tgl_mulai_mengajar": per.get("tgl_mulai"),
                              "tgl_selesai_mengajar": per.get("tgl_selesai"), "jp": int(per.get("jp") or 0),
@@ -1631,7 +1634,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     wib = timezone(timedelta(hours=7))
     ws.cell(1, 1, "PEMBAYARAN HONORARIUM INSTRUKTUR").font = Font(bold=True, size=14, color="0A2463")
-    ws.cell(2, 1, f"{len(docs)} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
+    ws.cell(2, 1, f"{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
     headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran", "Metode",
                "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
                "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar", "Sudah Input VIP"]

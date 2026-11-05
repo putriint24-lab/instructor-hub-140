@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the VIP marking feature and the Pembayaran Honorarium table changes on backend and frontend. Found and fixed one CRITICAL bug: the PeriodePembayaran Pydantic model had no vip field, so response_model=Training removed 'vip' from every GET /api/trainings response. The mark was saved in the DB and the export filter worked, but the UI could never see it: the VIP badge stayed at 0/x, the dialog checkbox came back unchecked after reopening, and the post-export confirm dialog would keep offering rows already marked VIP. Fix: added vip/vip_at/vip_by to PeriodePembayaran in server.py (process_honor builds its period dicts explicitly, so clients cannot set vip through it). After the fix, all 8 new backend tests pass and every requested UI flow passes. /pembayaran-honor has no JP or Aksi column and no checkboxes; it has a VIP column with 'x/y' or '-'. /jadwal still has its checkboxes and edit/delete buttons and no VIP column. The dialog's pay-vip checkbox only appears for saved, processed periods; toggling it persists and is still set after reload. Saving the honor payment again kept the VIP flag. Export with only_new correctly left out VIP rows, and column R 'Sudah Input VIP' shows Sudah/Belum. The confirm AlertDialog appears after export: 'Ya, tandai VIP' marked the rows (badge 2/2, next export left them out), 'Nanti' changed nothing, and no dialog appeared when there were no pending rows. /riwayat shows 'Input VIP' entries. Mobile 390px has no horizontal overflow.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/trainings (response_model Training -> InstrukturPembayaran.periode: PeriodePembayaran)", "issue": "The PeriodePembayaran model had no 'vip' field, so vip was removed from API responses and the VIP badge, dialog checkbox state and pending-confirm logic could not work. FIXED by testing agent (added vip: bool=False, vip_at: str='', vip_by: str='').", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/honorarium/vip", "issue": "Backend will mark periods whose status_bayar is 'Tidak Diproses' (and trainings with honor_status 'Tidak Diproses'), but the frontend VipBadge and vipPendingItems leave them out. Because they can never be marked from the UI, export with only_new=true always includes these rows. The backend and frontend rules should match (either exclude them from only_new export or allow marking)."},
+      {"endpoint": "POST /api/honorarium/export", "issue": "The row-2 caption counts '{len(docs)} pembelajaran' even when only_new removed every row of a training. Cosmetic."},
+      {"endpoint": "POST /api/trainings", "issue": "Not a VIP bug, just context: create always forces status 'Draft', so the review note's 'set status Selesai in POST' does not work. A follow-up PUT with status 'Terjadwal' is needed; the status is then derived from the dates."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Honor dialog VIP checkbox", "issue": "pay-vip-{i}-{k} depends on pp.saved, not the current pp.diproses. If the user unticks 'diproses' for a saved period without saving, the VIP checkbox is still shown and toggling it marks VIP on the server. Saving later with diproses=false then silently drops it. Suggest showing it only when pp.saved && pp.diproses.", "selector": "[data-testid^='pay-vip-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/riwayat", "issues": ["DARI/SAMPAI filters use the browser's native date input (mm/dd/yyyy) instead of the shadcn Calendar. This was already there before this change."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_honor_vip.py", "/app/backend/tests/ui_seed_vip.py", "/app/test_reports/pytest/pytest_vip.xml"],
+  "action_items": [
+    "Review and keep the PeriodePembayaran vip/vip_at/vip_by fields added in server.py; without them the VIP UI cannot work.",
+    "Make the 'Tidak Diproses' handling match between mark_vip/export only_new and the frontend VipBadge/vipPendingItems.",
+    "Show the pay-vip checkbox only when the period is saved AND still ticked as diproses.",
+    "/app/backend/tests/test_honor_payment_per_instruktur.py is out of date (it uses the old payload without periode: 4 failures, expected 'Selesai' but got 'Belum Diproses'). Update it to the periode schema or delete it."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 2580+ lines and Jadwal.jsx is 1018 lines; both should be split (an honorarium router, plus HonorPayDialog and VipBadge components).",
+    "mark_vip matches only on instructor nama, not nip, so instructors with the same name in one training would both be matched. Edge case.",
+    "confirmVip/markVip call load() after every toggle, which refetches the whole trainings list. Acceptable, but heavy."
+  ],
+  "updated_files": ["/app/backend/server.py (PeriodePembayaran: added vip, vip_at, vip_by)", "/app/backend/tests/test_honor_vip.py", "/app/backend/tests/ui_seed_vip.py"],
+  "success_rate": {"backend": "100% (8/8) after fix; 75% before fix (2 of 8 failed on the vip field missing from responses)", "frontend": "100% of requested flows after the backend fix"},
+  "seed_data_creation": "TEST_VIP Training and TEST_VIPUI_ONE/TWO trainings were created and then deleted, together with their activity_log, honor_history and honor_instruktur_history (0 left). No real trainings were changed or marked VIP.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the backend tests with: pytest tests/test_honor_vip.py -n 0 (pytest.ini forces xdist; use -n 0 for serial runs). For UI, seed with 'python tests/ui_seed_vip.py create|delete' (ids in /tmp/ui_vip_ids.json). It uses 2026 dates because the list is filtered to the 2026 plan year, and POST+PUT because create forces Draft. In /pembayaran-honor, search 'TEST_VIPUI' before exporting.",
+  "rca of the issue": "The VIP flag was written to Mongo correctly by mark_vip and kept by process_honor, but GET /api/trainings uses response_model=List[Training], and PeriodePembayaran did not declare vip, so Pydantic dropped it. Reproduce: mark VIP, then GET /api/trainings: the period has no vip key and the badge shows 0/1. Fix: add the fields to the model. Verified: badge shows 1/1, the checkbox stays checked after reopening, and the confirm dialog only counts pending rows."
+}
