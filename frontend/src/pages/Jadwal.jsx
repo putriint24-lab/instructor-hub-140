@@ -532,19 +532,19 @@ export default function Jadwal({ honorMode = false }) {
                 <SortHead k="nm_judul" className="min-w-[240px]">Nama Judul</SortHead>
                 <SortHead k="jenis_diklat">Jenis</SortHead>
                 <SortHead k="metode">Metode</SortHead>
-                <TableHead className="text-center">Tautan</TableHead>
-                <TableHead className="text-center whitespace-nowrap">Srt Peserta</TableHead>
-                <TableHead className="text-center whitespace-nowrap">Srt Instruktur</TableHead>
+                {!honorMode && <TableHead className="text-center">Tautan</TableHead>}
+                {!honorMode && <TableHead className="text-center whitespace-nowrap">Srt Peserta</TableHead>}
+                {!honorMode && <TableHead className="text-center whitespace-nowrap">Srt Instruktur</TableHead>}
                 <SortHead k="tgl_mulai" className="whitespace-nowrap">Mulai</SortHead>
                 <SortHead k="tgl_selesai" className="whitespace-nowrap">Selesai</SortHead>
                 <TableHead className="text-center">Angk.</TableHead>
-                <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>
-                <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>
-                <SortHead k="ruang">Ruang</SortHead>
-                <TableHead className="text-center">JP</TableHead>
+                {!honorMode && <TableHead className="text-center whitespace-nowrap">Rencana</TableHead>}
+                {!honorMode && <TableHead className="text-center whitespace-nowrap">Realisasi</TableHead>}
+                {!honorMode && <SortHead k="ruang">Ruang</SortHead>}
+                {honorMode && <TableHead className="text-center">JP</TableHead>}
                 <SortHead k="instruktur" className="text-center">Instruktur</SortHead>
                 <SortHead k="status">Status</SortHead>
-                <SortHead k="honor_status">Honor</SortHead>
+                {honorMode && <SortHead k="honor_status">Honor</SortHead>}
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -613,22 +613,22 @@ export default function Jadwal({ honorMode = false }) {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell><TrainingLinks r={r} /></TableCell>
-                    <TableCell className="text-center">
+                    {!honorMode && <TableCell><TrainingLinks r={r} /></TableCell>}
+                    {!honorMode && <TableCell className="text-center">
                       <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-panggil-${r.id}`} title="No. Surat Pemanggilan Peserta" nomor={r.no_surat_pemanggilan}
                         status={r.status_surat_peserta} tid={r.id} jenis="peserta" onUpdated={load} />
-                    </TableCell>
-                    <TableCell className="text-center">
+                    </TableCell>}
+                    {!honorMode && <TableCell className="text-center">
                       <SuratStatus na={r.jenis_diklat === "PINJAM-SEWA"} testid={`surat-bantuan-${r.id}`} title="No. Surat Bantuan Instruktur" nomor={r.no_surat_bantuan_instruktur}
                         status={r.status_surat_instruktur} tid={r.id} jenis="instruktur" onUpdated={load}
                         extra={{ label: "Korespondensi Bantuan Instruktur", value: r.korespondensi_bantuan_instruktur }} />
-                    </TableCell>
+                    </TableCell>}
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_selesai)}</TableCell>
                     <TableCell className="text-center">{r.angkatan}</TableCell>
-                    <TableCell className="text-center">{r.rencana_peserta}</TableCell>
-                    <TableCell className="text-center">{r.realisasi_peserta}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
+                    {!honorMode && <TableCell className="text-center">{r.rencana_peserta}</TableCell>}
+                    {!honorMode && <TableCell className="text-center">{r.realisasi_peserta}</TableCell>}
+                    {!honorMode && <TableCell className="text-sm whitespace-nowrap">
                       {(r.ruang_jadwal?.length || 0) > 0 ? (
                         <Popover>
                           <PopoverTrigger asChild>
@@ -651,8 +651,8 @@ export default function Jadwal({ honorMode = false }) {
                           </PopoverContent>
                         </Popover>
                       ) : r.ruang}
-                    </TableCell>
-                    <TableCell className="text-center font-semibold">{r.jp}</TableCell>
+                    </TableCell>}
+                    {honorMode && <TableCell className="text-center font-semibold">{r.jp}</TableCell>}
                     <TableCell className="text-center">
                       {(r.instruktur?.length || 0) > 0 ? (
                         <Popover>
@@ -724,7 +724,7 @@ export default function Jadwal({ honorMode = false }) {
                         <Badge variant="outline" className={`cursor-pointer hover:opacity-80 transition-opacity ${STATUS_COLOR[r.status] || ""}`}>{r.status}</Badge>
                       </button>
                     </TableCell>
-                    <TableCell>
+                    {honorMode && <TableCell>
                       <div className="flex items-center gap-1">
                         {(() => {
                           const hs = r.honor_status || "Belum Diproses";
@@ -746,7 +746,7 @@ export default function Jadwal({ honorMode = false }) {
                         )}
                         <HonorHistory row={r} />
                       </div>
-                    </TableCell>
+                    </TableCell>}
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button size="icon" variant="ghost" data-testid={`edit-training-${r.id}`}
