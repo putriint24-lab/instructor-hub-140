@@ -1312,6 +1312,21 @@ async def _rekap_data(start: str, end: str):
         "items": items,
     }
 
+@api_router.get("/rekap/bidang")
+async def rekap_bidang(year: int, current=Depends(get_current_user)):
+    docs = await db.trainings.find(
+        {"tgl_mulai": {"$gte": f"{year}-01-01", "$lte": f"{year}-12-31"}, "jenis_diklat": {"$nin": ["IKP-KKJ", "PINJAM-SEWA"]}},
+        {"pemberi_penugasan": 1, "sumber_anggaran": 1, "rencana_peserta": 1, "realisasi_peserta": 1}).to_list(10000)
+    blank = lambda: {"kelas": 0, "rencana": 0, "realisasi": 0}
+    rows = {b: {"bidang": b, "penugasan": blank(), "anggaran": blank()} for b in BIDANG_OPTIONS + ["Belum diisi"]}
+    for d in docs:
+        for key, f in (("penugasan", "pemberi_penugasan"), ("anggaran", "sumber_anggaran")):
+            agg = rows[d.get(f) if d.get(f) in BIDANG_OPTIONS else "Belum diisi"][key]
+            agg["kelas"] += 1
+            agg["rencana"] += int(d.get("rencana_peserta") or 0)
+            agg["realisasi"] += int(d.get("realisasi_peserta") or 0)
+    return {"year": year, "total_kelas": len(docs), "items": list(rows.values())}
+
 @api_router.get("/rekap/periode")
 async def rekap_periode(start: str, end: str, current=Depends(get_current_user)):
     return await _rekap_data(start, end)

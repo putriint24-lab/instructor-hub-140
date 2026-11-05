@@ -8,6 +8,7 @@ import Dashboard from "@/pages/Dashboard";
 import Jadwal from "@/pages/Jadwal";
 import Kalender from "@/pages/Kalender";
 import Rekap from "@/pages/Rekap";
+import RekapBidang from "@/pages/RekapBidang";
 import MasterJudul from "@/pages/MasterJudul";
 import MasterInstruktur from "@/pages/MasterInstruktur";
 import MasterRuang from "@/pages/MasterRuang";
@@ -54,6 +55,7 @@ function App() {
               <Route path="jadwal" element={<Jadwal />} />
               <Route path="kalender" element={<Kalender />} />
               <Route path="rekap" element={<Rekap />} />
+              <Route path="rekap-bidang" element={<RekapBidang />} />
               <Route path="rekap-honor" element={<RekapHonor />} />
               <Route path="reschedule" element={<Reschedule />} />
               <Route path="master/judul" element={<MasterJudul />} />

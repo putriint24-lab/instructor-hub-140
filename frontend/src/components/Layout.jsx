@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock, Users, History } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock, Users, History, Landmark } from "lucide-react";
 
 const ROLE_NAME = { admin: "Admin", pengajaran: "Bagian Pengajaran", umum: "Bagian Umum" };
 const AKUN_NAV = { to: "/akun", label: "Kelola Akun", icon: Users, testid: "nav-akun" };
@@ -16,6 +16,7 @@ const NAV = [
   { to: "/jadwal", label: "Jadwal Pembelajaran", icon: ListChecks, testid: "nav-jadwal" },
   { to: "/kalender", label: "Kalender", icon: CalendarDays, testid: "nav-kalender" },
   { to: "/rekap", label: "Rekap Periode", icon: CalendarRange, testid: "nav-rekap" },
+  { to: "/rekap-bidang", label: "Rekap per Bidang", icon: Landmark, testid: "nav-rekap-bidang" },
   { to: "/rekap-honor", label: "Rekap Pembayaran Honor", icon: Banknote, testid: "nav-rekap-honor" },
   { to: "/reschedule", label: "Rekap Peserta Reschedule", icon: CalendarClock, testid: "nav-reschedule" },
   { to: "/riwayat", label: "Riwayat Perubahan", icon: History, testid: "nav-riwayat" },

@@ -1,4 +1,5 @@
 import { TrainingLinks, copyText } from "@/components/TrainingLinks";
+import { BIDANG_OPTIONS } from "@/components/BidangSelect";
 import { SuratStatus, suratState } from "@/components/SuratStatus";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
@@ -173,6 +174,8 @@ export default function Jadwal() {
   const [honor, setHonor] = useState("ALL");
   const [q, setQ] = useState("");
   const [surat, setSurat] = useState("ALL");
+  const [pemberi, setPemberi] = useState("ALL");
+  const [anggaran, setAnggaran] = useState("ALL");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -207,9 +210,10 @@ export default function Jadwal() {
     }
   };
   const suratRows = useMemo(() => {
-    if (surat === "ALL") return rows;
+    const bid = rows.filter((r) => (pemberi === "ALL" || r.pemberi_penugasan === pemberi) && (anggaran === "ALL" || r.sumber_anggaran === anggaran));
+    if (surat === "ALL") return bid;
     const st = (r) => [suratState(r.no_surat_pemanggilan, r.status_surat_peserta), suratState(r.no_surat_bantuan_instruktur, r.status_surat_instruktur)];
-    return rows.filter((r) => {
+    return bid.filter((r) => {
       if (r.jenis_diklat === "PINJAM-SEWA") return false;
       const [p, b] = st(r);
       if (surat === "PANGGIL") return p === "Belum";
@@ -217,7 +221,7 @@ export default function Jadwal() {
       if (surat === "DIPROSES") return p === "Diproses" || b === "Diproses";
       return p === "Belum" || b === "Belum";
     });
-  }, [rows, surat]);
+  }, [rows, surat, pemberi, anggaran]);
   const sortedRows = useMemo(() => {
     if (!sortKey) return suratRows;
     const arr = [...suratRows];
@@ -473,6 +477,20 @@ export default function Jadwal() {
             <SelectItem value="PANGGIL">Srt Peserta Belum</SelectItem>
             <SelectItem value="BANTUAN">Srt Instruktur Belum</SelectItem>
             <SelectItem value="DIPROSES">Ada Surat Diproses</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={pemberi} onValueChange={setPemberi}>
+          <SelectTrigger className="md:w-52 bg-card" data-testid="filter-pemberi"><SelectValue placeholder="Pemberi Penugasan" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Pemberi Penugasan</SelectItem>
+            {BIDANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={anggaran} onValueChange={setAnggaran}>
+          <SelectTrigger className="md:w-52 bg-card" data-testid="filter-anggaran"><SelectValue placeholder="Sumber Anggaran" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Sumber Anggaran</SelectItem>
+            {BIDANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
