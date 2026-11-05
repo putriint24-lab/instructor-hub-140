@@ -1538,6 +1538,16 @@ def kontrak_text(it: dict) -> str:
              f"({dmy(it.get('tgl_mulai_mengajar') or it.get('tgl_mulai'))} s.d {dmy(it.get('tgl_selesai_mengajar') or it.get('tgl_selesai'))})"]
     return " ".join(str(p) for p in parts if p is not None and str(p).strip())
 
+SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "TNA"}
+
+def sap_text(it: dict) -> str:
+    jenis = it.get("jenis_diklat") or ""
+    label = SAP_LABEL.get(jenis) or ("NOTA" if jenis.startswith("PENUGASAN") or jenis in ("PURNABAKTI", "PRAJABATAN") else "")
+    cut = lambda s, n: (s or "").upper().strip()[:n].strip()
+    tm = (it.get("tgl_mulai") or "")[:10]
+    tgl = f"{tm[8:10]}-{tm[5:7]}-{tm[2:4]}" if len(tm) == 10 else ""
+    return "-".join(p for p in (label, cut(it.get("nama_instruktur"), 8), "INST", cut(it.get("nm_judul"), 21), tgl) if p)[:50]
+
 @api_router.get("/rekap/pembayaran-honor")
 async def rekap_pembayaran_honor(start: Optional[str] = None, end: Optional[str] = None,
                                  nama: Optional[str] = None, status: Optional[str] = None,
@@ -1566,7 +1576,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
 
     headers = ["No", "Kode", "Judul Pembelajaran", "Jenis Pembelajaran", "Periode Pembelajaran", "Nama Instruktur", "NIP",
                "Durasi Mengajar (JP)", "Periode Mengajar", "Jumlah Honor (Rp)", "Kode Transaksi",
-               "Tanggal Honor Diproses", "Status Pembayaran", "Text Nama Kontrak"]
+               "Tanggal Honor Diproses", "Status Pembayaran", "Text Nama Kontrak", "Catatan Text SAP"]
     hr = 4
     for ci, h in enumerate(headers, 1):
         cell = ws.cell(hr, ci, h)
@@ -1583,7 +1593,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
             except Exception:
                 processed = it["honor_processed_at"]
         row = [ri - hr, it["kode_judul"], it["nm_judul"], it.get("jenis_diklat", ""), periode, it["nama_instruktur"], it.get("nip_instruktur") or "-",
-               it["jam_mengajar"], periode_mengajar, it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"], kontrak_text(it)]
+               it["jam_mengajar"], periode_mengajar, it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"], kontrak_text(it), sap_text(it)]
         for ci, val in enumerate(row, 1):
             cell = ws.cell(ri, ci, val)
             cell.border = border
@@ -1593,7 +1603,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
     tr = hr + 1 + len(data["items"])
     ws.cell(tr, 9, "TOTAL").font = Font(bold=True)
     tc = ws.cell(tr, 10, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
-    widths = [5, 14, 40, 20, 26, 26, 20, 16, 26, 18, 18, 20, 18, 80]
+    widths = [5, 14, 40, 20, 26, 26, 20, 16, 26, 18, 18, 20, 18, 80, 52]
     for ci, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "A5"
