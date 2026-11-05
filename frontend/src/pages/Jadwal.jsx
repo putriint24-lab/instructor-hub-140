@@ -25,7 +25,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen, ArrowUp, ArrowDown, ArrowUpDown, Copy } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen, ArrowUp, ArrowDown, ArrowUpDown, Copy, FilterX } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
 import { InstrukturTimeline } from "@/components/InstrukturTimeline";
@@ -176,6 +176,10 @@ export default function Jadwal() {
   const [surat, setSurat] = useState("ALL");
   const [pemberi, setPemberi] = useState("ALL");
   const [anggaran, setAnggaran] = useState("ALL");
+  const filterAktif = q.trim() !== "" || [jenis, status, honor, surat, pemberi, anggaran].some((v) => v !== "ALL");
+  const resetFilter = () => {
+    setQ(""); setJenis("ALL"); setStatus("ALL"); setHonor("ALL"); setSurat("ALL"); setPemberi("ALL"); setAnggaran("ALL");
+  };
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -541,7 +545,20 @@ export default function Jadwal() {
               {loading ? (
                 <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : suratRows.length === 0 ? (
-                <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Tidak ada data. Tambahkan judul pembelajaran.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={19} className="text-center py-12 text-muted-foreground">
+                  {filterAktif ? (
+                    <div className="sticky left-4 flex flex-col items-center gap-3 w-[calc(100vw-5rem)] md:w-auto" data-testid="empty-filter-state">
+                      <FilterX className="h-8 w-8 text-muted-foreground/60" />
+                      <div>
+                        <div className="font-semibold text-foreground">Tidak ada jadwal yang cocok dengan filter ini</div>
+                        <div className="text-xs mt-1">Ubah kata kunci atau filter, atau tampilkan kembali semua jadwal.</div>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={resetFilter} data-testid="reset-filter-btn" className="gap-2">
+                        <FilterX className="h-4 w-4" /> Reset Filter
+                      </Button>
+                    </div>
+                  ) : <span data-testid="empty-data-state">Tidak ada data. Tambahkan judul pembelajaran.</span>}
+                </TableCell></TableRow>
               ) : (
                 sortedRows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
