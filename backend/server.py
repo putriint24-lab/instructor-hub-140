@@ -163,6 +163,7 @@ class TrainingBase(BaseModel):
     no_surat_penugasan: str = ""
     pemberi_penugasan: str = ""
     sumber_anggaran: str = ""
+    asal_unit_peserta: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -510,7 +511,7 @@ async def list_trainings(
 LOG_FIELDS = {
     "kode_judul": "Kode Judul", "nm_judul": "Judul", "jenis_diklat": "Jenis Diklat", "metode": "Metode",
     "tgl_mulai": "Tanggal Mulai", "tgl_selesai": "Tanggal Selesai", "angkatan": "Angkatan", "jp": "JP",
-    "rencana_peserta": "Rencana Peserta", "realisasi_peserta": "Realisasi Peserta",
+    "rencana_peserta": "Rencana Peserta", "asal_unit_peserta": "Asal Unit Peserta", "realisasi_peserta": "Realisasi Peserta",
     "realisasi_online": "Realisasi Online", "realisasi_offline": "Realisasi Offline",
     "peserta_online": "Rencana Online", "peserta_offline": "Rencana Offline",
     "sesi_teori": "Sesi Teori", "sesi_praktik": "Sesi Praktik", "ruang": "Ruang", "ruang_jadwal": "Jadwal Ruang",

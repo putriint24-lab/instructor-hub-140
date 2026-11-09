@@ -23,7 +23,7 @@ import {
 
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
-  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "", no_surat_penugasan: "", pemberi_penugasan: "", sumber_anggaran: "",
+  tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "", no_surat_penugasan: "", pemberi_penugasan: "", sumber_anggaran: "", asal_unit_peserta: "",
   link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
@@ -397,6 +397,11 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     onChange={(e) => set("rencana_peserta", e.target.value)} />
                 </div>
               )}
+              <div className="space-y-1.5 md:col-span-2">
+                <Label className="text-xs uppercase tracking-wider font-semibold">Asal Unit Peserta <span className="normal-case font-normal text-muted-foreground">(opsional)</span></Label>
+                <Input data-testid="form-asal-unit-input" value={form.asal_unit_peserta || ""}
+                  onChange={(e) => set("asal_unit_peserta", e.target.value)} placeholder="Contoh: UIT JBT, UPT Semarang, UP3 Kudus" />
+              </div>
               {form.metode === "BL" || form.metode === "HL" ? (
                 <>
                   <div className="space-y-1.5">
