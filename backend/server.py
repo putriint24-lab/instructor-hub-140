@@ -1304,6 +1304,7 @@ async def _rekap_data(start: str, end: str):
             "no_surat_penugasan": d.get("no_surat_penugasan") or "",
             "pemberi_penugasan": d.get("pemberi_penugasan") or "",
             "sumber_anggaran": d.get("sumber_anggaran") or "",
+            "asal_unit_peserta": d.get("asal_unit_peserta") or "",
         })
     rooms_list = sorted(
         [{"name": k, "count": v} for k, v in rooms.items()],
@@ -1435,7 +1436,7 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     # Sheet 2: Daftar Kelas
     ws2 = wb.create_sheet("Daftar Kelas")
     headers = ["No", "Kode", "Nama Judul", "Jenis Diklat", "Metode", "Tgl Mulai",
-               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa", "Lokasi Menginap (Luar UPDL)", "No. Surat Penugasan", "Pemberi Penugasan", "Sumber Anggaran"]
+               "Tgl Selesai", "Angkatan", "Rencana Peserta", "Realisasi Peserta", "Realisasi Online/Teori (DL)", "Realisasi Offline/Praktik (ICT)", "Ruang", "JP", "Status", "Instruktur", "NIP Instruktur", "Link WAG Peserta", "Link Zoom", "No. Surat Pemanggilan Peserta", "Korespondensi Bantuan Instruktur", "No. Surat Bantuan Instruktur", "Nama Penyewa", "Instansi Penyewa", "Kontak Penyewa", "Lokasi Menginap (Luar UPDL)", "No. Surat Penugasan", "Pemberi Penugasan", "Sumber Anggaran", "Asal Unit Peserta"]
     for ci, h in enumerate(headers, 1):
         cell = ws2.cell(1, ci, h)
         cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
@@ -1447,11 +1448,11 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
                it["link_wag"] or "-", it["link_zoom"] or "-", it["no_surat_pemanggilan"] or "-",
                it["korespondensi_bantuan_instruktur"] or "-", it["no_surat_bantuan_instruktur"] or "-",
                it["nama_penyewa"] or "-", it["instansi_penyewa"] or "-", it["kontak_penyewa"] or "-", it["lokasi_menginap"] or "-",
-               it["no_surat_penugasan"] or "-", it["pemberi_penugasan"] or "-", it["sumber_anggaran"] or "-"]
+               it["no_surat_penugasan"] or "-", it["pemberi_penugasan"] or "-", it["sumber_anggaran"] or "-", it["asal_unit_peserta"] or "-"]
         for ci, val in enumerate(row, 1):
             cell = ws2.cell(ri, ci, val)
             cell.border = border
-    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30, 30, 28, 20, 20]
+    widths = [5, 16, 40, 14, 9, 12, 12, 10, 9, 9, 14, 16, 16, 6, 13, 50, 36, 40, 40, 28, 36, 28, 26, 30, 30, 30, 28, 20, 20, 28]
     for ci, w in enumerate(widths, 1):
         ws2.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws2.freeze_panes = "A2"
