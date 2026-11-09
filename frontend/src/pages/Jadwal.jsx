@@ -656,6 +656,11 @@ export default function Jadwal({ honorMode = false }) {
                           title={(() => { const u = rows.find((x) => x.id === r.kelas_utama_id); return u ? `Gabung dengan: ${u.nm_judul}` : "Kelas utama belum dipilih"; })()}
                           className="ml-1.5 align-middle bg-orange-100 text-orange-700 border-orange-300 text-[10px] py-0">Kelas Gabungan</Badge>
                       )}
+                      {r.asal_unit_peserta && (
+                        <div data-testid={`asal-unit-${r.id}`} className="mt-0.5 text-xs font-normal text-muted-foreground">
+                          Asal unit: <span className="text-foreground">{r.asal_unit_peserta}</span>
+                        </div>
+                      )}
                       {r.menginap_luar && (
                         <div data-testid={`menginap-luar-${r.id}`} className="mt-0.5 text-xs font-normal text-violet-700">
                           Menginap di luar UPDL: {r.lokasi_menginap || "-"}
