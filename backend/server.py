@@ -1626,7 +1626,8 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
                 done = bool(pp.get("diproses"))
                 if body.only_new and (tidak or (done and (pp.get("vip") or pp.get("status_bayar") == "Tidak Diproses"))):
                     continue
-                rows.append({**base, "nama_instruktur": ins.get("nama", ""), "tgl_mulai_mengajar": per.get("tgl_mulai"),
+                rows.append({**base, "nama_instruktur": ins.get("nama", ""), "nip_instruktur": ins.get("nip") or p.get("nip") or "",
+                             "tgl_mulai_mengajar": per.get("tgl_mulai"),
                              "tgl_selesai_mengajar": per.get("tgl_selesai"), "jp": int(per.get("jp") or 0),
                              "nilai": float(pp.get("nilai_bruto") or 0) if done else 0, "kode": pp.get("kode_transaksi", "") if done else "",
                              "proc": d.get("honor_processed_at") if done else None,
@@ -1645,7 +1646,7 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
     ws.cell(1, 1, title).font = Font(bold=True, size=14, color="0A2463")
     ws.cell(2, 1, f"{note}{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
     headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran", "Metode",
-               "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
+               "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Nama Instruktur", "NIP", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
                "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
     for ci, h in enumerate(headers, 1):
         c = ws.cell(4, ci, h)
@@ -1660,21 +1661,23 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
                 proc = it["proc"]
         named = bool(it.get("nama_instruktur"))
         vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it["metode"],
-                _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it["jp"], it["nilai"], it["kode"],
+                _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it.get("nama_instruktur") or "-", it.get("nip_instruktur") or "-",
+                it["jp"], it["nilai"], it["kode"],
                 kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
         for ci, v in enumerate(vals, 1):
             c = ws.cell(ri, ci, v); c.border = border
-            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 14))
+            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 16))
         ws.cell(ri, 8).number_format = ws.cell(ri, 9).number_format = "DD/MM/YYYY"
-        ws.cell(ri, 12).number_format = "#,##0"
-        ws.cell(ri, 16).number_format = "DD/MM/YYYY HH:MM"
+        ws.cell(ri, 12).number_format = "@"
+        ws.cell(ri, 14).number_format = "#,##0"
+        ws.cell(ri, 18).number_format = "DD/MM/YYYY HH:MM"
     tr = len(rows) + 5
-    ws.cell(tr, 11, "Total").font = Font(bold=True)
-    c = ws.cell(tr, 12, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
-    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 12, 16, 18, 70, 52, 17, 16], 1):
+    ws.cell(tr, 13, "Total").font = Font(bold=True)
+    c = ws.cell(tr, 14, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 28, 22, 12, 16, 18, 70, 52, 17, 16], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "D5"
-    ws.auto_filter.ref = f"A4:Q{max(4, len(rows) + 4)}"
+    ws.auto_filter.ref = f"A4:S{max(4, len(rows) + 4)}"
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
