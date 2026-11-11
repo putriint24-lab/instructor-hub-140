@@ -1492,6 +1492,9 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
                 "kode_judul": d.get("kode_judul", ""),
                 "nm_judul": d.get("nm_judul", ""),
                 "jenis_diklat": d.get("jenis_diklat", ""),
+                "metode": d.get("metode", ""),
+                "pemberi_penugasan": d.get("pemberi_penugasan", ""),
+                "sumber_anggaran": d.get("sumber_anggaran", ""),
                 "angkatan": d.get("angkatan"),
                 "tgl_mulai": d.get("tgl_mulai", ""),
                 "tgl_selesai": d.get("tgl_selesai", ""),
@@ -1613,7 +1616,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
         tidak = d.get("honor_status") == "Tidak Diproses"
         instr = d.get("instruktur") or []
         if not instr:
-            rows.append({**base, "nama_instruktur": "", "jp": None, "nilai": None, "kode": "", "proc": None, "status": d.get("honor_status") or "Belum Diproses", "vip": "-"})
+            rows.append({**base, "nama_instruktur": "", "jp": None, "nilai": None, "kode": "", "proc": None, "status": d.get("honor_status") or "Belum Diproses"})
         for ins in instr:
             p = pay.get(ins.get("nama"), {})
             pp_map = {(x.get("tgl_mulai"), x.get("tgl_selesai")): x for x in p.get("periode") or []}
@@ -1627,29 +1630,38 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
                              "tgl_selesai_mengajar": per.get("tgl_selesai"), "jp": int(per.get("jp") or 0),
                              "nilai": float(pp.get("nilai_bruto") or 0) if done else 0, "kode": pp.get("kode_transaksi", "") if done else "",
                              "proc": d.get("honor_processed_at") if done else None,
-                             "status": "Tidak Diproses" if tidak else (pp.get("status_bayar") or "-") if done else "Belum Diproses",
-                             "vip": "Sudah" if (done and pp.get("vip")) else "Belum"})
+                             "status": "Tidak Diproses" if tidak else (pp.get("status_bayar") or "-") if done else "Belum Diproses"})
+    wib = timezone(timedelta(hours=7))
+    return _honor_xlsx(rows, "Pembayaran Honorarium", "PEMBAYARAN HONORARIUM INSTRUKTUR", "",
+                       f"pembayaran_honorarium_{datetime.now(wib).strftime('%Y%m%d')}.xlsx")
+
+def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Pembayaran Honorarium"
+    ws.title = sheet
     thin = Side(style="thin", color="CBD5E1")
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     wib = timezone(timedelta(hours=7))
-    ws.cell(1, 1, "PEMBAYARAN HONORARIUM INSTRUKTUR").font = Font(bold=True, size=14, color="0A2463")
-    ws.cell(2, 1, f"{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
+    ws.cell(1, 1, title).font = Font(bold=True, size=14, color="0A2463")
+    ws.cell(2, 1, f"{note}{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
     headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran", "Metode",
                "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
-               "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar", "Sudah Input VIP"]
+               "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
     for ci, h in enumerate(headers, 1):
         c = ws.cell(4, ci, h)
         c.fill = PatternFill("solid", fgColor="0A2463"); c.font = Font(color="FFFFFF", bold=True)
         c.border = border; c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     for ri, it in enumerate(rows, start=5):
-        proc = datetime.fromisoformat(it["proc"]).astimezone(wib).replace(tzinfo=None) if it.get("proc") else "-"
+        proc = "-"
+        if it.get("proc"):
+            try:
+                proc = datetime.fromisoformat(it["proc"]).astimezone(wib).replace(tzinfo=None)
+            except ValueError:
+                proc = it["proc"]
         named = bool(it.get("nama_instruktur"))
         vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it["metode"],
                 _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it["jp"], it["nilai"], it["kode"],
-                kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"], it["vip"]]
+                kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
         for ci, v in enumerate(vals, 1):
             c = ws.cell(ri, ci, v); c.border = border
             c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 14))
@@ -1659,15 +1671,15 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
     tr = len(rows) + 5
     ws.cell(tr, 11, "Total").font = Font(bold=True)
     c = ws.cell(tr, 12, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
-    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 12, 16, 18, 70, 52, 17, 16, 14], 1):
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 12, 16, 18, 70, 52, 17, 16], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "D5"
-    ws.auto_filter.ref = f"A4:R{max(4, len(rows) + 4)}"
+    ws.auto_filter.ref = f"A4:Q{max(4, len(rows) + 4)}"
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
     return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                             headers={"Content-Disposition": f'attachment; filename="pembayaran_honorarium_{datetime.now(wib).strftime("%Y%m%d")}.xlsx"'})
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 def sap_text(it: dict) -> str:
     jenis = it.get("jenis_diklat") or ""
@@ -1688,64 +1700,15 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
                                         nama: Optional[str] = None, status: Optional[str] = None,
                                         current=Depends(get_current_user)):
     data = await _rekap_honor_data(start, end, nama, status)
-    wb = openpyxl.Workbook()
-    head = PatternFill("solid", fgColor="007AFF")
-    white = Font(color="FFFFFF", bold=True)
-    thin = Side(style="thin", color="CBD5E1")
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
-    center = Alignment(horizontal="center", vertical="center")
-
-    ws = wb.active
-    ws.title = "Rekap Pembayaran Honor"
-    ws["A1"] = "REKAP PEMBAYARAN HONOR INSTRUKTUR"
-    ws["A1"].font = Font(bold=True, size=14, color="0A2463")
-    periode_txt = f"Periode: {start or 'Semua'} s/d {end or 'Semua'}"
-    ws["A2"] = periode_txt
-    ws["A2"].font = Font(italic=True, color="475569")
-
-    headers = ["No", "Kode", "Judul Pembelajaran", "Jenis Pembelajaran", "Periode Pembelajaran", "Nama Instruktur", "NIP",
-               "Durasi Mengajar (JP)", "Periode Mengajar", "Jumlah Honor (Rp)", "Kode Transaksi",
-               "Tanggal Honor Diproses", "Status Pembayaran", "Text Nama Kontrak", "Catatan Text SAP"]
-    hr = 4
-    for ci, h in enumerate(headers, 1):
-        cell = ws.cell(hr, ci, h)
-        cell.fill = head; cell.font = white; cell.border = border; cell.alignment = center
-    for ri, it in enumerate(data["items"], start=hr + 1):
-        periode = f"{it['tgl_mulai']} s/d {it['tgl_selesai']}"
-        periode_mengajar = ""
-        if it.get("tgl_mulai_mengajar") or it.get("tgl_selesai_mengajar"):
-            periode_mengajar = f"{it.get('tgl_mulai_mengajar', '')} s/d {it.get('tgl_selesai_mengajar', '')}"
-        processed = ""
-        if it.get("honor_processed_at"):
-            try:
-                processed = datetime.fromisoformat(it["honor_processed_at"]).strftime("%d/%m/%Y %H:%M")
-            except Exception:
-                processed = it["honor_processed_at"]
-        row = [ri - hr, it["kode_judul"], it["nm_judul"], it.get("jenis_diklat", ""), periode, it["nama_instruktur"], it.get("nip_instruktur") or "-",
-               it["jam_mengajar"], periode_mengajar, it["nilai_bruto"], it["kode_transaksi"], processed, it["status_bayar"], kontrak_text(it), sap_text(it)]
-        for ci, val in enumerate(row, 1):
-            cell = ws.cell(ri, ci, val)
-            cell.border = border
-            if ci == 10:
-                cell.number_format = '#,##0'
-    # total row
-    tr = hr + 1 + len(data["items"])
-    ws.cell(tr, 9, "TOTAL").font = Font(bold=True)
-    tc = ws.cell(tr, 10, data["total_bruto"]); tc.font = Font(bold=True); tc.number_format = '#,##0'
-    widths = [5, 14, 40, 20, 26, 26, 20, 16, 26, 18, 18, 20, 18, 80, 52]
-    for ci, w in enumerate(widths, 1):
-        ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
-    ws.freeze_panes = "A5"
-
-    buf = io.BytesIO()
-    wb.save(buf)
-    buf.seek(0)
-    filename = f"rekap_pembayaran_honor_{start or 'all'}_sd_{end or 'all'}.xlsx"
-    return StreamingResponse(
-        buf,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    rows = []
+    for it in data["items"]:
+        ikp = it.get("jenis_diklat") == "IKP-KKJ"
+        rows.append({**it, "pemberi": "" if ikp else it.get("pemberi_penugasan", ""), "sumber": "" if ikp else it.get("sumber_anggaran", ""),
+                     "jp": it.get("jam_mengajar"), "nilai": it.get("nilai_bruto") or 0, "kode": it.get("kode_transaksi", ""),
+                     "proc": it.get("honor_processed_at"), "status": it.get("status_bayar") or "-"})
+    note = f"Periode: {start or 'Semua'} s/d {end or 'Semua'}" + (f" | Instruktur: {nama}" if nama else "") + (f" | Status: {status}" if status else "") + " | "
+    return _honor_xlsx(rows, "Rekap Pembayaran Honor", "REKAP PEMBAYARAN HONOR INSTRUKTUR", note,
+                       f"rekap_pembayaran_honor_{start or 'all'}_sd_{end or 'all'}.xlsx")
 
 # ------------------------------------------------------------------ master data
 @api_router.get("/master/judul")
