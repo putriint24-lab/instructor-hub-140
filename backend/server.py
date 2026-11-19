@@ -164,6 +164,8 @@ class TrainingBase(BaseModel):
     pemberi_penugasan: str = ""
     sumber_anggaran: str = ""
     asal_unit_peserta: str = ""
+    kode_cost_center: str = ""
+    kode_gl_account: str = ""
     peserta_online: int = 0
     peserta_offline: int = 0
     sesi_teori: SesiBL = Field(default_factory=SesiBL)
@@ -517,6 +519,7 @@ LOG_FIELDS = {
     "sesi_teori": "Sesi Teori", "sesi_praktik": "Sesi Praktik", "ruang": "Ruang", "ruang_jadwal": "Jadwal Ruang",
     "instruktur": "Instruktur", "link_wag": "Link WAG", "link_zoom": "Link Zoom",
     "no_surat_penugasan": "No. Surat Penugasan", "pemberi_penugasan": "Pemberi Penugasan", "sumber_anggaran": "Sumber Anggaran",
+    "kode_cost_center": "Kode Cost Center", "kode_gl_account": "Kode GL Account",
     "no_surat_pemanggilan": "No. Srt Peserta",
     "status_surat_peserta": "Status Srt Peserta", "korespondensi_bantuan_instruktur": "Korespondensi Bantuan Instruktur",
     "no_surat_bantuan_instruktur": "No. Srt Instruktur", "status_surat_instruktur": "Status Srt Instruktur",
@@ -648,7 +651,14 @@ def _log_query(q, action, user, date_from, date_to) -> dict:
 
 BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"]
 
+COST_JENIS = ("LEADERSHIP", "PIL", "PURNABAKTI", "PRAJABATAN")
+
 def normalize_penugasan(body: TrainingCreate):
+    if not (body.jenis_diklat in COST_JENIS or body.jenis_diklat.startswith("PENUGASAN")):
+        body.kode_cost_center = ""
+        body.kode_gl_account = ""
+    body.kode_cost_center = body.kode_cost_center.strip()
+    body.kode_gl_account = body.kode_gl_account.strip()
     if body.jenis_diklat in ("IKP-KKJ", "PINJAM-SEWA"):
         body.pemberi_penugasan = ""
         body.sumber_anggaran = ""
