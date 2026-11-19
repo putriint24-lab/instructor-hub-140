@@ -502,7 +502,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               <div className="p-3 space-y-2">
                 {form.instruktur.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    Belum ada instruktur. Klik "Tambah" lalu pilih dari master instruktur (maks. 10).
+                    Belum ada instruktur. Klik "Tambah" lalu pilih dari master instruktur (tanpa batas jumlah).
                   </p>
                 )}
                 {form.instruktur.map((it, i) => (
