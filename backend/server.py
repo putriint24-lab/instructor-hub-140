@@ -1505,6 +1505,8 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
                 "metode": d.get("metode", ""),
                 "pemberi_penugasan": d.get("pemberi_penugasan", ""),
                 "sumber_anggaran": d.get("sumber_anggaran", ""),
+                "kode_cost_center": d.get("kode_cost_center", ""),
+                "kode_gl_account": d.get("kode_gl_account", ""),
                 "angkatan": d.get("angkatan"),
                 "tgl_mulai": d.get("tgl_mulai", ""),
                 "tgl_selesai": d.get("tgl_selesai", ""),
@@ -1621,6 +1623,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
         base = {"kode_judul": d.get("kode_judul", ""), "nm_judul": d.get("nm_judul", ""), "jenis_diklat": d.get("jenis_diklat", ""),
                 "pemberi": "" if ikp else d.get("pemberi_penugasan", ""), "sumber": "" if ikp else d.get("sumber_anggaran", ""),
                 "metode": d.get("metode", ""), "tgl_mulai": d.get("tgl_mulai", ""), "tgl_selesai": d.get("tgl_selesai", ""),
+                "kode_cost_center": d.get("kode_cost_center", ""), "kode_gl_account": d.get("kode_gl_account", ""),
                 "angkatan": d.get("angkatan")}
         pay = {p.get("nama"): p for p in d.get("honor_pembayaran") or []}
         tidak = d.get("honor_status") == "Tidak Diproses"
@@ -1655,7 +1658,8 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
     wib = timezone(timedelta(hours=7))
     ws.cell(1, 1, title).font = Font(bold=True, size=14, color="0A2463")
     ws.cell(2, 1, f"{note}{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
-    headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran", "Metode",
+    headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran",
+               "Kode Cost Center", "Kode GL Account", "Metode",
                "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Nama Instruktur", "NIP", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
                "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
     for ci, h in enumerate(headers, 1):
@@ -1670,24 +1674,25 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
             except ValueError:
                 proc = it["proc"]
         named = bool(it.get("nama_instruktur"))
-        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it["metode"],
+        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it.get("kode_cost_center") or "", it.get("kode_gl_account") or "", it["metode"],
                 _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it.get("nama_instruktur") or "-", it.get("nip_instruktur") or "-",
                 it["jp"], it["nilai"], it["kode"],
                 kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
         for ci, v in enumerate(vals, 1):
             c = ws.cell(ri, ci, v); c.border = border
-            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 16))
-        ws.cell(ri, 8).number_format = ws.cell(ri, 9).number_format = "DD/MM/YYYY"
-        ws.cell(ri, 12).number_format = "@"
-        ws.cell(ri, 14).number_format = "#,##0"
-        ws.cell(ri, 18).number_format = "DD/MM/YYYY HH:MM"
+            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 18))
+        ws.cell(ri, 7).number_format = ws.cell(ri, 8).number_format = "@"
+        ws.cell(ri, 10).number_format = ws.cell(ri, 11).number_format = "DD/MM/YYYY"
+        ws.cell(ri, 14).number_format = "@"
+        ws.cell(ri, 16).number_format = "#,##0"
+        ws.cell(ri, 20).number_format = "DD/MM/YYYY HH:MM"
     tr = len(rows) + 5
-    ws.cell(tr, 13, "Total").font = Font(bold=True)
-    c = ws.cell(tr, 14, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
-    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 9, 14, 14, 10, 28, 22, 12, 16, 18, 70, 52, 17, 16], 1):
+    ws.cell(tr, 15, "Total").font = Font(bold=True)
+    c = ws.cell(tr, 16, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 16, 16, 9, 14, 14, 10, 28, 22, 12, 16, 18, 70, 52, 17, 16], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "D5"
-    ws.auto_filter.ref = f"A4:S{max(4, len(rows) + 4)}"
+    ws.auto_filter.ref = f"A4:U{max(4, len(rows) + 4)}"
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
