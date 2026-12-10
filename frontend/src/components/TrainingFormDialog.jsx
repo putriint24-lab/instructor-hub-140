@@ -24,7 +24,7 @@ import {
 const EMPTY = {
   kode_judul: "", nm_judul: "", jenis_diklat: "IKP-KKJ", metode: "DL",
   tgl_mulai: "", tgl_selesai: "", angkatan: 1, rencana_peserta: 24, realisasi_peserta: 0, realisasi_online: 0, realisasi_offline: 0, kelas_gabungan: false, kelas_utama_id: "", menginap_luar: false, lokasi_menginap: "", no_surat_penugasan: "", pemberi_penugasan: "", sumber_anggaran: "", asal_unit_peserta: "", kode_cost_center: "", kode_gl_account: "",
-  link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "",
+  link_wag: "", link_zoom: "", no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "", status_surat_peserta: "", status_surat_instruktur: "",
   ruang: "", ruang_jadwal: [], jp: 24, status: "Draft", honor_status: "Belum Diproses", instruktur: [],
   peserta_online: 0, peserta_offline: 0, sesi_teori: { tgl_mulai: "", tgl_selesai: "" }, sesi_praktik: { tgl_mulai: "", tgl_selesai: "" },
 };
@@ -231,7 +231,9 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
       ...(penugasanAktif(form) ? {} : { pemberi_penugasan: "", sumber_anggaran: "" }),
       ...(costAktif(form) ? {} : { kode_cost_center: "", kode_gl_account: "" }),
       link_zoom: ["DL", "BL", "HL"].includes(form.metode) ? normalizeUrl(form.link_zoom) : "",
-      ...(isPinjamSewa(form) ? { no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "" } : { nama_penyewa: "", instansi_penyewa: "", kontak_penyewa: "" }),
+      ...(isPinjamSewa(form) ? { no_surat_pemanggilan: "", korespondensi_bantuan_instruktur: "", no_surat_bantuan_instruktur: "", status_surat_peserta: "", status_surat_instruktur: "" } : { nama_penyewa: "", instansi_penyewa: "", kontak_penyewa: "" }),
+      ...((form.no_surat_pemanggilan || "").trim() ? { status_surat_peserta: "Sudah" } : {}),
+      ...((form.no_surat_bantuan_instruktur || "").trim() ? { status_surat_instruktur: "Sudah" } : {}),
       realisasi_offline: Number(form.realisasi_offline) || 0,
       peserta_online: Number(form.peserta_online) || 0,
       peserta_offline: Number(form.peserta_offline) || 0,

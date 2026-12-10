@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const normalizeUrl = (u) => {
   const v = (u || "").trim();
@@ -16,6 +17,36 @@ const Field = ({ label, k, form, set, placeholder, testid, disabled }) => (
       placeholder={disabled ? "Tanggung jawab pihak penyewa" : placeholder} onChange={(e) => set(k, e.target.value)} />
   </div>
 );
+
+const SuratField = ({ label, k, sk, form, set, testid, disabled }) => {
+  const proses = !disabled && form[sk] === "Diproses" && !(form[k] || "").trim();
+  const onMode = (v) => {
+    set(sk, v === "proses" ? "Diproses" : "");
+    if (v === "proses") set(k, "");
+  };
+  return (
+    <div className="space-y-1.5">
+      <Label className={`text-xs uppercase tracking-wider font-semibold ${disabled ? "text-muted-foreground" : ""}`}>{label}</Label>
+      <div className="flex gap-2">
+        <Select value={proses ? "proses" : "nomor"} onValueChange={onMode} disabled={disabled}>
+          <SelectTrigger className="w-44 shrink-0" data-testid={`${testid}-mode`}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="nomor" data-testid={`${testid}-mode-nomor`}>Isi nomor surat</SelectItem>
+            <SelectItem value="proses" data-testid={`${testid}-mode-proses`}>Sedang diproses</SelectItem>
+          </SelectContent>
+        </Select>
+        {proses ? (
+          <div data-testid={`${testid}-proses-info`} className="flex-1 flex items-center rounded-md border border-amber-300 bg-amber-50 px-3 text-sm text-amber-800">
+            Sedang diproses (approval manajemen)
+          </div>
+        ) : (
+          <Input data-testid={testid} value={disabled ? "" : form[k] || ""} disabled={disabled} className="flex-1"
+            placeholder={disabled ? "Tanggung jawab pihak penyewa" : "[nomor surat]"} onChange={(e) => set(k, e.target.value)} />
+        )}
+      </div>
+    </div>
+  );
+};
 
 export function AdministrasiFields({ form, set }) {
   const zoom = ["DL", "BL", "HL"].includes(form.metode);
@@ -39,9 +70,9 @@ export function AdministrasiFields({ form, set }) {
             </p>
           </div>
         )}
-        <Field label="No. Surat Pemanggilan Peserta" k="no_surat_pemanggilan" form={form} set={set} placeholder="[nomor surat]" testid="form-no-surat-pemanggilan-input" disabled={sewa} />
+        <SuratField label="No. Surat Pemanggilan Peserta" k="no_surat_pemanggilan" sk="status_surat_peserta" form={form} set={set} testid="form-no-surat-pemanggilan-input" disabled={sewa} />
         <Field label="Korespondensi Bantuan Instruktur" k="korespondensi_bantuan_instruktur" form={form} set={set} placeholder="Unit/instansi tujuan & keterangan" testid="form-korespondensi-input" disabled={sewa} />
-        <Field label="No. Surat Bantuan Instruktur" k="no_surat_bantuan_instruktur" form={form} set={set} placeholder="[nomor surat]" testid="form-no-surat-bantuan-input" disabled={sewa} />
+        <SuratField label="No. Surat Bantuan Instruktur" k="no_surat_bantuan_instruktur" sk="status_surat_instruktur" form={form} set={set} testid="form-no-surat-bantuan-input" disabled={sewa} />
       </div>
       {sewa && (
         <div data-testid="form-penyewa-section" className="rounded-md border border-fuchsia-200 bg-fuchsia-50/40 p-3 space-y-3">
