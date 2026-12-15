@@ -241,6 +241,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-15) Pencarian Judul Pembelajaran di form Tambah Jadwal kini bisa memakai judul ATAU kode pembelajaran; kode tampil di samping judul; pencarian berbasis "mengandung teks" (tidak fuzzy) untuk semua Combobox.
 - (2026-12-15) Pencarian instruktur di form jadwal bisa memakai nama atau NIP (petunjuk "Cari nama atau NIP...").
 - (2026-12-15) Field "Tanggal Surat Penugasan" (tgl_surat_penugasan, opsional, date) di bawah No. Surat Penugasan pada form jadwal; tersimpan & tercatat di Riwayat Perubahan. Masuk export Rekap Periode (sheet Daftar Kelas) setelah kolom No. Surat Penugasan.
+- (2026-12-15) Peringatan Kode Cost Center/GL Account kosong: teks kuning di bawah field yang kosong; saat Simpan, muncul peringatan di footer form dan tombol berubah jadi "Tetap Simpan" (klik kedua menyimpan). Peringatan hilang bila kode diisi atau jenis diganti. Tidak memblokir simpan.
+
 
 
 

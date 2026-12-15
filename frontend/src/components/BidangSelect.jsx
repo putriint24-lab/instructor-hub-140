@@ -13,6 +13,9 @@ export function CostFields({ form, set }) {
       <Label className="text-xs uppercase tracking-wider font-semibold">{label}</Label>
       <Input data-testid={testid} inputMode="numeric" value={form[key] || ""} placeholder={ph}
         onChange={(e) => set(key, e.target.value.replace(/\D/g, ""))} />
+      {!(form[key] || "").trim() && (
+        <p className="text-xs text-amber-600" data-testid={`${testid}-warning`}>Belum diisi, dibutuhkan untuk input VIP</p>
+      )}
     </div>
   );
   return (

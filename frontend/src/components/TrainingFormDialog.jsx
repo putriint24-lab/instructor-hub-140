@@ -35,6 +35,8 @@ const matchMaster = (list, f) =>
 export default function TrainingFormDialog({ open, onOpenChange, editing, onSaved }) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [costWarn, setCostWarn] = useState("");
+  useEffect(() => { setCostWarn(""); }, [open, form.kode_cost_center, form.kode_gl_account, form.jenis_diklat]);
   const [masterJudul, setMasterJudul] = useState([]);
   const [masterInstruktur, setMasterInstruktur] = useState([]);
   const [allTrainings, setAllTrainings] = useState([]);
@@ -175,7 +177,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     return false;
   };
 
-  const submit = async () => {
+  const submit = async (force = false) => {
     if (!form.nm_judul.trim()) return toast.error("Pilih judul pembelajaran dari master judul");
     if (!form.metode) return toast.error("Pilih metode pembelajaran terlebih dahulu");
     if (form.metode === "BL") {
@@ -211,6 +213,10 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
     }
     if (form.metode === "HL" && (Number(form.peserta_online) || 0) + (Number(form.peserta_offline) || 0) === 0) {
       return toast.error("Isi jumlah peserta online/offline untuk metode HL");
+    }
+    const kosong = costAktif(form) ? [!(form.kode_cost_center || "").trim() && "Kode Cost Center", !(form.kode_gl_account || "").trim() && "Kode GL Account"].filter(Boolean) : [];
+    if (kosong.length && force !== true) {
+      return setCostWarn(`${kosong.join(" dan ")} belum diisi. Kode ini dibutuhkan untuk input VIP jenis ${form.jenis_diklat}.`);
     }
     const payload = {
       ...form,
@@ -667,12 +673,18 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
         </ScrollArea>
 
         <DialogFooter className="p-4 border-t border-border">
+          {costWarn && (
+            <div data-testid="cost-warning" className="mr-auto order-last sm:order-none flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{costWarn}</span>
+            </div>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="form-cancel-btn">
             Batal
           </Button>
-          <Button onClick={submit} disabled={saving} data-testid="form-save-btn"
-            className="bg-primary hover:bg-primary/90">
-            {saving ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Simpan"}
+          <Button onClick={() => submit(!!costWarn)} disabled={saving} data-testid="form-save-btn"
+            className={costWarn ? "bg-amber-600 hover:bg-amber-700" : "bg-primary hover:bg-primary/90"}>
+            {saving ? "Menyimpan..." : costWarn ? "Tetap Simpan" : editing ? "Simpan Perubahan" : "Simpan"}
           </Button>
         </DialogFooter>
       </DialogContent>
