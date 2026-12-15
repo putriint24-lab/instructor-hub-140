@@ -6,7 +6,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 ## Stack
 - Frontend: React, Tailwind, Shadcn UI. Auth: JWT (localStorage `rd_token`).
 - Backend: FastAPI, Motor (MongoDB), openpyxl (Excel import/export).
-- DB: MongoDB (`PyObjectId` pattern). 38 trainings auto-seeded on startup.
+- DB: MongoDB (`PyObjectId` pattern). (2026-12-15) Auto-seed 38 jadwal contoh saat startup DIHAPUS — sebelumnya jadwal contoh muncul lagi setiap publish bila tabel jadwal kosong.
 
 ## Credentials
 - Admin: admin@plnupdlsemarang.com / Admin@2026 (see /app/memory/test_credentials.md)

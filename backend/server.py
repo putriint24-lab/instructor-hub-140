@@ -2563,7 +2563,6 @@ async def startup():
     await db.activity_log.create_index([("at", -1)])
     await seed_admin()
     await seed_users()
-    await seed_trainings()
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
