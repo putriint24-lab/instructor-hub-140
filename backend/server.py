@@ -161,6 +161,7 @@ class TrainingBase(BaseModel):
     menginap_luar: bool = False
     lokasi_menginap: str = ""
     no_surat_penugasan: str = ""
+    tgl_surat_penugasan: str = ""
     pemberi_penugasan: str = ""
     sumber_anggaran: str = ""
     asal_unit_peserta: str = ""
@@ -518,7 +519,7 @@ LOG_FIELDS = {
     "peserta_online": "Rencana Online", "peserta_offline": "Rencana Offline",
     "sesi_teori": "Sesi Teori", "sesi_praktik": "Sesi Praktik", "ruang": "Ruang", "ruang_jadwal": "Jadwal Ruang",
     "instruktur": "Instruktur", "link_wag": "Link WAG", "link_zoom": "Link Zoom",
-    "no_surat_penugasan": "No. Surat Penugasan", "pemberi_penugasan": "Pemberi Penugasan", "sumber_anggaran": "Sumber Anggaran",
+    "no_surat_penugasan": "No. Surat Penugasan", "tgl_surat_penugasan": "Tanggal Surat Penugasan", "pemberi_penugasan": "Pemberi Penugasan", "sumber_anggaran": "Sumber Anggaran",
     "kode_cost_center": "Kode Cost Center", "kode_gl_account": "Kode GL Account",
     "no_surat_pemanggilan": "No. Srt Peserta",
     "status_surat_peserta": "Status Srt Peserta", "korespondensi_bantuan_instruktur": "Korespondensi Bantuan Instruktur",
