@@ -245,6 +245,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-15) "Bidang PKP" disembunyikan dari dropdown Pemberi Penugasan & Sumber Anggaran di form (data lama tetap tampil). Kode Cost Center & GL Account kini dropdown, tampil untuk semua jenis kecuali PINJAM-SEWA. GL: hanya 6105300200 (Beban Jasdik), terisi otomatis. Cost Center: IKP-KKJ → 8220230 (ManajerUdiklat8213), 82201332 (MB PLKSN PMBJ8213); jenis lain → daftar sesuai Sumber Anggaran (PMP 82200110–115, OEA1 82200120–124, EA2 82200130–135, P&K 82200140–145, OEA2 82200150–153, OEA3 82200160–163, SA 82200170–174, EA1 82200180–185). Ganti Sumber Anggaran → Cost Center dikosongkan bila tidak cocok. Kode lama di luar daftar tetap ditampilkan sebagai "kode lama". Daftar ada di frontend/src/components/BidangSelect.jsx.
 - (2026-12-15) Kolom "Nama Cost Center" (dari CC_NAMES di server.py) ditambahkan setelah Kode Cost Center pada kedua export honor (Pembayaran Honorarium & Rekap Pembayaran Honor; fungsi bersama _honor_xlsx). Kode di luar daftar → kosong.
 - (2026-12-15) Warna baris daftar jadwal per status: Draft/Terjadwal tanpa warna, Berlangsung hijau muda, Selesai oranye (di mode Pembayaran Honorarium, Selesai yang honornya belum selesai tetap merah muda). Ruang "Unit OJT" ditambahkan ke ruang bersama (bersama Zoom termasuk "Dummy Online Zoom", dan Lapangan Praktek) → cek bentrok ruang diabaikan.
+- (2026-12-15) Syarat tampil di Pembayaran Honorarium (isHonorEligible di frontend/src/lib/constants.js, juga dipakai badge menu): selain PINJAM-SEWA, dan (Selesai, ATAU Berlangsung dengan JP > 80 ATAU rentang tgl_mulai–tgl_selesai > 14 hari kalender, dihitung inklusif).
+
 
 
 

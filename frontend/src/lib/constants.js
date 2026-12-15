@@ -2,8 +2,10 @@ export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGA
 export const METODE_OPTIONS = ["SL", "DL", "HL", "ICT", "IHT", "BL"];
 export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
 export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
+const durasiHari = (r) => (r.tgl_mulai && r.tgl_selesai
+  ? Math.round((Date.parse(r.tgl_selesai.slice(0, 10)) - Date.parse(r.tgl_mulai.slice(0, 10))) / 86400000) + 1 : 0);
 export const isHonorEligible = (r) => r.jenis_diklat !== "PINJAM-SEWA"
-  && (r.status === "Selesai" || (r.status === "Berlangsung" && Number(r.jp) > 80));
+  && (r.status === "Selesai" || (r.status === "Berlangsung" && (Number(r.jp) > 80 || durasiHari(r) > 14)));
 export const HONOR_COLOR = {
   "Belum Diproses": "bg-rose-100 text-rose-700 border-rose-200",
   Diproses: "bg-amber-100 text-amber-700 border-amber-200",

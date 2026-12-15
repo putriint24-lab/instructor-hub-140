@@ -497,7 +497,7 @@ export default function Jadwal({ honorMode = false }) {
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight" data-testid="page-title">{honorMode ? "Pembayaran Honorarium" : "Jadwal Pembelajaran"}</h1>
           <p className="text-muted-foreground mt-1">{honorMode
-            ? "Pembelajaran yang sudah Selesai, serta pembelajaran > 80 JP yang sedang Berlangsung. Klik judul untuk memproses honor instruktur."
+            ? "Pembelajaran yang sudah Selesai, serta pembelajaran yang sedang Berlangsung dengan durasi > 80 JP atau > 14 hari kalender. Klik judul untuk memproses honor instruktur."
             : "Kelola judul pembelajaran, jadwal, dan instruktur pengampu."}</p>
         </div>
         {honorMode && (
