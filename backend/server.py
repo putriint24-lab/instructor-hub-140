@@ -652,7 +652,7 @@ def _log_query(q, action, user, date_from, date_to) -> dict:
 
 BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"]
 
-NO_COST_JENIS = ("IKP-KKJ", "PINJAM-SEWA")
+NO_COST_JENIS = ("PINJAM-SEWA",)
 
 def normalize_penugasan(body: TrainingCreate):
     if body.jenis_diklat in NO_COST_JENIS:

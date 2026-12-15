@@ -242,6 +242,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-15) Pencarian instruktur di form jadwal bisa memakai nama atau NIP (petunjuk "Cari nama atau NIP...").
 - (2026-12-15) Field "Tanggal Surat Penugasan" (tgl_surat_penugasan, opsional, date) di bawah No. Surat Penugasan pada form jadwal; tersimpan & tercatat di Riwayat Perubahan. Masuk export Rekap Periode (sheet Daftar Kelas) setelah kolom No. Surat Penugasan.
 - (2026-12-15) Peringatan Kode Cost Center/GL Account kosong: teks kuning di bawah field yang kosong; saat Simpan, muncul peringatan di footer form dan tombol berubah jadi "Tetap Simpan" (klik kedua menyimpan). Peringatan hilang bila kode diisi atau jenis diganti. Tidak memblokir simpan.
+- (2026-12-15) "Bidang PKP" disembunyikan dari dropdown Pemberi Penugasan & Sumber Anggaran di form (data lama tetap tampil). Kode Cost Center & GL Account kini dropdown, tampil untuk semua jenis kecuali PINJAM-SEWA. GL: hanya 6105300200 (Beban Jasdik), terisi otomatis. Cost Center: IKP-KKJ → 8220230 (ManajerUdiklat8213), 82201332 (MB PLKSN PMBJ8213); jenis lain → daftar sesuai Sumber Anggaran (PMP 82200110–115, OEA1 82200120–124, EA2 82200130–135, P&K 82200140–145, OEA2 82200150–153, OEA3 82200160–163, SA 82200170–174, EA1 82200180–185). Ganti Sumber Anggaran → Cost Center dikosongkan bila tidak cocok. Kode lama di luar daftar tetap ditampilkan sebagai "kode lama". Daftar ada di frontend/src/components/BidangSelect.jsx.
+
 
 
 
