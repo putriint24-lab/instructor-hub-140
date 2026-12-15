@@ -160,7 +160,7 @@ const vipPendingItems = (rows) => rows.flatMap((r) => (r.honor_status === "Tidak
 
 const SAP_LABEL = {
   "IKP-KKJ": "PROF", LEADERSHIP: "KPM", PIL: "PIL", ACADEMY: "TNA", "PENUGASAN LCM": "LCM",
-  "PENUGASAN ILSAM": "ILSAM", "PENUGASAN HCBP": "ILSAM", PURNABAKTI: "PURNA", PRAJABATAN: "PRAJAB",
+  "PENUGASAN ILSAM": "ILSAM", "PENUGASAN HCBP": "ILSAM", PURNABAKTI: "PURNA", PRAJABATAN: "PRAJAB", "OJT PRAJABATAN": "OJT",
 };
 export const sapText = (t, nama) => {
   const jenis = t?.jenis_diklat || "";

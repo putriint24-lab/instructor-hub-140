@@ -1563,7 +1563,7 @@ def kontrak_text(it: dict) -> str:
     return " ".join(str(p) for p in parts if p is not None and str(p).strip())
 
 SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "TNA", "PENUGASAN LCM": "LCM",
-             "PENUGASAN ILSAM": "ILSAM", "PENUGASAN HCBP": "ILSAM", "PURNABAKTI": "PURNA", "PRAJABATAN": "PRAJAB"}
+             "PENUGASAN ILSAM": "ILSAM", "PENUGASAN HCBP": "ILSAM", "PURNABAKTI": "PURNA", "PRAJABATAN": "PRAJAB", "OJT PRAJABATAN": "OJT"}
 
 class HonorariumExport(BaseModel):
     ids: List[str]
