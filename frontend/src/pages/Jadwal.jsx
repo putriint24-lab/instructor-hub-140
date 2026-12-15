@@ -37,6 +37,10 @@ import {
 } from "@/lib/constants";
 
 const isOverdue = (r) => r.status === "Selesai" && (r.honor_status || "Belum Diproses") !== "Selesai";
+const ROW_STATUS_BG = { Berlangsung: "bg-green-100 hover:bg-green-200/70", Selesai: "bg-orange-200/60 hover:bg-orange-200" };
+const rowBg = (r, honorMode, sel) => (sel ? "bg-primary/5 hover:bg-muted/40"
+  : honorMode && isOverdue(r) ? "bg-red-50/60 hover:bg-muted/40"
+  : ROW_STATUS_BG[r.status] || "hover:bg-muted/40");
 
 const STATUS_BAYAR_OPTIONS = ["Dibayar Penuh", "Dibayar Sebagian", "Tidak Dibayar", "Ditunda", "Tidak Diproses"];
 const STATUS_BAYAR_COLOR = {
@@ -644,7 +648,7 @@ export default function Jadwal({ honorMode = false }) {
               ) : (
                 sortedRows.map((r) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
-                    className={`hover:bg-muted/40 ${selected.includes(r.id) ? "bg-primary/5" : ""} ${isOverdue(r) ? "bg-red-50/60" : ""}`}>
+                    className={rowBg(r, honorMode, selected.includes(r.id))}>
                     {!honorMode && <TableCell className="w-10">
                       <Checkbox checked={selected.includes(r.id)} onCheckedChange={() => toggleOne(r.id)}
                         data-testid={`select-row-${r.id}`} aria-label="Pilih jadwal" />

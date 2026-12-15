@@ -17,10 +17,9 @@ export function expandRoomSegments(training) {
   }];
 }
 
-// Rooms that can be used by multiple trainings at once (online/zoom, and the
-// "Lapangan Praktek" field shared by several classes) — excluded from conflict detection.
+// Rooms usable by multiple trainings at once (online/zoom, Lapangan Praktek, Unit OJT) — excluded from conflict detection.
 export function isSharedRoom(name) {
-  return /zoom|lapangan\s*prakt[ei]k/i.test(name || "");
+  return /zoom|lapangan\s*prakt[ei]k|unit\s*ojt/i.test(name || "");
 }
 
 function ts(s) {
