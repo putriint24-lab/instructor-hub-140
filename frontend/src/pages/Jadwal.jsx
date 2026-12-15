@@ -605,6 +605,7 @@ export default function Jadwal({ honorMode = false }) {
           <Table>
             <TableHeader className="bg-muted/60 sticky top-0">
               <TableRow>
+                <TableHead className="w-12 text-center">No.</TableHead>
                 {!honorMode && <TableHead className="w-10">
                   <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAll} data-testid="select-all-checkbox" aria-label="Pilih semua" />
                 </TableHead>}
@@ -629,9 +630,9 @@ export default function Jadwal({ honorMode = false }) {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={19} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={20} className="text-center py-10 text-muted-foreground">Memuat data...</TableCell></TableRow>
               ) : suratRows.length === 0 ? (
-                <TableRow><TableCell colSpan={19} className="text-center py-12 text-muted-foreground">
+                <TableRow><TableCell colSpan={20} className="text-center py-12 text-muted-foreground">
                   {filterAktif ? (
                     <div className="sticky left-4 flex flex-col items-center gap-3 w-[calc(100vw-5rem)] md:w-auto" data-testid="empty-filter-state">
                       <FilterX className="h-8 w-8 text-muted-foreground/60" />
@@ -646,9 +647,10 @@ export default function Jadwal({ honorMode = false }) {
                   ) : <span data-testid="empty-data-state">{honorMode ? "Belum ada pembelajaran yang siap diproses honornya." : "Tidak ada data. Tambahkan judul pembelajaran."}</span>}
                 </TableCell></TableRow>
               ) : (
-                sortedRows.map((r) => (
+                sortedRows.map((r, idx) => (
                   <TableRow key={r.id} data-testid={`training-row-${r.id}`}
                     className={rowBg(r, honorMode, selected.includes(r.id))}>
+                    <TableCell className="w-12 text-center text-xs tabular-nums text-muted-foreground" data-testid={`row-no-${r.id}`}>{idx + 1}</TableCell>
                     {!honorMode && <TableCell className="w-10">
                       <Checkbox checked={selected.includes(r.id)} onCheckedChange={() => toggleOne(r.id)}
                         data-testid={`select-row-${r.id}`} aria-label="Pilih jadwal" />
