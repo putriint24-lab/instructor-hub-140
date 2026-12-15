@@ -653,6 +653,23 @@ def _log_query(q, action, user, date_from, date_to) -> dict:
 BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"]
 
 NO_COST_JENIS = ("PINJAM-SEWA",)
+CC_NAMES = {
+    "8220230": "ManajerUdiklat8213", "82201332": "MB PLKSN PMBJ8213",
+    "82200110": "SRM PMP", "82200111": "Man Ren, Eva Pemb, & Kin", "82200112": "Man Ren dan Eva Pemb Anak Prshn",
+    "82200113": "Man Lola Pemb, Ass, & Sert", "82200114": "Man Manj Mutu & Sist Manj Trntgrs", "82200115": "Man Manj Pengetahuan",
+    "82200120": "SRM OEA 1", "82200121": "Man Acd Konstr & Manj Proyk", "82200122": "Man Acd Supply Chain",
+    "82200123": "Man Acd Manj Kit", "82200124": "Man Acd Enrg Primer",
+    "82200130": "SRM Enabler Academy 2", "82200131": "Man Acd Leadership", "82200132": "Man Acd Bus Dev",
+    "82200133": "Man Acd Ris & Kepth", "82200134": "Man Acd Legal & Reg", "82200135": "Man Acd Keu",
+    "82200140": "SRM Pngmbgn & Kmtrn", "82200141": "Man Lola Kmitrn & Rnt Psk", "82200142": "Man Pngmbgn Instr, Assr, & Kons",
+    "82200143": "Man Pngmbgn Mat Dig", "82200144": "Man Pngmbgn Prajab & Purna", "82200145": "Man Pngmbngn Lab",
+    "82200150": "SRM OEA 2", "82200151": "Man Acd Transm", "82200152": "Man Acd OpSis & Fasop", "82200153": "Man Acd Ren Sist & Aset Manj",
+    "82200160": "SRM OEA 3", "82200161": "Man Acd Distr", "82200162": "Man Acd Niaga, Sar, & Penj", "82200163": "Man Acd Cust Exp dan YanGan",
+    "82200170": "SRM SA", "82200171": "Man Acd Smrt Grd & Dkrbn Sist Erg", "82200172": "Man Acd Erg Baru & Erg Strg Syst",
+    "82200173": "Man Acd Erg Trbrkn", "82200174": "Man Acd Non Tech Sust",
+    "82200180": "SRM EA 1", "82200181": "Man Acd HC & GA", "82200182": "Man Acd Pnlt & Pngmbngn, HarList & Sert",
+    "82200183": "Man Acd Corp Secrtry", "82200184": "Man Acd Dig & TI", "82200185": "Man Acd HSSE",
+}
 
 def normalize_penugasan(body: TrainingCreate):
     if body.jenis_diklat in NO_COST_JENIS:
@@ -1662,7 +1679,7 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
     ws.cell(1, 1, title).font = Font(bold=True, size=14, color="0A2463")
     ws.cell(2, 1, f"{note}{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
     headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran",
-               "Kode Cost Center", "Kode GL Account", "Metode",
+               "Kode Cost Center", "Nama Cost Center", "Kode GL Account", "Metode",
                "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Nama Instruktur", "NIP", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
                "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
     for ci, h in enumerate(headers, 1):
@@ -1677,25 +1694,25 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
             except ValueError:
                 proc = it["proc"]
         named = bool(it.get("nama_instruktur"))
-        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it.get("kode_cost_center") or "", it.get("kode_gl_account") or "", it["metode"],
+        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it.get("kode_cost_center") or "", CC_NAMES.get(it.get("kode_cost_center") or "", ""), it.get("kode_gl_account") or "", it["metode"],
                 _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it.get("nama_instruktur") or "-", it.get("nip_instruktur") or "-",
                 it["jp"], it["nilai"], it["kode"],
                 kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
         for ci, v in enumerate(vals, 1):
             c = ws.cell(ri, ci, v); c.border = border
-            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 18))
-        ws.cell(ri, 7).number_format = ws.cell(ri, 8).number_format = "@"
-        ws.cell(ri, 10).number_format = ws.cell(ri, 11).number_format = "DD/MM/YYYY"
-        ws.cell(ri, 14).number_format = "@"
-        ws.cell(ri, 16).number_format = "#,##0"
-        ws.cell(ri, 20).number_format = "DD/MM/YYYY HH:MM"
+            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 19))
+        ws.cell(ri, 7).number_format = ws.cell(ri, 9).number_format = "@"
+        ws.cell(ri, 11).number_format = ws.cell(ri, 12).number_format = "DD/MM/YYYY"
+        ws.cell(ri, 15).number_format = "@"
+        ws.cell(ri, 17).number_format = "#,##0"
+        ws.cell(ri, 21).number_format = "DD/MM/YYYY HH:MM"
     tr = len(rows) + 5
-    ws.cell(tr, 15, "Total").font = Font(bold=True)
-    c = ws.cell(tr, 16, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
-    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 16, 16, 9, 14, 14, 10, 28, 22, 12, 16, 18, 70, 52, 17, 16], 1):
+    ws.cell(tr, 16, "Total").font = Font(bold=True)
+    c = ws.cell(tr, 17, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 16, 34, 16, 9, 14, 14, 10, 28, 22, 12, 16, 18, 70, 52, 17, 16], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "D5"
-    ws.auto_filter.ref = f"A4:U{max(4, len(rows) + 4)}"
+    ws.auto_filter.ref = f"A4:V{max(4, len(rows) + 4)}"
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
