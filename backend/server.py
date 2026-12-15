@@ -1562,7 +1562,8 @@ def kontrak_text(it: dict) -> str:
              f"({dmy(it.get('tgl_mulai_mengajar') or it.get('tgl_mulai'))} s.d {dmy(it.get('tgl_selesai_mengajar') or it.get('tgl_selesai'))})"]
     return " ".join(str(p) for p in parts if p is not None and str(p).strip())
 
-SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "TNA"}
+SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "TNA", "PENUGASAN LCM": "LCM",
+             "PENUGASAN ILSAM": "ILSAM", "PENUGASAN HCBP": "ILSAM", "PURNABAKTI": "PURNA", "PRAJABATAN": "PRAJAB"}
 
 class HonorariumExport(BaseModel):
     ids: List[str]
@@ -1701,11 +1702,13 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
 
 def sap_text(it: dict) -> str:
     jenis = it.get("jenis_diklat") or ""
-    label = SAP_LABEL.get(jenis) or ("NOTA" if jenis.startswith("PENUGASAN") or jenis in ("PURNABAKTI", "PRAJABATAN") else "")
-    cut = lambda s, n: (s or "").upper().strip()[:n].strip()
+    label = SAP_LABEL.get(jenis) or ("NOTA" if jenis.startswith("PENUGASAN") else "")
+    cut = lambda s, n: (s or "").upper().strip()[:max(0, n)].strip()
     tm = (it.get("tgl_mulai") or "")[:10]
     tgl = f"{tm[8:10]}-{tm[5:7]}-{tm[2:4]}" if len(tm) == 10 else ""
-    return "-".join(p for p in (label, cut(it.get("nama_instruktur"), 8), "INST", cut(it.get("nm_judul"), 21), tgl) if p)[:50]
+    head = [p for p in (label, cut(it.get("nama_instruktur"), 8), "INST") if p]
+    room = 50 - len("-".join(p for p in head + [tgl] if p)) - 1
+    return "-".join(p for p in head + [cut(it.get("nm_judul"), min(21, room)), tgl] if p)[:50]
 
 @api_router.get("/rekap/pembayaran-honor")
 async def rekap_pembayaran_honor(start: Optional[str] = None, end: Optional[str] = None,

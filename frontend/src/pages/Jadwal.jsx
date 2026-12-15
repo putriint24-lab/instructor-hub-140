@@ -158,14 +158,19 @@ const vipPendingItems = (rows) => rows.flatMap((r) => (r.honor_status === "Tidak
     .map((pp) => ({ training_id: r.id, nama: p.nama, tgl_mulai: pp.tgl_mulai, tgl_selesai: pp.tgl_selesai })))));
 
 
-const SAP_LABEL = { "IKP-KKJ": "PROF", LEADERSHIP: "KPM", PIL: "PIL", ACADEMY: "TNA" };
+const SAP_LABEL = {
+  "IKP-KKJ": "PROF", LEADERSHIP: "KPM", PIL: "PIL", ACADEMY: "TNA", "PENUGASAN LCM": "LCM",
+  "PENUGASAN ILSAM": "ILSAM", "PENUGASAN HCBP": "ILSAM", PURNABAKTI: "PURNA", PRAJABATAN: "PRAJAB",
+};
 export const sapText = (t, nama) => {
   const jenis = t?.jenis_diklat || "";
-  const label = SAP_LABEL[jenis] || (jenis.startsWith("PENUGASAN") || ["PURNABAKTI", "PRAJABATAN"].includes(jenis) ? "NOTA" : "");
-  const cut = (s, n) => (s || "").toUpperCase().trim().slice(0, n).trim();
+  const label = SAP_LABEL[jenis] || (jenis.startsWith("PENUGASAN") ? "NOTA" : "");
+  const cut = (s, n) => (s || "").toUpperCase().trim().slice(0, Math.max(0, n)).trim();
   const [y, m, d] = (t?.tgl_mulai || "").slice(0, 10).split("-");
   const tgl = d ? `${d}-${m}-${y.slice(2)}` : "";
-  return [label, cut(nama, 8), "INST", cut(t?.nm_judul, 21), tgl].filter(Boolean).join("-").slice(0, 50);
+  const head = [label, cut(nama, 8), "INST"].filter(Boolean);
+  const room = 50 - [...head, tgl].filter(Boolean).join("-").length - 1;
+  return [...head, cut(t?.nm_judul, Math.min(21, room)), tgl].filter(Boolean).join("-").slice(0, 50);
 };
 
 function KontrakText({ text, onCopy, testid, label = "Text Nama Kontrak", hint }) {
