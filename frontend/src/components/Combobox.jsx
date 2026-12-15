@@ -5,7 +5,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export function Combobox({ options, value, onChange, placeholder = "Pilih...", empty = "Tidak ada data.", testid }) {
+export function Combobox({ options, value, onChange, placeholder = "Pilih...", empty = "Tidak ada data.", testid, searchPlaceholder = "Cari..." }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
 
@@ -24,18 +24,19 @@ export function Combobox({ options, value, onChange, placeholder = "Pilih...", e
         </button>
       </PopoverTrigger>
       <PopoverContent className="p-0 w-[var(--radix-popover-trigger-width)] min-w-[320px]" align="start">
-        <Command>
-          <CommandInput placeholder="Cari..." />
+        <Command filter={(v, s) => (v.toLowerCase().includes(s.toLowerCase().trim()) ? 1 : 0)}>
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{empty}</CommandEmpty>
             <CommandGroup>
               {options.map((o) => (
                 <CommandItem
                   key={o.value}
-                  value={o.label}
+                  value={`${o.label} ${o.sub || ""} ${o.value}`}
                   onSelect={() => { onChange(o.value); setOpen(false); }}
                 >
                   <Check className={`mr-2 h-4 w-4 ${value === o.value ? "opacity-100" : "opacity-0"}`} />
+                  {o.sub && <span className="mr-2 shrink-0 font-mono text-xs text-muted-foreground">{o.sub}</span>}
                   <span className="truncate">{o.label}</span>
                 </CommandItem>
               ))}

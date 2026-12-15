@@ -75,7 +75,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const judulOptions = masterJudul.map((m) => ({ value: m.id, label: m.nm_judul }));
+  const judulOptions = masterJudul.map((m) => ({ value: m.id, label: m.nm_judul, sub: m.kode_judul }));
   const instrukturOptions = masterInstruktur.map((m) => ({
     value: m.id, label: m.nip ? `${m.nama} · ${m.nip}` : m.nama,
   }));
@@ -314,7 +314,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               <div className="space-y-1.5 md:col-span-2">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Judul Pembelajaran (dari Master)</Label>
                 <Combobox testid="form-judul-combobox" options={judulOptions} value={selectedJudulId}
-                  onChange={onSelectJudul} placeholder="Pilih judul dari master judul..."
+                  onChange={onSelectJudul} placeholder="Pilih judul dari master judul..." searchPlaceholder="Cari judul atau kode pembelajaran..."
                   empty="Belum ada master judul. Tambahkan di menu Master Judul." />
               </div>
               <div className="space-y-1.5">
