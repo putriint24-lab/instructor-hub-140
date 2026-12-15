@@ -239,6 +239,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - Catatan Text SAP (maks 50 karakter, di bawah Text Nama Kontrak, + salin, + kolom export Rekap Pembayaran Honor): LABEL-NAMA(8)-INST-JUDUL(21)-DD-MM-YY (tgl mulai jadwal), huruf besar. LABEL (rev. 2026-11): LCM (PENUGASAN LCM), ILSAM (PENUGASAN ILSAM & PENUGASAN HCBP), PURNA (PURNABAKTI), PRAJAB (PRAJABATAN), PROF (IKP-KKJ), PIL (PIL), KPM (LEADERSHIP), TNA (ACADEMY), ILSAM (PENUGASAN umum). Judul dipotong lebih pendek bila perlu agar total ≤ 50 karakter tanpa memotong tanggal.
 - (2026-12-15) Jenis Diklat "OJT PRAJABATAN" ditambahkan ke dropdown (badge teal). Label Catatan Text SAP: "OJT". Belum termasuk field Cost Center/GL Account.
 - (2026-12-15) Pencarian Judul Pembelajaran di form Tambah Jadwal kini bisa memakai judul ATAU kode pembelajaran; kode tampil di samping judul; pencarian berbasis "mengandung teks" (tidak fuzzy) untuk semua Combobox.
+- (2026-12-15) Pencarian instruktur di form jadwal bisa memakai nama atau NIP (petunjuk "Cari nama atau NIP...").
+
 
 
 - Text Nama Kontrak otomatis per instruktur per periode di dialog Pembayaran Honor (+ tombol salin) dan kolom baru di export Rekap Pembayaran Honor. Format: "HONOR {Jenis Diklat} - {Judul} Angkatan {n} {Nama Instruktur} ({dd-mm-yyyy} s.d {dd-mm-yyyy})".

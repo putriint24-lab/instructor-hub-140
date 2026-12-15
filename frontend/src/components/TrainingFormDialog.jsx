@@ -513,7 +513,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                     <div className="grid grid-cols-12 gap-2 items-center">
                       <div className="col-span-12 md:col-span-5">
                         <Combobox testid={`instructor-nama-${i}`} options={instrukturOptions} value={rowMasterId(it)}
-                          onChange={(id) => onSelectInstruktur(i, id)} placeholder="Pilih instruktur..."
+                          onChange={(id) => onSelectInstruktur(i, id)} placeholder="Pilih instruktur..." searchPlaceholder="Cari nama atau NIP..."
                           empty="Belum ada master instruktur." />
                       </div>
                       <div className="col-span-6 md:col-span-2">
