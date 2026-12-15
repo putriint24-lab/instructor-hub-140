@@ -1702,7 +1702,7 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
 
 def sap_text(it: dict) -> str:
     jenis = it.get("jenis_diklat") or ""
-    label = SAP_LABEL.get(jenis) or ("NOTA" if jenis.startswith("PENUGASAN") else "")
+    label = SAP_LABEL.get(jenis) or ("ILSAM" if jenis.startswith("PENUGASAN") else "")
     cut = lambda s, n: (s or "").upper().strip()[:max(0, n)].strip()
     tm = (it.get("tgl_mulai") or "")[:10]
     tgl = f"{tm[8:10]}-{tm[5:7]}-{tm[2:4]}" if len(tm) == 10 else ""

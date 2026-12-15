@@ -164,7 +164,7 @@ const SAP_LABEL = {
 };
 export const sapText = (t, nama) => {
   const jenis = t?.jenis_diklat || "";
-  const label = SAP_LABEL[jenis] || (jenis.startsWith("PENUGASAN") ? "NOTA" : "");
+  const label = SAP_LABEL[jenis] || (jenis.startsWith("PENUGASAN") ? "ILSAM" : "");
   const cut = (s, n) => (s || "").toUpperCase().trim().slice(0, Math.max(0, n)).trim();
   const [y, m, d] = (t?.tgl_mulai || "").slice(0, 10).split("-");
   const tgl = d ? `${d}-${m}-${y.slice(2)}` : "";
