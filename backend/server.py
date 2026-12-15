@@ -652,10 +652,10 @@ def _log_query(q, action, user, date_from, date_to) -> dict:
 
 BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"]
 
-COST_JENIS = ("LEADERSHIP", "PIL", "PURNABAKTI", "PRAJABATAN")
+NO_COST_JENIS = ("IKP-KKJ", "PINJAM-SEWA")
 
 def normalize_penugasan(body: TrainingCreate):
-    if not (body.jenis_diklat in COST_JENIS or body.jenis_diklat.startswith("PENUGASAN")):
+    if body.jenis_diklat in NO_COST_JENIS:
         body.kode_cost_center = ""
         body.kode_gl_account = ""
     body.kode_cost_center = body.kode_cost_center.strip()

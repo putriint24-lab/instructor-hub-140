@@ -4,8 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export const BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"];
 export const penugasanAktif = (form) => !["IKP-KKJ", "PINJAM-SEWA"].includes(form.jenis_diklat);
-export const costAktif = (form) => ["LEADERSHIP", "PIL", "PURNABAKTI", "PRAJABATAN"].includes(form.jenis_diklat)
-  || (form.jenis_diklat || "").startsWith("PENUGASAN");
+export const costAktif = penugasanAktif;
 
 export function CostFields({ form, set }) {
   if (!costAktif(form)) return null;
