@@ -240,7 +240,7 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-15) Jenis Diklat "OJT PRAJABATAN" ditambahkan ke dropdown (badge teal). Label Catatan Text SAP: "OJT". Belum termasuk field Cost Center/GL Account.
 - (2026-12-15) Pencarian Judul Pembelajaran di form Tambah Jadwal kini bisa memakai judul ATAU kode pembelajaran; kode tampil di samping judul; pencarian berbasis "mengandung teks" (tidak fuzzy) untuk semua Combobox.
 - (2026-12-15) Pencarian instruktur di form jadwal bisa memakai nama atau NIP (petunjuk "Cari nama atau NIP...").
-- (2026-12-15) Field "Tanggal Surat Penugasan" (tgl_surat_penugasan, opsional, date) di bawah No. Surat Penugasan pada form jadwal; tersimpan & tercatat di Riwayat Perubahan. Belum masuk export.
+- (2026-12-15) Field "Tanggal Surat Penugasan" (tgl_surat_penugasan, opsional, date) di bawah No. Surat Penugasan pada form jadwal; tersimpan & tercatat di Riwayat Perubahan. Masuk export Rekap Periode (sheet Daftar Kelas) setelah kolom No. Surat Penugasan.
 
 
 
