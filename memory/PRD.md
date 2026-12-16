@@ -250,6 +250,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-16) Field "Peran" per instruktur (dropdown: Asesor, Asisten Instruktur, Coach, Instruktur, Koordinator Eksternal, Koordinator Internal, Mentor, Observer, Penguji, SME, Vendor Eksternal; default "Instruktur" untuk baris baru; data lama kosong). Disimpan di instruktur[].peran (fix 2026-12-16: payload simpan di TrainingFormDialog sebelumnya tidak menyertakan peran). Kolom "Peran" setelah NIP di kedua export honor (fungsi bersama _honor_xlsx); kosong → "-".
 - (2026-12-16) Dashboard: bagian "Realisasi Pembayaran Honorarium" (GET /api/dashboard/honor, komponen HonorDashboard.jsx). Realisasi = periode honor diproses dengan status Dibayar Penuh/Dibayar Sebagian; 1 transaksi = 1 periode honor per instruktur. Tampil: total realisasi Rp, jumlah transaksi, sudah di VIP (Rp, transaksi, sisa belum VIP), grafik & tabel per Jenis Diklat, tabel VIP per Jenis Diklat, tabel per Peran (peran kosong → "Belum diisi"). Mencakup semua tahun secara default; filter Tahun & Bulan (param ?tahun=&bulan=) berdasarkan tanggal mulai periode mengajar (fallback tgl_mulai jadwal). Bulan tanpa tahun = bulan itu di semua tahun.
 - (2026-12-16) Filter "Peran" di Pembayaran Honorarium saja (Semua Peran + daftar peran + "Belum diisi"): tampilkan jadwal yang punya ≥1 instruktur dengan peran itu. Export Pembayaran Honorarium (body.peran) dan tandai VIP juga hanya untuk instruktur dengan peran terpilih. Ikut tombol reset filter.
+- (2026-12-16) Filter "Peran" di Rekap Pembayaran Honor (param ?peran= di /rekap/pembayaran-honor dan /export; "Belum diisi" untuk peran kosong). Tabel rekap menampilkan "Peran: ..." di bawah NIP.
+
 
 
 

@@ -1545,7 +1545,7 @@ async def rekap_export(start: str, end: str, current=Depends(get_current_user)):
     )
 
 # ------------------------------------------------------------------ rekap pembayaran honor
-async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Optional[str], status: Optional[str]):
+async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Optional[str], status: Optional[str], peran: Optional[str] = None):
     query: dict = {"honor_status": {"$in": ["Selesai", "Diproses Sebagian"]}}
     docs = await db.trainings.find(query).sort("honor_processed_at", -1).to_list(3000)
     rows = []
@@ -1565,6 +1565,8 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
         for p in pembayaran:
             nm = p.get("nama", "")
             if nama and nama.lower() not in nm.lower():
+                continue
+            if peran and (peran_map.get(nm) or "Belum diisi") != peran:
                 continue
             base_row = {
                 "kode_judul": d.get("kode_judul", ""),
@@ -1784,15 +1786,15 @@ def sap_text(it: dict) -> str:
 
 @api_router.get("/rekap/pembayaran-honor")
 async def rekap_pembayaran_honor(start: Optional[str] = None, end: Optional[str] = None,
-                                 nama: Optional[str] = None, status: Optional[str] = None,
+                                 nama: Optional[str] = None, status: Optional[str] = None, peran: Optional[str] = None,
                                  current=Depends(get_current_user)):
-    return await _rekap_honor_data(start, end, nama, status)
+    return await _rekap_honor_data(start, end, nama, status, peran)
 
 @api_router.get("/rekap/pembayaran-honor/export")
 async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Optional[str] = None,
-                                        nama: Optional[str] = None, status: Optional[str] = None,
+                                        nama: Optional[str] = None, status: Optional[str] = None, peran: Optional[str] = None,
                                         current=Depends(get_current_user)):
-    data = await _rekap_honor_data(start, end, nama, status)
+    data = await _rekap_honor_data(start, end, nama, status, peran)
     rows = []
     for it in data["items"]:
         ikp = it.get("jenis_diklat") == "IKP-KKJ"

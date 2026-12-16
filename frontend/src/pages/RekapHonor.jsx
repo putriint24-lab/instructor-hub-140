@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Wallet, Search, FileDown, Users, Banknote, X, Layers, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { STATUS_BAYAR_OPTIONS, STATUS_BAYAR_COLOR, JENIS_COLOR, formatRupiah, formatTanggal } from "@/lib/constants";
+import { STATUS_BAYAR_OPTIONS, STATUS_BAYAR_COLOR, JENIS_COLOR, PERAN_OPTIONS, formatRupiah, formatTanggal } from "@/lib/constants";
 
 function fmtDateTime(iso) {
   if (!iso) return "-";
@@ -42,6 +42,7 @@ export default function RekapHonor() {
   const [end, setEnd] = useState("");
   const [nama, setNama] = useState("");
   const [status, setStatus] = useState("all");
+  const [peran, setPeran] = useState("all");
   const [data, setData] = useState({ items: [], total_instruktur: 0, total_bruto: 0, total_jp: 0 });
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -52,8 +53,9 @@ export default function RekapHonor() {
     if (end) p.end = end;
     if (nama.trim()) p.nama = nama.trim();
     if (status && status !== "all") p.status = status;
+    if (peran !== "all") p.peran = peran;
     return p;
-  }, [start, end, nama, status]);
+  }, [start, end, nama, status, peran]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,7 +73,7 @@ export default function RekapHonor() {
   useEffect(() => { load(); }, []);
 
   const resetFilter = async () => {
-    setStart(""); setEnd(""); setNama(""); setStatus("all");
+    setStart(""); setEnd(""); setNama(""); setStatus("all"); setPeran("all");
     setLoading(true);
     try {
       const { data } = await api.get("/rekap/pembayaran-honor");
@@ -148,7 +150,7 @@ export default function RekapHonor() {
 
       {/* Filter */}
       <div className="bg-card border border-border rounded-md p-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="space-y-1.5">
             <Label className="text-xs uppercase tracking-wider font-semibold">Periode Mulai</Label>
             <Input data-testid="honor-filter-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
@@ -168,6 +170,16 @@ export default function RekapHonor() {
               <SelectContent>
                 <SelectItem value="all">Semua Status</SelectItem>
                 {STATUS_BAYAR_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs uppercase tracking-wider font-semibold">Peran</Label>
+            <Select value={peran} onValueChange={setPeran}>
+              <SelectTrigger data-testid="honor-filter-peran"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Peran</SelectItem>
+                {[...PERAN_OPTIONS, "Belum diisi"].map((o) => <SelectItem key={o} value={o} data-testid={`honor-filter-peran-${o}`}>{o}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -219,7 +231,7 @@ export default function RekapHonor() {
                     <TableCell className="font-medium">{r.nm_judul}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.jenis_diklat ? <Badge variant="outline" className={JENIS_COLOR[r.jenis_diklat] || ""}>{r.jenis_diklat}</Badge> : <span className="text-muted-foreground text-xs">-</span>}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatTanggal(r.tgl_mulai)} → {formatTanggal(r.tgl_selesai)}</TableCell>
-                    <TableCell className="font-medium">{r.nama_instruktur}<div data-testid={`rekap-nip-${i}`} className="text-xs font-normal text-muted-foreground font-mono">NIP: {r.nip_instruktur || "-"}</div></TableCell>
+                    <TableCell className="font-medium">{r.nama_instruktur}<div data-testid={`rekap-nip-${i}`} className="text-xs font-normal text-muted-foreground font-mono">NIP: {r.nip_instruktur || "-"}</div><div data-testid={`rekap-peran-${i}`} className="text-xs font-normal text-muted-foreground">Peran: {r.peran || "-"}</div></TableCell>
                     <TableCell className="text-center tabular-nums">{r.jam_mengajar}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{(r.tgl_mulai_mengajar || r.tgl_selesai_mengajar) ? <>{formatTanggal(r.tgl_mulai_mengajar)} → {formatTanggal(r.tgl_selesai_mengajar)}</> : <span className="text-muted-foreground text-xs">-</span>}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums whitespace-nowrap">{formatRupiah(r.nilai_bruto)}</TableCell>
