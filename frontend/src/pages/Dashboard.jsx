@@ -8,6 +8,7 @@ import { GraduationCap, Clock, Users, BookOpen, UserCheck, TrendingUp, Wallet, A
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { JENIS_COLOR, STATUS_COLOR } from "@/lib/constants";
+import { HonorDashboard } from "@/components/HonorDashboard";
 
 const PIE_COLORS = ["#007AFF", "#00B8D4", "#5B6EE1", "#8B5CF6", "#14B8A6"];
 
@@ -110,6 +111,8 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <HonorDashboard />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-card border border-border rounded-md p-6">

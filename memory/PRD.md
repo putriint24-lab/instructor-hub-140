@@ -248,6 +248,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-15) Syarat tampil di Pembayaran Honorarium (isHonorEligible di frontend/src/lib/constants.js, juga dipakai badge menu): selain PINJAM-SEWA, dan (Selesai, ATAU Berlangsung dengan JP > 80 ATAU rentang tgl_mulai–tgl_selesai > 14 hari kalender, dihitung inklusif).
 - (2026-12-15) Kolom "No." (urut 1..n sesuai urutan & filter yang tampil) di paling kiri tabel Jadwal Pembelajaran dan Pembayaran Honorarium.
 - (2026-12-16) Field "Peran" per instruktur (dropdown: Asesor, Asisten Instruktur, Coach, Instruktur, Mentor, Observer, Penguji, Vendor Eksternal; default "Instruktur" untuk baris baru; data lama kosong). Disimpan di instruktur[].peran. Kolom "Peran" setelah NIP di kedua export honor (fungsi bersama _honor_xlsx); kosong → "-".
+- (2026-12-16) Dashboard: bagian "Realisasi Pembayaran Honorarium" (GET /api/dashboard/honor, komponen HonorDashboard.jsx). Realisasi = periode honor diproses dengan status Dibayar Penuh/Dibayar Sebagian; 1 transaksi = 1 periode honor per instruktur. Tampil: total realisasi Rp, jumlah transaksi, sudah di VIP (Rp, transaksi, sisa belum VIP), grafik & tabel per Jenis Diklat, tabel VIP per Jenis Diklat, tabel per Peran (peran kosong → "Belum diisi"). Mencakup semua tahun (belum ada filter tahun).
+
 
 
 

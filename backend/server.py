@@ -1220,6 +1220,44 @@ async def surat_notifications(current=Depends(get_current_user)):
             })
     return {"count": len(items), "items": items}
 
+PAID_STATUS = ("Dibayar Penuh", "Dibayar Sebagian")
+
+@api_router.get("/dashboard/honor")
+async def dashboard_honor(current=Depends(get_current_user)):
+    docs = await db.trainings.find({"honor_pembayaran.0": {"$exists": True}}).to_list(3000)
+    total = {"transaksi": 0, "nominal": 0.0}
+    vip_total = {"transaksi": 0, "nominal": 0.0}
+    by_jenis: dict = {}
+    vip_jenis: dict = {}
+    by_peran: dict = {}
+
+    def add(bucket: dict, key: str, val: float):
+        b = bucket.setdefault(key, {"name": key, "transaksi": 0, "nominal": 0.0})
+        b["transaksi"] += 1
+        b["nominal"] += val
+
+    for d in docs:
+        jenis = d.get("jenis_diklat") or "Lainnya"
+        peran_map = {(i.get("nama"), i.get("nip") or ""): i.get("peran") or "" for i in d.get("instruktur") or []}
+        peran_nama = {i.get("nama"): i.get("peran") or "" for i in d.get("instruktur") or []}
+        for p in d.get("honor_pembayaran") or []:
+            peran = peran_map.get((p.get("nama"), p.get("nip") or "")) or peran_nama.get(p.get("nama")) or "Belum diisi"
+            for per in p.get("periode") or [p]:
+                if not per.get("diproses") or per.get("status_bayar") not in PAID_STATUS:
+                    continue
+                val = float(per.get("nilai_bruto") or 0)
+                total["transaksi"] += 1
+                total["nominal"] += val
+                add(by_jenis, jenis, val)
+                add(by_peran, peran, val)
+                if per.get("vip"):
+                    vip_total["transaksi"] += 1
+                    vip_total["nominal"] += val
+                    add(vip_jenis, jenis, val)
+    srt = lambda b: sorted(b.values(), key=lambda x: -x["nominal"])
+    return {"total": total, "vip_total": vip_total, "by_jenis": srt(by_jenis), "vip_jenis": srt(vip_jenis), "by_peran": srt(by_peran)}
+
+
 @api_router.get("/dashboard/stats")
 async def dashboard_stats(current=Depends(get_current_user)):
     docs = await db.trainings.find({}).to_list(2000)
