@@ -247,6 +247,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-15) Warna baris daftar jadwal per status: Draft/Terjadwal tanpa warna, Berlangsung hijau muda, Selesai oranye (di mode Pembayaran Honorarium, Selesai yang honornya belum selesai tetap merah muda). Ruang "Unit OJT" ditambahkan ke ruang bersama (bersama Zoom termasuk "Dummy Online Zoom", dan Lapangan Praktek) → cek bentrok ruang diabaikan.
 - (2026-12-15) Syarat tampil di Pembayaran Honorarium (isHonorEligible di frontend/src/lib/constants.js, juga dipakai badge menu): selain PINJAM-SEWA, dan (Selesai, ATAU Berlangsung dengan JP > 80 ATAU rentang tgl_mulai–tgl_selesai > 14 hari kalender, dihitung inklusif).
 - (2026-12-15) Kolom "No." (urut 1..n sesuai urutan & filter yang tampil) di paling kiri tabel Jadwal Pembelajaran dan Pembayaran Honorarium.
+- (2026-12-16) Field "Peran" per instruktur (dropdown: Asesor, Asisten Instruktur, Coach, Instruktur, Mentor, Observer, Penguji, Vendor Eksternal; default "Instruktur" untuk baris baru; data lama kosong). Disimpan di instruktur[].peran. Kolom "Peran" setelah NIP di kedua export honor (fungsi bersama _honor_xlsx); kosong → "-".
+
 
 
 

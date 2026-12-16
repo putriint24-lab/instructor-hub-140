@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { expandRoomSegments, isSharedRoom } from "@/lib/roomUtils";
 import {
-  JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS,
+  JENIS_OPTIONS, METODE_OPTIONS, STATUS_OPTIONS, METODE_LABEL, HONOR_STATUS_OPTIONS, PERAN_OPTIONS,
 } from "@/lib/constants";
 
 const EMPTY = {
@@ -93,7 +93,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   };
 
   const addInstruktur = () => {
-    set("instruktur", [...form.instruktur, { nama: "", nip: "", no_hp: "", jam_mengajar: 0, periode: [{ tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "", jp: 0 }], master_id: "" }]);
+    set("instruktur", [...form.instruktur, { nama: "", nip: "", peran: "Instruktur", no_hp: "", jam_mengajar: 0, periode: [{ tgl_mulai: form.tgl_mulai || "", tgl_selesai: form.tgl_selesai || "", jp: 0 }], master_id: "" }]);
   };
   const updInstruktur = (i, patch) =>
     set("instruktur", form.instruktur.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -523,15 +523,23 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
                   <div key={i} data-testid={`instructor-row-${i}`}
                     className="bg-background rounded-md border border-border p-2 space-y-2">
                     <div className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-12 md:col-span-5">
+                      <div className="col-span-12 md:col-span-4">
                         <Combobox testid={`instructor-nama-${i}`} options={instrukturOptions} value={rowMasterId(it)}
                           onChange={(id) => onSelectInstruktur(i, id)} placeholder="Pilih instruktur..." searchPlaceholder="Cari nama atau NIP..."
                           empty="Belum ada master instruktur." />
                       </div>
+                      <div className="col-span-12 md:col-span-2">
+                        <Select value={it.peran || undefined} onValueChange={(v) => updInstruktur(i, { peran: v })}>
+                          <SelectTrigger className="h-9 text-xs" data-testid={`instructor-peran-${i}`}><SelectValue placeholder="Peran" /></SelectTrigger>
+                          <SelectContent>
+                            {PERAN_OPTIONS.map((p) => <SelectItem key={p} value={p} data-testid={`instructor-peran-${i}-${p}`}>{p}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <div className="col-span-6 md:col-span-2">
                         <Input placeholder="NIP" value={it.nip} readOnly className="h-9 bg-muted/50 text-xs" title="NIP (otomatis)" />
                       </div>
-                      <div className="col-span-6 md:col-span-2">
+                      <div className="col-span-6 md:col-span-1">
                         <Input placeholder="No. HP" value={it.no_hp} readOnly className="h-9 bg-muted/50 text-xs" title="No. HP (otomatis)" />
                       </div>
                       <div className="col-span-10 md:col-span-2">

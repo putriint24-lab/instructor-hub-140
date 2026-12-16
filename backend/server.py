@@ -96,6 +96,7 @@ class PeriodeMengajar(BaseModel):
 class Instruktur(BaseModel):
     nama: str
     nip: Optional[str] = ""
+    peran: Optional[str] = ""
     no_hp: Optional[str] = ""
     jam_mengajar: int = 0
     tgl_mulai_mengajar: Optional[str] = ""
@@ -1513,6 +1514,7 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
             continue
         jam_map = {i.get("nama"): i.get("jam_mengajar", 0) for i in (d.get("instruktur", []) or [])}
         nip_map = {i.get("nama"): i.get("nip") or "" for i in (d.get("instruktur", []) or [])}
+        peran_map = {i.get("nama"): i.get("peran") or "" for i in (d.get("instruktur", []) or [])}
         for p in pembayaran:
             nm = p.get("nama", "")
             if nama and nama.lower() not in nm.lower():
@@ -1531,6 +1533,7 @@ async def _rekap_honor_data(start: Optional[str], end: Optional[str], nama: Opti
                 "tgl_selesai": d.get("tgl_selesai", ""),
                 "nama_instruktur": nm,
                 "nip_instruktur": p.get("nip") or nip_map.get(nm, ""),
+                "peran": peran_map.get(nm, ""),
                 "honor_processed_at": d.get("honor_processed_at"),
             }
             periods = p.get("periode") or []
@@ -1659,7 +1662,7 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
                 done = bool(pp.get("diproses"))
                 if body.only_new and (tidak or (done and (pp.get("vip") or pp.get("status_bayar") == "Tidak Diproses"))):
                     continue
-                rows.append({**base, "nama_instruktur": ins.get("nama", ""), "nip_instruktur": ins.get("nip") or p.get("nip") or "",
+                rows.append({**base, "nama_instruktur": ins.get("nama", ""), "nip_instruktur": ins.get("nip") or p.get("nip") or "", "peran": ins.get("peran") or "",
                              "tgl_mulai_mengajar": per.get("tgl_mulai"),
                              "tgl_selesai_mengajar": per.get("tgl_selesai"), "jp": int(per.get("jp") or 0),
                              "nilai": float(pp.get("nilai_bruto") or 0) if done else 0, "kode": pp.get("kode_transaksi", "") if done else "",
@@ -1680,7 +1683,7 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
     ws.cell(2, 1, f"{note}{len({(r['kode_judul'], r['nm_judul'], r['tgl_mulai']) for r in rows})} pembelajaran, {len(rows)} baris | Dicetak: {datetime.now(wib).strftime('%d/%m/%Y %H:%M')} WIB").font = Font(italic=True, color="475569")
     headers = ["Nomor", "Kode Pembelajaran", "Judul Pembelajaran", "Jenis Diklat", "Pemberi Penugasan", "Sumber Anggaran",
                "Kode Cost Center", "Nama Cost Center", "Kode GL Account", "Metode",
-               "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Nama Instruktur", "NIP", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
+               "Tanggal Mulai Pembelajaran", "Tanggal Selesai Pembelajaran", "Angkatan", "Nama Instruktur", "NIP", "Peran", "Durasi JP Mengajar", "Jumlah Honor (Rp)",
                "Kode Transaksi", "Text Nama Kontrak", "Catatan Text SAP", "Tgl. Diproses", "Status Bayar"]
     for ci, h in enumerate(headers, 1):
         c = ws.cell(4, ci, h)
@@ -1695,24 +1698,24 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
                 proc = it["proc"]
         named = bool(it.get("nama_instruktur"))
         vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it.get("kode_cost_center") or "", CC_NAMES.get(it.get("kode_cost_center") or "", ""), it.get("kode_gl_account") or "", it["metode"],
-                _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it.get("nama_instruktur") or "-", it.get("nip_instruktur") or "-",
+                _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it.get("nama_instruktur") or "-", it.get("nip_instruktur") or "-", it.get("peran") or "-",
                 it["jp"], it["nilai"], it["kode"],
                 kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
         for ci, v in enumerate(vals, 1):
             c = ws.cell(ri, ci, v); c.border = border
-            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 19))
+            c.alignment = Alignment(vertical="top", wrap_text=ci in (3, 20))
         ws.cell(ri, 7).number_format = ws.cell(ri, 9).number_format = "@"
         ws.cell(ri, 11).number_format = ws.cell(ri, 12).number_format = "DD/MM/YYYY"
         ws.cell(ri, 15).number_format = "@"
-        ws.cell(ri, 17).number_format = "#,##0"
-        ws.cell(ri, 21).number_format = "DD/MM/YYYY HH:MM"
+        ws.cell(ri, 18).number_format = "#,##0"
+        ws.cell(ri, 22).number_format = "DD/MM/YYYY HH:MM"
     tr = len(rows) + 5
-    ws.cell(tr, 16, "Total").font = Font(bold=True)
-    c = ws.cell(tr, 17, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
-    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 16, 34, 16, 9, 14, 14, 10, 28, 22, 12, 16, 18, 70, 52, 17, 16], 1):
+    ws.cell(tr, 17, "Total").font = Font(bold=True)
+    c = ws.cell(tr, 18, sum(r["nilai"] or 0 for r in rows)); c.font = Font(bold=True); c.number_format = "#,##0"
+    for ci, w in enumerate([8, 16, 42, 16, 18, 18, 16, 34, 16, 9, 14, 14, 10, 28, 22, 18, 12, 16, 18, 70, 52, 17, 16], 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(ci)].width = w
     ws.freeze_panes = "D5"
-    ws.auto_filter.ref = f"A4:V{max(4, len(rows) + 4)}"
+    ws.auto_filter.ref = f"A4:W{max(4, len(rows) + 4)}"
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)

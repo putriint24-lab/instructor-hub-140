@@ -2,6 +2,7 @@ export const JENIS_OPTIONS = ["IKP-KKJ", "ACADEMY", "LEADERSHIP", "PIL", "PENUGA
 export const METODE_OPTIONS = ["SL", "DL", "HL", "ICT", "IHT", "BL"];
 export const STATUS_OPTIONS = ["Draft", "Terjadwal", "Berlangsung", "Selesai"];
 export const HONOR_STATUS_OPTIONS = ["Belum Diproses", "Diproses", "Lunas"];
+export const PERAN_OPTIONS = ["Asesor", "Asisten Instruktur", "Coach", "Instruktur", "Mentor", "Observer", "Penguji", "Vendor Eksternal"];
 const durasiHari = (r) => (r.tgl_mulai && r.tgl_selesai
   ? Math.round((Date.parse(r.tgl_selesai.slice(0, 10)) - Date.parse(r.tgl_mulai.slice(0, 10))) / 86400000) + 1 : 0);
 export const isHonorEligible = (r) => r.jenis_diklat !== "PINJAM-SEWA"
