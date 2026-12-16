@@ -1637,6 +1637,7 @@ SAP_LABEL = {"IKP-KKJ": "PROF", "LEADERSHIP": "KPM", "PIL": "PIL", "ACADEMY": "T
 class HonorariumExport(BaseModel):
     ids: List[str]
     only_new: bool = False
+    peran: str = ""
 
 class VipItem(BaseModel):
     training_id: str
@@ -1701,6 +1702,8 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
         if not instr:
             rows.append({**base, "nama_instruktur": "", "jp": None, "nilai": None, "kode": "", "proc": None, "status": d.get("honor_status") or "Belum Diproses"})
         for ins in instr:
+            if body.peran and (ins.get("peran") or "Belum diisi") != body.peran:
+                continue
             p = pay.get(ins.get("nama"), {})
             pp_map = {(x.get("tgl_mulai"), x.get("tgl_selesai")): x for x in p.get("periode") or []}
             periods = ins.get("periode") or [{"tgl_mulai": d.get("tgl_mulai"), "tgl_selesai": d.get("tgl_selesai"), "jp": ins.get("jam_mengajar", 0)}]

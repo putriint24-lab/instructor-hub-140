@@ -1,6 +1,6 @@
 import { TrainingLinks, copyText } from "@/components/TrainingLinks";
 import { BIDANG_OPTIONS } from "@/components/BidangSelect";
-import { isHonorEligible } from "@/lib/constants";
+import { isHonorEligible, PERAN_OPTIONS } from "@/lib/constants";
 import { SuratStatus, suratState } from "@/components/SuratStatus";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import api, { formatApiErrorDetail } from "@/lib/api";
@@ -157,7 +157,9 @@ export const kontrakText = (t, nama, mulai, selesai) =>
   ["HONOR", t?.jenis_diklat, "-", t?.nm_judul, "Angkatan", t?.angkatan, nama, `(${ddmmyyyy(mulai)} s.d ${ddmmyyyy(selesai)})`]
     .filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(" ");
 
-const vipPendingItems = (rows) => rows.flatMap((r) => (r.honor_status === "Tidak Diproses" ? [] : (r.honor_pembayaran || []).flatMap((p) =>
+const peranOf = (it) => it?.peran || "Belum diisi";
+const peranCocok = (r, nama, peran) => peran === "ALL" || peranOf((r.instruktur || []).find((i) => i.nama === nama)) === peran;
+const vipPendingItems = (rows, peran = "ALL") => rows.flatMap((r) => (r.honor_status === "Tidak Diproses" ? [] : (r.honor_pembayaran || []).filter((p) => peranCocok(r, p.nama, peran)).flatMap((p) =>
   (p.periode || []).filter((pp) => pp.diproses && !pp.vip && pp.status_bayar !== "Tidak Diproses")
     .map((pp) => ({ training_id: r.id, nama: p.nama, tgl_mulai: pp.tgl_mulai, tgl_selesai: pp.tgl_selesai })))));
 
@@ -204,9 +206,10 @@ export default function Jadwal({ honorMode = false }) {
   const [surat, setSurat] = useState("ALL");
   const [pemberi, setPemberi] = useState("ALL");
   const [anggaran, setAnggaran] = useState("ALL");
-  const filterAktif = q.trim() !== "" || [jenis, status, honor, surat, pemberi, anggaran].some((v) => v !== "ALL");
+  const [peran, setPeran] = useState("ALL");
+  const filterAktif = q.trim() !== "" || [jenis, status, honor, surat, pemberi, anggaran, peran].some((v) => v !== "ALL");
   const resetFilter = () => {
-    setQ(""); setJenis("ALL"); setStatus("ALL"); setHonor("ALL"); setSurat("ALL"); setPemberi("ALL"); setAnggaran("ALL");
+    setQ(""); setJenis("ALL"); setStatus("ALL"); setHonor("ALL"); setSurat("ALL"); setPemberi("ALL"); setAnggaran("ALL"); setPeran("ALL");
   };
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -242,7 +245,8 @@ export default function Jadwal({ honorMode = false }) {
     }
   };
   const suratRows = useMemo(() => {
-    const bid = rows.filter((r) => (!honorMode || isHonorEligible(r)) && (pemberi === "ALL" || r.pemberi_penugasan === pemberi) && (anggaran === "ALL" || r.sumber_anggaran === anggaran));
+    const bid = rows.filter((r) => (!honorMode || isHonorEligible(r)) && (pemberi === "ALL" || r.pemberi_penugasan === pemberi) && (anggaran === "ALL" || r.sumber_anggaran === anggaran)
+      && (!honorMode || peran === "ALL" || (r.instruktur || []).some((i) => peranOf(i) === peran)));
     if (surat === "ALL") return bid;
     const st = (r) => [suratState(r.no_surat_pemanggilan, r.status_surat_peserta), suratState(r.no_surat_bantuan_instruktur, r.status_surat_instruktur)];
     return bid.filter((r) => {
@@ -253,7 +257,7 @@ export default function Jadwal({ honorMode = false }) {
       if (surat === "DIPROSES") return p === "Diproses" || b === "Diproses";
       return p === "Belum" || b === "Belum";
     });
-  }, [rows, surat, pemberi, anggaran, honorMode]);
+  }, [rows, surat, pemberi, anggaran, peran, honorMode]);
   const sortedRows = useMemo(() => {
     if (!sortKey) return suratRows;
     const arr = [...suratRows];
@@ -294,12 +298,12 @@ export default function Jadwal({ honorMode = false }) {
   const exportHonorarium = async () => {
     setExportingHonor(true);
     try {
-      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id), only_new: onlyNew }, { responseType: "blob" });
+      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id), only_new: onlyNew, peran: peran === "ALL" ? "" : peran }, { responseType: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(res.data);
       a.download = `pembayaran_honorarium_${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
-      const pending = vipPendingItems(sortedRows);
+      const pending = vipPendingItems(sortedRows, peran);
       if (pending.length) setVipConfirm(pending);
     } catch {
       toast.error("Gagal mengekspor pembayaran honorarium");
@@ -584,6 +588,13 @@ export default function Jadwal({ honorMode = false }) {
             {BIDANG_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
           </SelectContent>
         </Select>
+        {honorMode && <Select value={peran} onValueChange={setPeran}>
+          <SelectTrigger className="md:w-52 bg-card" data-testid="filter-peran"><SelectValue placeholder="Peran" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Peran</SelectItem>
+            {[...PERAN_OPTIONS, "Belum diisi"].map((o) => <SelectItem key={o} value={o} data-testid={`filter-peran-${o}`}>{o}</SelectItem>)}
+          </SelectContent>
+        </Select>}
       </div>
 
       {/* Bulk action bar */}
