@@ -255,7 +255,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
         const starts = per.map((p) => p.tgl_mulai);
         const ends = per.map((p) => p.tgl_selesai);
         return {
-          nama: i.nama, nip: i.nip || "", no_hp: i.no_hp || "", jam_mengajar: per.reduce((s, p) => s + (Number(p.jp) || 0), 0),
+          nama: i.nama, nip: i.nip || "", peran: i.peran || "", no_hp: i.no_hp || "", jam_mengajar: per.reduce((s, p) => s + (Number(p.jp) || 0), 0),
           periode: per.map((p) => ({ tgl_mulai: p.tgl_mulai, tgl_selesai: p.tgl_selesai, jp: Number(p.jp) || 0 })),
           tgl_mulai_mengajar: starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : "",
           tgl_selesai_mengajar: ends.length ? ends.reduce((a, b) => (a > b ? a : b)) : "",
