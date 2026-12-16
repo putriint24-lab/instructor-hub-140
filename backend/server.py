@@ -1223,13 +1223,15 @@ async def surat_notifications(current=Depends(get_current_user)):
 PAID_STATUS = ("Dibayar Penuh", "Dibayar Sebagian")
 
 @api_router.get("/dashboard/honor")
-async def dashboard_honor(current=Depends(get_current_user)):
+async def dashboard_honor(tahun: Optional[str] = None, bulan: Optional[str] = None, current=Depends(get_current_user)):
     docs = await db.trainings.find({"honor_pembayaran.0": {"$exists": True}}).to_list(3000)
     total = {"transaksi": 0, "nominal": 0.0}
     vip_total = {"transaksi": 0, "nominal": 0.0}
     by_jenis: dict = {}
     vip_jenis: dict = {}
     by_peran: dict = {}
+    years: set = set()
+    prefix = f"{tahun}-{int(bulan):02d}" if tahun and bulan else (tahun or "")
 
     def add(bucket: dict, key: str, val: float):
         b = bucket.setdefault(key, {"name": key, "transaksi": 0, "nominal": 0.0})
@@ -1245,6 +1247,13 @@ async def dashboard_honor(current=Depends(get_current_user)):
             for per in p.get("periode") or [p]:
                 if not per.get("diproses") or per.get("status_bayar") not in PAID_STATUS:
                     continue
+                tgl = per.get("tgl_mulai") or d.get("tgl_mulai") or ""
+                if len(tgl) >= 4:
+                    years.add(tgl[:4])
+                if prefix and not tgl.startswith(prefix):
+                    continue
+                if bulan and not tahun and tgl[5:7] != f"{int(bulan):02d}":
+                    continue
                 val = float(per.get("nilai_bruto") or 0)
                 total["transaksi"] += 1
                 total["nominal"] += val
@@ -1255,7 +1264,7 @@ async def dashboard_honor(current=Depends(get_current_user)):
                     vip_total["nominal"] += val
                     add(vip_jenis, jenis, val)
     srt = lambda b: sorted(b.values(), key=lambda x: -x["nominal"])
-    return {"total": total, "vip_total": vip_total, "by_jenis": srt(by_jenis), "vip_jenis": srt(vip_jenis), "by_peran": srt(by_peran)}
+    return {"total": total, "vip_total": vip_total, "by_jenis": srt(by_jenis), "vip_jenis": srt(vip_jenis), "by_peran": srt(by_peran), "years": sorted(years, reverse=True)}
 
 
 @api_router.get("/dashboard/stats")

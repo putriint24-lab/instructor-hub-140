@@ -2,6 +2,31 @@ import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { Banknote, Receipt, Send, PieChart as PieIcon, UserCog } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+function PeriodeFilter({ years, tahun, bulan, setTahun, setBulan }) {
+  const yrs = Array.from(new Set([String(new Date().getFullYear()), ...years])).sort().reverse();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Select value={tahun} onValueChange={setTahun}>
+        <SelectTrigger className="w-36 h-9" data-testid="honor-filter-tahun"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ALL">Semua Tahun</SelectItem>
+          {yrs.map((y) => <SelectItem key={y} value={y} data-testid={`honor-filter-tahun-${y}`}>{y}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Select value={bulan} onValueChange={setBulan}>
+        <SelectTrigger className="w-40 h-9" data-testid="honor-filter-bulan"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ALL">Semua Bulan</SelectItem>
+          {BULAN.map((b, i) => <SelectItem key={b} value={String(i + 1)} data-testid={`honor-filter-bulan-${i + 1}`}>{b}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 const rp = (n) => `Rp ${Math.round(n || 0).toLocaleString("id-ID")}`;
 const rpShort = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} M` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} jt` : n >= 1e3 ? `${Math.round(n / 1e3)} rb` : `${n}`);
@@ -58,19 +83,29 @@ function RekapTable({ title, icon: Icon, rows, testid, empty }) {
 
 export function HonorDashboard() {
   const [d, setD] = useState(null);
+  const [tahun, setTahun] = useState("ALL");
+  const [bulan, setBulan] = useState("ALL");
   useEffect(() => {
-    api.get("/dashboard/honor").then((r) => setD(r.data)).catch(() => {});
-  }, []);
+    const params = { ...(tahun !== "ALL" && { tahun }), ...(bulan !== "ALL" && { bulan }) };
+    api.get("/dashboard/honor", { params }).then((r) => setD(r.data)).catch(() => {});
+  }, [tahun, bulan]);
   if (!d) return null;
+  const label = `${bulan !== "ALL" ? `${BULAN[bulan - 1]} ` : ""}${tahun !== "ALL" ? tahun : bulan !== "ALL" ? "(semua tahun)" : "Semua periode"}`;
   const belumVip = d.total.nominal - d.vip_total.nominal;
   return (
     <div className="space-y-6" data-testid="honor-dashboard">
       <div className="bg-card border border-border rounded-md p-6">
-        <div className="flex items-center gap-2 mb-1">
-          <Banknote className="h-4 w-4 text-primary" />
-          <h2 className="font-display text-lg font-semibold">Realisasi Pembayaran Honorarium</h2>
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Banknote className="h-4 w-4 text-primary" />
+              <h2 className="font-display text-lg font-semibold">Realisasi Pembayaran Honorarium</h2>
+              <span className="text-xs font-semibold rounded-full bg-primary/10 text-primary px-2 py-0.5" data-testid="honor-filter-label">{label}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Periode honor yang sudah diproses dengan status Dibayar Penuh atau Dibayar Sebagian, menurut tanggal mulai periode mengajar.</p>
+          </div>
+          <PeriodeFilter years={d.years || []} tahun={tahun} bulan={bulan} setTahun={setTahun} setBulan={setBulan} />
         </div>
-        <p className="text-xs text-muted-foreground mb-5">Dihitung dari periode honor yang sudah diproses dengan status Dibayar Penuh atau Dibayar Sebagian.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Tile testid="honor-realisasi-total" icon={Banknote} label="Total Realisasi" value={rp(d.total.nominal)} accent="#059669" />
           <Tile testid="honor-realisasi-transaksi" icon={Receipt} label="Jumlah Transaksi" value={d.total.transaksi.toLocaleString("id-ID")} sub="periode honor dibayar" accent="#007AFF" />
