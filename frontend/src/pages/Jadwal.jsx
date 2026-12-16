@@ -7,7 +7,6 @@ import api, { formatApiErrorDetail } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -270,7 +269,6 @@ export default function Jadwal({ honorMode = false }) {
     return arr;
   }, [suratRows, sortKey, sortDir]);
   const [exportingHonor, setExportingHonor] = useState(false);
-  const [onlyNew, setOnlyNew] = useState(true);
   const [vipConfirm, setVipConfirm] = useState(null);
   const markVip = async (items, vip) => {
     const { data } = await api.post("/honorarium/vip", { items, vip });
@@ -298,7 +296,7 @@ export default function Jadwal({ honorMode = false }) {
   const exportHonorarium = async () => {
     setExportingHonor(true);
     try {
-      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id), only_new: onlyNew, peran: peran === "ALL" ? "" : peran }, { responseType: "blob" });
+      const res = await api.post("/honorarium/export", { ids: sortedRows.map((r) => r.id), only_new: false, peran: peran === "ALL" ? "" : peran }, { responseType: "blob" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(res.data);
       a.download = `pembayaran_honorarium_${new Date().toISOString().slice(0, 10)}.xlsx`;
@@ -506,10 +504,6 @@ export default function Jadwal({ honorMode = false }) {
         </div>
         {honorMode && (
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-              <Switch checked={onlyNew} onCheckedChange={setOnlyNew} data-testid="export-only-new-switch" />
-              Hanya yang belum masuk VIP
-            </label>
             <Button variant="outline" onClick={exportHonorarium} disabled={exportingHonor || sortedRows.length === 0} data-testid="honorarium-export-btn" className="gap-2">
               <FileDown className="h-4 w-4" /> {exportingHonor ? "Mengekspor..." : "Export Excel"}
             </Button>
