@@ -678,6 +678,9 @@ def normalize_penugasan(body: TrainingCreate):
         body.kode_gl_account = ""
     body.kode_cost_center = body.kode_cost_center.strip()
     body.kode_gl_account = body.kode_gl_account.strip()
+    if body.jenis_diklat == "IKP-KKJ":
+        body.no_surat_penugasan = ""
+        body.tgl_surat_penugasan = ""
     if body.jenis_diklat in ("IKP-KKJ", "PINJAM-SEWA"):
         body.pemberi_penugasan = ""
         body.sumber_anggaran = ""

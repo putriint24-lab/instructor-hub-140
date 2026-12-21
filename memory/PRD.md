@@ -252,6 +252,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-16) Filter "Peran" di Pembayaran Honorarium saja (Semua Peran + daftar peran + "Belum diisi"): tampilkan jadwal yang punya ≥1 instruktur dengan peran itu. Export Pembayaran Honorarium (body.peran) dan tandai VIP juga hanya untuk instruktur dengan peran terpilih. Ikut tombol reset filter.
 - (2026-12-16) Filter "Peran" di Rekap Pembayaran Honor (param ?peran= di /rekap/pembayaran-honor dan /export; "Belum diisi" untuk peran kosong). Tabel rekap menampilkan "Peran: ..." di bawah NIP.
 - (2026-12-16) Tombol "Hanya yang belum masuk VIP" di Pembayaran Honorarium dihapus. Export Excel selalu berisi semua data honor (only_new=false) sesuai filter yang tampil di halaman. Popup "Tandai sudah diinput ke VIP?" tetap ada.
+- (2026-12-21) Jenis IKP-KKJ: input No. Surat Penugasan & Tanggal Surat Penugasan dinonaktifkan (placeholder "Tidak diperlukan untuk IKP-KKJ") dan dikosongkan saat pilih IKP-KKJ; backend normalize_penugasan juga mengosongkan keduanya untuk IKP-KKJ.
+
 
 
 

@@ -76,6 +76,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
   }, [open, editing]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const isIkp = form.jenis_diklat === "IKP-KKJ";
 
   const judulOptions = masterJudul.map((m) => ({ value: m.id, label: m.nm_judul, sub: m.kode_judul }));
   const instrukturOptions = masterInstruktur.map((m) => ({
@@ -330,7 +331,7 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Jenis Diklat</Label>
-                <Select value={form.jenis_diklat} onValueChange={(v) => set("jenis_diklat", v)}>
+                <Select value={form.jenis_diklat} onValueChange={(v) => setForm((f) => ({ ...f, jenis_diklat: v, ...(v === "IKP-KKJ" ? { no_surat_penugasan: "", tgl_surat_penugasan: "" } : {}) }))}>
                   <SelectTrigger data-testid="form-jenis-select"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {JENIS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
@@ -348,12 +349,12 @@ export default function TrainingFormDialog({ open, onOpenChange, editing, onSave
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <Label className="text-xs uppercase tracking-wider font-semibold">No. Surat Penugasan</Label>
-                <Input data-testid="form-no-surat-penugasan-input" value={form.no_surat_penugasan || ""}
-                  onChange={(e) => set("no_surat_penugasan", e.target.value)} placeholder="[nomor surat penugasan]" />
+                <Input data-testid="form-no-surat-penugasan-input" value={form.no_surat_penugasan || ""} disabled={isIkp}
+                  onChange={(e) => set("no_surat_penugasan", e.target.value)} placeholder={isIkp ? "Tidak diperlukan untuk IKP-KKJ" : "[nomor surat penugasan]"} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wider font-semibold">Tanggal Surat Penugasan</Label>
-                <Input data-testid="form-tgl-surat-penugasan-input" type="date" value={form.tgl_surat_penugasan || ""}
+                <Input data-testid="form-tgl-surat-penugasan-input" type="date" value={form.tgl_surat_penugasan || ""} disabled={isIkp}
                   onChange={(e) => set("tgl_surat_penugasan", e.target.value)} />
               </div>
               <div className="hidden md:block" />
