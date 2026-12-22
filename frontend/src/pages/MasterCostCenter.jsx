@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Plus, Search, Pencil, Hash } from "lucide-react";
 import { toast } from "sonner";
 import { CC_GROUPS } from "@/components/BidangSelect";
+import { GlAccountSection } from "@/components/GlAccountSection";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const EMPTY = { kode: "", nama: "", grup: "Bidang PMP", aktif: true };
 const errMsg = (e) => formatApiErrorDetail(e.response?.data?.detail) || e.message;
@@ -118,15 +120,19 @@ export default function MasterCostCenter() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Hash className="h-7 w-7 text-primary" /> Master Kode Cost Center
+            <Hash className="h-7 w-7 text-primary" /> Master Kode Cost Center & GL Account
           </h1>
-          <p className="text-muted-foreground mt-1">Kelola kode Cost Center per Sumber Anggaran dan untuk IKP-KKJ.</p>
+          <p className="text-muted-foreground mt-1">Kelola kode Cost Center per Sumber Anggaran / IKP-KKJ dan kode GL Account.</p>
         </div>
-        <Button onClick={() => { setEditing(null); setOpen(true); }} data-testid="add-cost-center-btn" className="gap-2">
-          <Plus className="h-4 w-4" /> Tambah Kode
-        </Button>
       </div>
 
+      <Tabs defaultValue="cc">
+        <TabsList>
+          <TabsTrigger value="cc" data-testid="tab-cost-center">Kode Cost Center</TabsTrigger>
+          <TabsTrigger value="gl" data-testid="tab-gl-account">Kode GL Account</TabsTrigger>
+        </TabsList>
+        <TabsContent value="gl" className="mt-4"><GlAccountSection /></TabsContent>
+        <TabsContent value="cc" className="mt-4 space-y-6">
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -139,6 +145,9 @@ export default function MasterCostCenter() {
             {CC_GROUPS.map((g) => <SelectItem key={g} value={g} data-testid={`cost-center-filter-grup-${g}`}>{g}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button onClick={() => { setEditing(null); setOpen(true); }} data-testid="add-cost-center-btn" className="gap-2 sm:ml-auto">
+          <Plus className="h-4 w-4" /> Tambah Kode
+        </Button>
       </div>
 
       <div className="border border-border rounded-md bg-card overflow-x-auto">
@@ -177,6 +186,8 @@ export default function MasterCostCenter() {
         </Table>
       </div>
       <div className="text-sm text-muted-foreground" data-testid="cost-center-count">{shown.length} dari {rows.length} kode</div>
+        </TabsContent>
+      </Tabs>
 
       <CostCenterDialog open={open} setOpen={setOpen} editing={editing} onSaved={load} />
     </div>

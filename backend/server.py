@@ -235,6 +235,11 @@ class CostCenterBase(BaseModel):
     grup: str
     aktif: bool = True
 
+class GlAccountBase(BaseModel):
+    kode: str
+    nama: str
+    aktif: bool = True
+
 # ------------------------------------------------------------------ serialization
 def effective_status(doc: dict) -> str:
     base = doc.get("status") or "Draft"
@@ -727,6 +732,8 @@ def _cc_seed_rows():
 async def seed_cost_centers():
     if await db.master_cost_center.count_documents({}) == 0:
         await db.master_cost_center.insert_many(_cc_seed_rows())
+    if await db.master_gl_account.count_documents({}) == 0:
+        await db.master_gl_account.insert_one({"kode": "6105300200", "nama": "Beban Jasdik", "aktif": True})
 
 
 async def cc_names() -> dict:
@@ -2580,6 +2587,35 @@ async def update_cost_center(cid: str, body: CostCenterBase, current=Depends(get
         raise HTTPException(status_code=400, detail="Kode dan kelompok tidak bisa diubah")
     await db.master_cost_center.update_one({"_id": old["_id"]}, {"$set": {"nama": doc["nama"], "aktif": doc["aktif"]}})
     return serialize(await db.master_cost_center.find_one({"_id": old["_id"]}))
+
+@api_router.get("/master/gl-account")
+async def list_gl_accounts(current=Depends(get_current_user)):
+    docs = await db.master_gl_account.find({}).sort("kode", 1).to_list(500)
+    return [serialize(d) for d in docs]
+
+
+@api_router.post("/master/gl-account")
+async def create_gl_account(body: GlAccountBase, current=Depends(get_current_user)):
+    doc = {"kode": body.kode.strip(), "nama": body.nama.strip(), "aktif": body.aktif}
+    if not doc["kode"] or not doc["nama"]:
+        raise HTTPException(status_code=400, detail="Kode dan nama wajib diisi")
+    if await db.master_gl_account.find_one({"kode": doc["kode"]}):
+        raise HTTPException(status_code=400, detail=f"Kode {doc['kode']} sudah ada")
+    res = await db.master_gl_account.insert_one(doc)
+    return serialize(await db.master_gl_account.find_one({"_id": res.inserted_id}))
+
+
+@api_router.put("/master/gl-account/{gid}")
+async def update_gl_account(gid: str, body: GlAccountBase, current=Depends(get_current_user)):
+    old = await db.master_gl_account.find_one({"_id": ObjectId(gid)}) if ObjectId.is_valid(gid) else None
+    if not old:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    if body.kode.strip() != old["kode"]:
+        raise HTTPException(status_code=400, detail="Kode tidak bisa diubah")
+    if not body.nama.strip():
+        raise HTTPException(status_code=400, detail="Nama wajib diisi")
+    await db.master_gl_account.update_one({"_id": old["_id"]}, {"$set": {"nama": body.nama.strip(), "aktif": body.aktif}})
+    return serialize(await db.master_gl_account.find_one({"_id": old["_id"]}))
 
 @api_router.get("/master/ruang")
 async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):

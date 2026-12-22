@@ -8,18 +8,17 @@ const FORM_BIDANG = BIDANG_OPTIONS.filter((b) => b !== "Bidang PKP");
 export const penugasanAktif = (form) => !["IKP-KKJ", "PINJAM-SEWA"].includes(form.jenis_diklat);
 export const costAktif = (form) => form.jenis_diklat !== "PINJAM-SEWA";
 
-const GL_OPTIONS = [["6105300200", "Beban Jasdik"]];
 export const CC_GROUPS = ["IKP-KKJ", ...FORM_BIDANG];
 const ccOptions = (form, list) => {
   const grup = form.jenis_diklat === "IKP-KKJ" ? "IKP-KKJ" : form.sumber_anggaran;
   return list.filter((c) => c.grup === grup).map((c) => [c.kode, c.nama, !c.aktif]);
 };
 
-function useCostCenters() {
+function useMaster(path) {
   const [list, setList] = useState(null);
   useEffect(() => {
-    api.get("/master/cost-center").then(({ data }) => setList(data)).catch(() => setList([]));
-  }, []);
+    api.get(path).then(({ data }) => setList(data)).catch(() => setList([]));
+  }, [path]);
   return list;
 }
 
@@ -46,11 +45,13 @@ function CodeSelect({ form, set, field, label, options, testid, emptyHint, off }
 
 export function CostFields({ form, set }) {
   const aktif = costAktif(form);
-  const list = useCostCenters();
+  const list = useMaster("/master/cost-center");
   const cc = ccOptions(form, list || []);
+  const gl = (useMaster("/master/gl-account") || []).map((g) => [g.kode, g.nama, !g.aktif]);
+  const glAktif = gl.filter(([, , dis]) => !dis);
   useEffect(() => {
-    if (aktif && !form.kode_gl_account) set("kode_gl_account", GL_OPTIONS[0][0]);
-  }, [aktif, form.kode_gl_account]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (aktif && !form.kode_gl_account && glAktif.length === 1) set("kode_gl_account", glAktif[0][0]);
+  }, [aktif, form.kode_gl_account, glAktif.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (list && aktif && form.kode_cost_center && cc.length && !cc.some(([k]) => k === form.kode_cost_center)) set("kode_cost_center", "");
   }, [form.jenis_diklat, form.sumber_anggaran]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +59,7 @@ export function CostFields({ form, set }) {
     <>
       <CodeSelect form={form} set={set} field="kode_cost_center" label="Kode Cost Center" options={cc} off={!aktif}
         testid="form-cost-center-input" emptyHint="Pilih Sumber Anggaran terlebih dahulu" />
-      <CodeSelect form={form} set={set} field="kode_gl_account" label="Kode GL Account" options={GL_OPTIONS} off={!aktif}
+      <CodeSelect form={form} set={set} field="kode_gl_account" label="Kode GL Account" options={gl} off={!aktif}
         testid="form-gl-account-input" emptyHint="-" />
     </>
   );

@@ -31,7 +31,7 @@ const MASTER_GROUP = {
     { to: "/master/judul", label: "Master Judul", icon: BookMarked, testid: "nav-master-judul" },
     { to: "/master/instruktur", label: "Master Instruktur", icon: Contact, testid: "nav-master-instruktur" },
     { to: "/master/ruang", label: "Master Ruang Kelas", icon: DoorOpen, testid: "nav-master-ruang" },
-    { to: "/master/cost-center", label: "Master Kode Cost Center", icon: Hash, testid: "nav-master-cost-center" },
+    { to: "/master/cost-center", label: "Master Kode CC & GL", icon: Hash, testid: "nav-master-cost-center" },
   ],
 };
 
