@@ -246,7 +246,7 @@ export default function Layout() {
             <span className="font-display font-bold">RENDIKLAT</span>
           </div>
           <div className="hidden md:block text-sm text-muted-foreground font-display font-medium">
-            Rencana Pembelajaran Tahun 2026
+            Rencana Pembelajaran Tahun {new Date().getFullYear()}
           </div>
           <div className="flex items-center gap-3">
             <NotificationBell />
