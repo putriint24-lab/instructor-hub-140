@@ -47,7 +47,7 @@ function CostCenterDialog({ open, setOpen, editing, onSaved }) {
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label className="text-xs uppercase tracking-wider font-semibold">Kelompok</Label>
-            <Select value={form.grup} onValueChange={(v) => set("grup", v)}>
+            <Select value={form.grup} onValueChange={(v) => set("grup", v)} disabled={!!editing}>
               <SelectTrigger data-testid="cc-form-grup"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {CC_GROUPS.map((g) => <SelectItem key={g} value={g} data-testid={`cc-form-grup-${g}`}>{g === "IKP-KKJ" ? "IKP-KKJ (semua bidang)" : g}</SelectItem>)}
@@ -58,7 +58,7 @@ function CostCenterDialog({ open, setOpen, editing, onSaved }) {
             <Label className="text-xs uppercase tracking-wider font-semibold">Kode Cost Center</Label>
             <Input data-testid="cc-form-kode" value={form.kode} onChange={(e) => set("kode", e.target.value)} disabled={!!editing}
               placeholder="mis. 82200151" className="font-mono" />
-            {editing && <p className="text-xs text-muted-foreground">Kode tidak bisa diubah agar jadwal yang sudah memakainya tetap cocok. Nonaktifkan lalu tambah kode baru bila perlu.</p>}
+            {editing && <p className="text-xs text-muted-foreground">Kode dan kelompok tidak bisa diubah agar jadwal yang sudah memakainya tetap cocok. Nonaktifkan lalu tambah kode baru bila perlu.</p>}
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs uppercase tracking-wider font-semibold">Nama Cost Center</Label>

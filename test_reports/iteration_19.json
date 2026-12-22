@@ -1,0 +1,35 @@
+{
+  "summary": "Tested the Master Kode Cost Center feature end to end as staff user umum02 (non-admin). Backend: 6 of 7 pytest checks pass. The listing returns the 44 seeded codes with the expected group counts, and the IKP order and the inactive code 82200115 are correct. The 400 errors for an unknown grup, an empty kode/nama and a duplicate kode+grup work. Rename and toggle are saved. The honor export 'Nama Cost Center' column shows the renamed master name. old-count works. The one failure: PUT with an id that is not a valid ObjectId returns 500. UI: nav item, page, count (44 dari 44), search by name and by code, and the Kelompok filter (IKP 2, OEA2 4) all work. Add TEST999 works, a duplicate shows an error toast and the dialog stays open, edit has the kode field disabled and rename is saved, and the row switch adds '· nonaktif' and survives a reload. In the schedule form, ACADEMY + Bidang OEA2 lists TEST999 with its new name; when inactive it shows '· nonaktif' and cannot be picked. 82200115 appears inactive under Bidang PMP. IKP-KKJ lists only 82201330 and 82201332. PINJAM-SEWA disables the field. Changing Sumber Anggaran clears a code that does not belong to the new group.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/master/cost-center/{cid}", "issue": "An id that is not a valid ObjectId (e.g. 'not-an-id') returns 500 (bson InvalidId). It should return 400/404: check ObjectId.is_valid(cid) first."},
+      {"endpoint": "PUT /api/master/cost-center/{cid}", "issue": "The backend accepts changes to kode and grup. Only the UI disables the kode field, and the edit dialog still lets the user change Kelompok. Renaming a kode or moving a code to another group that schedules already use would leave those schedules pointing at a code that no longer exists. Consider rejecting kode changes on the server, and possibly grup changes too."},
+      {"endpoint": "POST/PUT /api/trainings", "issue": "kode_cost_center is not checked against the master list or its aktif flag. Through the API, any code or an inactive code can be saved. The UI does block this."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Schedule form (existing, not part of this feature)", "issues": ["Tanggal fields use the browser's native date input rather than the shadcn calendar"]},
+      {"screen": "Master Kode Cost Center", "issues": ["On inactive rows, opacity-60 also fades the edit pencil, so it looks disabled even though it still works (cosmetic)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_master_cost_center.py", "/app/test_reports/pytest/pytest_cost_center.xml"],
+  "action_items": [
+    "Add an ObjectId.is_valid check in update_cost_center so an invalid id returns 400/404 instead of 500",
+    "Optional: on the server, block kode changes (and possibly grup changes) in PUT /master/cost-center, or disable the Kelompok select in the edit dialog",
+    "Optional: check kode_cost_center against active master codes for the chosen group in normalize_penugasan"
+  ],
+  "critical_code_review_comments": [
+    "cc_names() maps kode to nama across all groups. If the same kode is added to two groups with different names, the export shows whichever document comes last",
+    "There is no delete endpoint (by design: disable only). This is fine, but a code added by mistake can never be removed"
+  ],
+  "updated_files": ["/app/backend/tests/test_master_cost_center.py"],
+  "success_rate": {"backend": "86% (6/7)", "frontend": "100%"},
+  "seed_data_creation": "Created TEST999 (Bidang OEA2) and the TEST_CC_Export training. Both were deleted afterwards. Checked: 44 docs remain and only 82200115 is inactive. No seeded code was modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run tests/test_master_cost_center.py with -n 0 (tests depend on running in order). The fixture teardown deletes TEST999/TEST998/TESTDUP codes and the TEST_CC_Export training directly in Mongo."
+}

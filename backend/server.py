@@ -2572,13 +2572,14 @@ async def create_cost_center(body: CostCenterBase, current=Depends(get_current_u
 
 @api_router.put("/master/cost-center/{cid}")
 async def update_cost_center(cid: str, body: CostCenterBase, current=Depends(get_current_user)):
-    doc = _clean_cc(body)
-    if await db.master_cost_center.find_one({"kode": doc["kode"], "grup": doc["grup"], "_id": {"$ne": ObjectId(cid)}}):
-        raise HTTPException(status_code=400, detail=f"Kode {doc['kode']} sudah ada di {doc['grup']}")
-    res = await db.master_cost_center.update_one({"_id": ObjectId(cid)}, {"$set": doc})
-    if res.matched_count == 0:
+    old = await db.master_cost_center.find_one({"_id": ObjectId(cid)}) if ObjectId.is_valid(cid) else None
+    if not old:
         raise HTTPException(status_code=404, detail="Data tidak ditemukan")
-    return serialize(await db.master_cost_center.find_one({"_id": ObjectId(cid)}))
+    doc = _clean_cc(body)
+    if (doc["kode"], doc["grup"]) != (old["kode"], old["grup"]):
+        raise HTTPException(status_code=400, detail="Kode dan kelompok tidak bisa diubah")
+    await db.master_cost_center.update_one({"_id": old["_id"]}, {"$set": {"nama": doc["nama"], "aktif": doc["aktif"]}})
+    return serialize(await db.master_cost_center.find_one({"_id": old["_id"]}))
 
 @api_router.get("/master/ruang")
 async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):
