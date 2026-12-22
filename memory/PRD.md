@@ -256,6 +256,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-21) Badge kuning "Surat Penugasan belum diisi" di bawah judul pada Jadwal Pembelajaran (tidak di Pembayaran Honorarium) untuk jadwal selain IKP-KKJ yang No. Surat Penugasan-nya kosong (testid surat-penugasan-warning-{id}).
 - (2026-12-22) Kode Cost Center diganti ke daftar kode baru (IKP-KKJ: 821300024I/821300064I; per Sumber Anggaran sesuai daftar user, mis. OEA2 820109044I..). 82200115 (Man Manj Pengetahuan) tampil tapi nonaktif di Bidang PMP. PINJAM-SEWA: kedua field kode tampil tapi nonaktif ("Tidak berlaku untuk PINJAM-SEWA"). CC_NAMES backend memuat kode lama + baru (nama di export). Kode "8820101024A" disimpan persis sesuai input user.
 - (2026-12-22) Kode SRM PMP dikoreksi jadi "820101024A". Tombol "Ganti Kode Cost Center Lama (n)" di Jadwal Pembelajaran (CostCodeMigrate.jsx, hanya tampil bila ada kode lama) → konfirmasi → POST /api/cost-center/migrate mengganti kode lama ke kode baru dengan nama sama (OLD_CC_MAP di server.py, termasuk 8820101024A→820101024A; 82200115 tidak diubah), tiap perubahan tercatat di Riwayat (detail "Ganti kode lama massal"). GET /api/cost-center/old-count.
+- (2026-12-22) Kode Cost Center versi ke-3 (aktif): IKP-KKJ 82201330/82201332; per bidang sesuai daftar user (mis. PMP 8212110.., OEA2 82200150.., OEA3 8212160/8220161/82200160/82200161). server.py: OLD_CC_NAMES (versi 1+2 + 8820101024A), CURRENT_CC, CC_NAMES gabungan (current menang), OLD_CC_MAP = kode lama → kode aktif dengan nama sama. BidangSelect.jsx CC_IKP/CC_BIDANG diperbarui (FE==BE dicek). 82200160/82200161 kini bernama Niaga/Cust Exp (dulu SRM OEA3/Distr) — tidak bisa dimigrasi otomatis.
+
 
 
 

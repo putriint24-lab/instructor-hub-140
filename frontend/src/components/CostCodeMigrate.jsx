@@ -44,7 +44,7 @@ export function CostCodeMigrate({ onDone, refreshKey }) {
             <AlertDialogTitle>Ganti kode Cost Center lama?</AlertDialogTitle>
             <AlertDialogDescription>
               {count} jadwal masih memakai kode Cost Center lama. Kode akan diganti otomatis ke kode baru dengan nama yang sama
-              (mis. 82200151 → 820109034I Man Acd Transm). Kode 82200115 (Man Manj Pengetahuan) tidak diubah. Setiap perubahan tercatat di Riwayat Perubahan.
+              (mis. 820109034I → 82200151 Man Acd Transm). Kode 82200115 (Man Manj Pengetahuan) tidak diubah. Setiap perubahan tercatat di Riwayat Perubahan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

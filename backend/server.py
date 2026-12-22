@@ -654,7 +654,8 @@ def _log_query(q, action, user, date_from, date_to) -> dict:
 BIDANG_OPTIONS = ["Bidang PMP", "Bidang PKP", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang EA2", "Bidang SA"]
 
 NO_COST_JENIS = ("PINJAM-SEWA",)
-CC_NAMES = {
+OLD_CC_NAMES = {
+    "8820101024A": "SRM PMP",
     "8220230": "ManajerUdiklat8213", "82201332": "MB PLKSN PMBJ8213",
     "82200110": "SRM PMP", "82200111": "Man Ren, Eva Pemb, & Kin", "82200112": "Man Ren dan Eva Pemb Anak Prshn",
     "82200113": "Man Lola Pemb, Ass, & Sert", "82200114": "Man Manj Mutu & Sist Manj Trntgrs", "82200115": "Man Manj Pengetahuan",
@@ -686,9 +687,26 @@ CC_NAMES = {
     "820107054I": "SRM SA", "820107014I": "Man Acd Smrt Grd & Dkrbn Sist Erg", "820107024I": "Man Acd Erg Baru & Erg Strg Syst",
     "820107034I": "Man Acd Erg Trbrkn", "820107044I": "Man Acd Non Tech Sust",
 }
-_NEW_CC_BY_NAME = {n: k for k, n in CC_NAMES.items() if len(k) >= 10}
-OLD_CC_MAP = {k: _NEW_CC_BY_NAME[n] for k, n in CC_NAMES.items() if len(k) < 10 and n in _NEW_CC_BY_NAME and k != "82200115"}
-OLD_CC_MAP["8820101024A"] = "820101024A"
+CURRENT_CC = {
+    "82201330": "ManajerUdiklat8213", "82201332": "MB PLKSN PMBJ8213",
+    "8212110": "SRM PMP", "8212111": "Man Ren, Eva Pemb, & Kin", "8212112": "Man Ren dan Eva Pemb Anak Prshn",
+    "8212113": "Man Lola Pemb, Ass, & Sert", "82120112": "Man Manj Mutu & Sist Manj Trntgrs", "82200115": "Man Manj Pengetahuan",
+    "8220130": "SRM Enabler Academy 2", "8220131": "Man Acd Leadership", "8220132": "Man Acd Bus Dev",
+    "8220133": "Man Acd Ris & Kepth", "8220134": "Man Acd Legal & Reg", "8220135": "Man Acd Keu",
+    "8220140": "SRM Pngmbgn & Kmtrn", "8220141": "Man Lola Kmitrn & Rnt Psk", "8220142": "Man Pngmbgn Instr, Assr, & Kons",
+    "8220143": "Man Pngmbgn Mat Dig", "8220144": "Man Pngmbgn Prajab & Purna", "8220145": "Man Pngmbngn Lab",
+    "8220120": "SRM OEA 1", "8220121": "Man Acd Konstr & Manj Proyk", "8220122": "Man Acd Supply Chain",
+    "8220123": "Man Acd Manj Kit", "8220124": "Man Acd Enrg Primer",
+    "82200150": "SRM OEA 2", "82200151": "Man Acd Transm", "82200152": "Man Acd OpSis & Fasop", "82200153": "Man Acd Ren Sist & Aset Manj",
+    "8212160": "SRM OEA 3", "8220161": "Man Acd Distr", "82200160": "Man Acd Niaga, Sar, & Penj", "82200161": "Man Acd Cust Exp dan YanGan",
+    "82200180": "SRM EA 1", "82200181": "Man Acd HC & GA", "82200182": "Man Acd Pnlt & Pngmbngn, HarList & Sert",
+    "82200183": "Man Acd Corp Secrtry", "82200184": "Man Acd Dig & TI", "82200185": "Man Acd HSSE",
+    "82200170": "SRM SA", "82200171": "Man Acd Smrt Grd & Dkrbn Sist Erg", "82200172": "Man Acd Erg Baru & Erg Strg Syst",
+    "82200173": "Man Acd Erg Trbrkn", "82200174": "Man Acd Non Tech Sust",
+}
+CC_NAMES = {**OLD_CC_NAMES, **CURRENT_CC}
+_CUR_CC_BY_NAME = {n: k for k, n in CURRENT_CC.items()}
+OLD_CC_MAP = {k: _CUR_CC_BY_NAME[n] for k, n in OLD_CC_NAMES.items() if k not in CURRENT_CC and n in _CUR_CC_BY_NAME}
 
 
 OLD_CC_QUERY = {"kode_cost_center": {"$in": list(OLD_CC_MAP)}}

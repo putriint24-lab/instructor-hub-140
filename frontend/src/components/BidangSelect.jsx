@@ -8,16 +8,16 @@ export const penugasanAktif = (form) => !["IKP-KKJ", "PINJAM-SEWA"].includes(for
 export const costAktif = (form) => form.jenis_diklat !== "PINJAM-SEWA";
 
 const GL_OPTIONS = [["6105300200", "Beban Jasdik"]];
-const CC_IKP = [["821300024I", "ManajerUdiklat8213"], ["821300064I", "MB PLKSN PMBJ8213"]];
+const CC_IKP = [["82201330", "ManajerUdiklat8213"], ["82201332", "MB PLKSN PMBJ8213"]];
 const CC_BIDANG = {
-  "Bidang PMP": [["820101024A", "SRM PMP"], ["820101054A", "Man Ren, Eva Pemb, & Kin"], ["820101044A", "Man Ren dan Eva Pemb Anak Prshn"], ["820101014A", "Man Lola Pemb, Ass, & Sert"], ["820101064A", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan", true]],
-  "Bidang EA2": [["820103064I", "SRM Enabler Academy 2"], ["820103024I", "Man Acd Leadership"], ["820103014I", "Man Acd Bus Dev"], ["820103054I", "Man Acd Ris & Kepth"], ["820103034I", "Man Acd Legal & Reg"], ["820103044I", "Man Acd Keu"]],
-  "Bidang P&K": [["820104064I", "SRM Pngmbgn & Kmtrn"], ["820104024I", "Man Lola Kmitrn & Rnt Psk"], ["820104054I", "Man Pngmbgn Instr, Assr, & Kons"], ["820104034I", "Man Pngmbgn Mat Dig"], ["820104014I", "Man Pngmbgn Prajab & Purna"], ["820104044I", "Man Pngmbngn Lab"]],
-  "Bidang OEA1": [["820102064I", "SRM OEA 1"], ["820102024I", "Man Acd Konstr & Manj Proyk"], ["820102034I", "Man Acd Supply Chain"], ["820102054I", "Man Acd Manj Kit"], ["820102044I", "Man Acd Enrg Primer"]],
-  "Bidang OEA2": [["820109044I", "SRM OEA 2"], ["820109034I", "Man Acd Transm"], ["820109014I", "Man Acd OpSis & Fasop"], ["820109024I", "Man Acd Ren Sist & Aset Manj"]],
-  "Bidang OEA3": [["820106044A", "SRM OEA 3"], ["820106034A", "Man Acd Distr"], ["820106014I", "Man Acd Niaga, Sar, & Penj"], ["820106024I", "Man Acd Cust Exp dan YanGan"]],
-  "Bidang EA1": [["820108064I", "SRM EA 1"], ["820100184I", "Man Acd HC & GA"], ["820108024I", "Man Acd Pnlt & Pngmbngn, HarList & Sert"], ["820108034I", "Man Acd Corp Secrtry"], ["820108044I", "Man Acd Dig & TI"], ["820108054I", "Man Acd HSSE"]],
-  "Bidang SA": [["820107054I", "SRM SA"], ["820107014I", "Man Acd Smrt Grd & Dkrbn Sist Erg"], ["820107024I", "Man Acd Erg Baru & Erg Strg Syst"], ["820107034I", "Man Acd Erg Trbrkn"], ["820107044I", "Man Acd Non Tech Sust"]],
+  "Bidang PMP": [["8212110", "SRM PMP"], ["8212111", "Man Ren, Eva Pemb, & Kin"], ["8212112", "Man Ren dan Eva Pemb Anak Prshn"], ["8212113", "Man Lola Pemb, Ass, & Sert"], ["82120112", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan", true]],
+  "Bidang EA2": [["8220130", "SRM Enabler Academy 2"], ["8220131", "Man Acd Leadership"], ["8220132", "Man Acd Bus Dev"], ["8220133", "Man Acd Ris & Kepth"], ["8220134", "Man Acd Legal & Reg"], ["8220135", "Man Acd Keu"]],
+  "Bidang P&K": [["8220140", "SRM Pngmbgn & Kmtrn"], ["8220141", "Man Lola Kmitrn & Rnt Psk"], ["8220142", "Man Pngmbgn Instr, Assr, & Kons"], ["8220143", "Man Pngmbgn Mat Dig"], ["8220144", "Man Pngmbgn Prajab & Purna"], ["8220145", "Man Pngmbngn Lab"]],
+  "Bidang OEA1": [["8220120", "SRM OEA 1"], ["8220121", "Man Acd Konstr & Manj Proyk"], ["8220122", "Man Acd Supply Chain"], ["8220123", "Man Acd Manj Kit"], ["8220124", "Man Acd Enrg Primer"]],
+  "Bidang OEA2": [["82200150", "SRM OEA 2"], ["82200151", "Man Acd Transm"], ["82200152", "Man Acd OpSis & Fasop"], ["82200153", "Man Acd Ren Sist & Aset Manj"]],
+  "Bidang OEA3": [["8212160", "SRM OEA 3"], ["8220161", "Man Acd Distr"], ["82200160", "Man Acd Niaga, Sar, & Penj"], ["82200161", "Man Acd Cust Exp dan YanGan"]],
+  "Bidang EA1": [["82200180", "SRM EA 1"], ["82200181", "Man Acd HC & GA"], ["82200182", "Man Acd Pnlt & Pngmbngn, HarList & Sert"], ["82200183", "Man Acd Corp Secrtry"], ["82200184", "Man Acd Dig & TI"], ["82200185", "Man Acd HSSE"]],
+  "Bidang SA": [["82200170", "SRM SA"], ["82200171", "Man Acd Smrt Grd & Dkrbn Sist Erg"], ["82200172", "Man Acd Erg Baru & Erg Strg Syst"], ["82200173", "Man Acd Erg Trbrkn"], ["82200174", "Man Acd Non Tech Sust"]],
 };
 const ccOptions = (form) => (form.jenis_diklat === "IKP-KKJ" ? CC_IKP : CC_BIDANG[form.sumber_anggaran] || []);
 
