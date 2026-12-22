@@ -12,6 +12,7 @@ import RekapBidang from "@/pages/RekapBidang";
 import MasterJudul from "@/pages/MasterJudul";
 import MasterInstruktur from "@/pages/MasterInstruktur";
 import MasterRuang from "@/pages/MasterRuang";
+import MasterCostCenter from "@/pages/MasterCostCenter";
 import RekapHonor from "@/pages/RekapHonor";
 import Reschedule from "@/pages/Reschedule";
 import KelolaAkun from "@/pages/KelolaAkun";
@@ -62,6 +63,7 @@ function App() {
               <Route path="master/judul" element={<MasterJudul />} />
               <Route path="master/instruktur" element={<MasterInstruktur />} />
               <Route path="master/ruang" element={<MasterRuang />} />
+              <Route path="master/cost-center" element={<MasterCostCenter />} />
               <Route path="riwayat" element={<Riwayat />} />
               <Route path="akun" element={<AdminRoute><KelolaAkun /></AdminRoute>} />
             </Route>

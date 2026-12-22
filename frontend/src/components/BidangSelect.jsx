@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import api from "@/lib/api";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -8,18 +9,19 @@ export const penugasanAktif = (form) => !["IKP-KKJ", "PINJAM-SEWA"].includes(for
 export const costAktif = (form) => form.jenis_diklat !== "PINJAM-SEWA";
 
 const GL_OPTIONS = [["6105300200", "Beban Jasdik"]];
-const CC_IKP = [["82201330", "ManajerUdiklat8213"], ["82201332", "MB PLKSN PMBJ8213"]];
-const CC_BIDANG = {
-  "Bidang PMP": [["8212110", "SRM PMP"], ["8212111", "Man Ren, Eva Pemb, & Kin"], ["8212112", "Man Ren dan Eva Pemb Anak Prshn"], ["8212113", "Man Lola Pemb, Ass, & Sert"], ["82120112", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan", true]],
-  "Bidang EA2": [["8220130", "SRM Enabler Academy 2"], ["8220131", "Man Acd Leadership"], ["8220132", "Man Acd Bus Dev"], ["8220133", "Man Acd Ris & Kepth"], ["8220134", "Man Acd Legal & Reg"], ["8220135", "Man Acd Keu"]],
-  "Bidang P&K": [["8220140", "SRM Pngmbgn & Kmtrn"], ["8220141", "Man Lola Kmitrn & Rnt Psk"], ["8220142", "Man Pngmbgn Instr, Assr, & Kons"], ["8220143", "Man Pngmbgn Mat Dig"], ["8220144", "Man Pngmbgn Prajab & Purna"], ["8220145", "Man Pngmbngn Lab"]],
-  "Bidang OEA1": [["8220120", "SRM OEA 1"], ["8220121", "Man Acd Konstr & Manj Proyk"], ["8220122", "Man Acd Supply Chain"], ["8220123", "Man Acd Manj Kit"], ["8220124", "Man Acd Enrg Primer"]],
-  "Bidang OEA2": [["82200150", "SRM OEA 2"], ["82200151", "Man Acd Transm"], ["82200152", "Man Acd OpSis & Fasop"], ["82200153", "Man Acd Ren Sist & Aset Manj"]],
-  "Bidang OEA3": [["8212160", "SRM OEA 3"], ["8220161", "Man Acd Distr"], ["82200160", "Man Acd Niaga, Sar, & Penj"], ["82200161", "Man Acd Cust Exp dan YanGan"]],
-  "Bidang EA1": [["82200180", "SRM EA 1"], ["82200181", "Man Acd HC & GA"], ["82200182", "Man Acd Pnlt & Pngmbngn, HarList & Sert"], ["82200183", "Man Acd Corp Secrtry"], ["82200184", "Man Acd Dig & TI"], ["82200185", "Man Acd HSSE"]],
-  "Bidang SA": [["82200170", "SRM SA"], ["82200171", "Man Acd Smrt Grd & Dkrbn Sist Erg"], ["82200172", "Man Acd Erg Baru & Erg Strg Syst"], ["82200173", "Man Acd Erg Trbrkn"], ["82200174", "Man Acd Non Tech Sust"]],
+export const CC_GROUPS = ["IKP-KKJ", ...FORM_BIDANG];
+const ccOptions = (form, list) => {
+  const grup = form.jenis_diklat === "IKP-KKJ" ? "IKP-KKJ" : form.sumber_anggaran;
+  return list.filter((c) => c.grup === grup).map((c) => [c.kode, c.nama, !c.aktif]);
 };
-const ccOptions = (form) => (form.jenis_diklat === "IKP-KKJ" ? CC_IKP : CC_BIDANG[form.sumber_anggaran] || []);
+
+function useCostCenters() {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    api.get("/master/cost-center").then(({ data }) => setList(data)).catch(() => setList([]));
+  }, []);
+  return list;
+}
 
 function CodeSelect({ form, set, field, label, options, testid, emptyHint, off }) {
   const value = off ? "" : form[field] || "";
@@ -44,12 +46,13 @@ function CodeSelect({ form, set, field, label, options, testid, emptyHint, off }
 
 export function CostFields({ form, set }) {
   const aktif = costAktif(form);
-  const cc = ccOptions(form);
+  const list = useCostCenters();
+  const cc = ccOptions(form, list || []);
   useEffect(() => {
     if (aktif && !form.kode_gl_account) set("kode_gl_account", GL_OPTIONS[0][0]);
   }, [aktif, form.kode_gl_account]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (aktif && form.kode_cost_center && cc.length && !cc.some(([k]) => k === form.kode_cost_center)) set("kode_cost_center", "");
+    if (list && aktif && form.kode_cost_center && cc.length && !cc.some(([k]) => k === form.kode_cost_center)) set("kode_cost_center", "");
   }, [form.jenis_diklat, form.sumber_anggaran]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>

@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { HONOR_COLOR, formatTanggal, isHonorEligible } from "@/lib/constants";
-import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock, Users, History, Landmark } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ListChecks, GraduationCap, LogOut, Bell, Wallet, CalendarRange, BookMarked, Contact, Database, ChevronDown, DoorOpen, Banknote, FileWarning, CalendarClock, Users, History, Landmark, Hash } from "lucide-react";
 
 const ROLE_NAME = { admin: "Admin", pengajaran: "Bagian Pengajaran", umum: "Bagian Umum" };
 const AKUN_NAV = { to: "/akun", label: "Kelola Akun", icon: Users, testid: "nav-akun" };
@@ -31,6 +31,7 @@ const MASTER_GROUP = {
     { to: "/master/judul", label: "Master Judul", icon: BookMarked, testid: "nav-master-judul" },
     { to: "/master/instruktur", label: "Master Instruktur", icon: Contact, testid: "nav-master-instruktur" },
     { to: "/master/ruang", label: "Master Ruang Kelas", icon: DoorOpen, testid: "nav-master-ruang" },
+    { to: "/master/cost-center", label: "Master Kode Cost Center", icon: Hash, testid: "nav-master-cost-center" },
   ],
 };
 

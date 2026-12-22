@@ -229,6 +229,12 @@ class MasterRuangBase(BaseModel):
     nama_ruangan: str
     kapasitas: int = 0
 
+class CostCenterBase(BaseModel):
+    kode: str
+    nama: str
+    grup: str
+    aktif: bool = True
+
 # ------------------------------------------------------------------ serialization
 def effective_status(doc: dict) -> str:
     base = doc.get("status") or "Draft"
@@ -705,11 +711,34 @@ CURRENT_CC = {
     "82200173": "Man Acd Erg Trbrkn", "82200174": "Man Acd Non Tech Sust",
 }
 CC_NAMES = {**OLD_CC_NAMES, **CURRENT_CC}
-_CUR_CC_BY_NAME = {n: k for k, n in CURRENT_CC.items()}
-OLD_CC_MAP = {k: _CUR_CC_BY_NAME[n] for k, n in OLD_CC_NAMES.items() if k not in CURRENT_CC and n in _CUR_CC_BY_NAME}
+CC_GROUPS = ["IKP-KKJ", "Bidang PMP", "Bidang EA2", "Bidang P&K", "Bidang OEA1", "Bidang OEA2", "Bidang OEA3", "Bidang EA1", "Bidang SA"]
+_CC_GROUP_SIZES = [2, 6, 6, 6, 5, 4, 4, 6, 5]
 
 
-OLD_CC_QUERY = {"kode_cost_center": {"$in": list(OLD_CC_MAP)}}
+def _cc_seed_rows():
+    items, rows, i = list(CURRENT_CC.items()), [], 0
+    for grup, n in zip(CC_GROUPS, _CC_GROUP_SIZES):
+        for urutan, (kode, nama) in enumerate(items[i:i + n]):
+            rows.append({"kode": kode, "nama": nama, "grup": grup, "aktif": kode != "82200115", "urutan": urutan})
+        i += n
+    return rows
+
+
+async def seed_cost_centers():
+    if await db.master_cost_center.count_documents({}) == 0:
+        await db.master_cost_center.insert_many(_cc_seed_rows())
+
+
+async def cc_names() -> dict:
+    docs = await db.master_cost_center.find({}, {"kode": 1, "nama": 1}).to_list(2000)
+    return {**OLD_CC_NAMES, **{d["kode"]: d["nama"] for d in docs}}
+
+
+async def old_cc_map() -> dict:
+    docs = await db.master_cost_center.find({}, {"kode": 1, "nama": 1, "aktif": 1}).to_list(2000)
+    codes = {d["kode"] for d in docs}
+    by_name = {d["nama"]: d["kode"] for d in docs if d.get("aktif")}
+    return {k: by_name[n] for k, n in OLD_CC_NAMES.items() if k not in codes and n in by_name}
 
 def normalize_penugasan(body: TrainingCreate):
     if body.jenis_diklat in NO_COST_JENIS:
@@ -775,14 +804,15 @@ async def bulk_delete_trainings(body: BulkDeleteRequest, current=Depends(get_cur
 
 @api_router.get("/cost-center/old-count")
 async def old_cost_center_count(current=Depends(get_current_user)):
-    return {"count": await db.trainings.count_documents(OLD_CC_QUERY)}
+    return {"count": await db.trainings.count_documents({"kode_cost_center": {"$in": list(await old_cc_map())}})}
 
 
 @api_router.post("/cost-center/migrate")
 async def migrate_old_cost_center(current=Depends(get_current_user)):
-    docs = await db.trainings.find(OLD_CC_QUERY, {"nm_judul": 1, "tgl_mulai": 1, "kode_cost_center": 1}).to_list(5000)
+    cmap = await old_cc_map()
+    docs = await db.trainings.find({"kode_cost_center": {"$in": list(cmap)}}, {"nm_judul": 1, "tgl_mulai": 1, "kode_cost_center": 1}).to_list(5000)
     for d in docs:
-        old, new = d["kode_cost_center"], OLD_CC_MAP[d["kode_cost_center"]]
+        old, new = d["kode_cost_center"], cmap[d["kode_cost_center"]]
         await db.trainings.update_one({"_id": d["_id"]}, {"$set": {"kode_cost_center": new}})
         await log_activity(current, "Edit", d, [{"field": "Kode Cost Center", "from": old, "to": new}], detail="Ganti kode lama massal")
     return {"updated": len(docs)}
@@ -1779,9 +1809,9 @@ async def export_honorarium(body: HonorariumExport, current=Depends(get_current_
                              "status": "Tidak Diproses" if tidak else (pp.get("status_bayar") or "-") if done else "Belum Diproses"})
     wib = timezone(timedelta(hours=7))
     return _honor_xlsx(rows, "Pembayaran Honorarium", "PEMBAYARAN HONORARIUM INSTRUKTUR", "",
-                       f"pembayaran_honorarium_{datetime.now(wib).strftime('%Y%m%d')}.xlsx")
+                       f"pembayaran_honorarium_{datetime.now(wib).strftime('%Y%m%d')}.xlsx", await cc_names())
 
-def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
+def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str, names: dict):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = sheet
@@ -1806,7 +1836,7 @@ def _honor_xlsx(rows: list, sheet: str, title: str, note: str, filename: str):
             except ValueError:
                 proc = it["proc"]
         named = bool(it.get("nama_instruktur"))
-        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it.get("kode_cost_center") or "", CC_NAMES.get(it.get("kode_cost_center") or "", ""), it.get("kode_gl_account") or "", it["metode"],
+        vals = [ri - 4, it["kode_judul"], it["nm_judul"], it["jenis_diklat"], it["pemberi"], it["sumber"], it.get("kode_cost_center") or "", names.get(it.get("kode_cost_center") or "", ""), it.get("kode_gl_account") or "", it["metode"],
                 _dmy_date(it["tgl_mulai"]), _dmy_date(it["tgl_selesai"]), it["angkatan"], it.get("nama_instruktur") or "-", it.get("nip_instruktur") or "-", it.get("peran") or "-",
                 it["jp"], it["nilai"], it["kode"],
                 kontrak_text(it) if named else "", sap_text(it) if named else "", proc, it["status"]]
@@ -1860,7 +1890,7 @@ async def rekap_pembayaran_honor_export(start: Optional[str] = None, end: Option
                      "proc": it.get("honor_processed_at"), "status": it.get("status_bayar") or "-"})
     note = f"Periode: {start or 'Semua'} s/d {end or 'Semua'}" + (f" | Instruktur: {nama}" if nama else "") + (f" | Status: {status}" if status else "") + " | "
     return _honor_xlsx(rows, "Rekap Pembayaran Honor", "REKAP PEMBAYARAN HONOR INSTRUKTUR", note,
-                       f"rekap_pembayaran_honor_{start or 'all'}_sd_{end or 'all'}.xlsx")
+                       f"rekap_pembayaran_honor_{start or 'all'}_sd_{end or 'all'}.xlsx", await cc_names())
 
 # ------------------------------------------------------------------ master data
 @api_router.get("/master/judul")
@@ -2514,6 +2544,42 @@ async def export_rekap_mess(current=Depends(get_current_user)):
         headers={"Content-Disposition": 'attachment; filename="rekap_mess_per_bulan.xlsx"'},
     )
 
+@api_router.get("/master/cost-center")
+async def list_cost_centers(current=Depends(get_current_user)):
+    docs = await db.master_cost_center.find({}).to_list(2000)
+    docs.sort(key=lambda d: (CC_GROUPS.index(d["grup"]) if d["grup"] in CC_GROUPS else 99, d.get("urutan", 999), d["kode"]))
+    return [serialize(d) for d in docs]
+
+
+def _clean_cc(body: CostCenterBase) -> dict:
+    doc = {"kode": body.kode.strip(), "nama": body.nama.strip(), "grup": body.grup, "aktif": body.aktif}
+    if not doc["kode"] or not doc["nama"]:
+        raise HTTPException(status_code=400, detail="Kode dan nama wajib diisi")
+    if doc["grup"] not in CC_GROUPS:
+        raise HTTPException(status_code=400, detail="Kelompok tidak dikenal")
+    return doc
+
+
+@api_router.post("/master/cost-center")
+async def create_cost_center(body: CostCenterBase, current=Depends(get_current_user)):
+    doc = _clean_cc(body)
+    if await db.master_cost_center.find_one({"kode": doc["kode"], "grup": doc["grup"]}):
+        raise HTTPException(status_code=400, detail=f"Kode {doc['kode']} sudah ada di {doc['grup']}")
+    doc["urutan"] = await db.master_cost_center.count_documents({"grup": doc["grup"]})
+    res = await db.master_cost_center.insert_one(doc)
+    return serialize(await db.master_cost_center.find_one({"_id": res.inserted_id}))
+
+
+@api_router.put("/master/cost-center/{cid}")
+async def update_cost_center(cid: str, body: CostCenterBase, current=Depends(get_current_user)):
+    doc = _clean_cc(body)
+    if await db.master_cost_center.find_one({"kode": doc["kode"], "grup": doc["grup"], "_id": {"$ne": ObjectId(cid)}}):
+        raise HTTPException(status_code=400, detail=f"Kode {doc['kode']} sudah ada di {doc['grup']}")
+    res = await db.master_cost_center.update_one({"_id": ObjectId(cid)}, {"$set": doc})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+    return serialize(await db.master_cost_center.find_one({"_id": ObjectId(cid)}))
+
 @api_router.get("/master/ruang")
 async def list_master_ruang(q: Optional[str] = None, current=Depends(get_current_user)):
     query: dict = {}
@@ -2694,6 +2760,7 @@ async def startup():
     await db.activity_log.create_index([("at", -1)])
     await seed_admin()
     await seed_users()
+    await seed_cost_centers()
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
