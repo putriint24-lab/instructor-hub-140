@@ -254,6 +254,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-16) Tombol "Hanya yang belum masuk VIP" di Pembayaran Honorarium dihapus. Export Excel selalu berisi semua data honor (only_new=false) sesuai filter yang tampil di halaman. Popup "Tandai sudah diinput ke VIP?" tetap ada.
 - (2026-12-21) Jenis IKP-KKJ: input No. Surat Penugasan & Tanggal Surat Penugasan dinonaktifkan (placeholder "Tidak diperlukan untuk IKP-KKJ") dan dikosongkan saat pilih IKP-KKJ; backend normalize_penugasan juga mengosongkan keduanya untuk IKP-KKJ.
 - (2026-12-21) Badge kuning "Surat Penugasan belum diisi" di bawah judul pada Jadwal Pembelajaran (tidak di Pembayaran Honorarium) untuk jadwal selain IKP-KKJ yang No. Surat Penugasan-nya kosong (testid surat-penugasan-warning-{id}).
+- (2026-12-22) Kode Cost Center diganti ke daftar kode baru (IKP-KKJ: 821300024I/821300064I; per Sumber Anggaran sesuai daftar user, mis. OEA2 820109044I..). 82200115 (Man Manj Pengetahuan) tampil tapi nonaktif di Bidang PMP. PINJAM-SEWA: kedua field kode tampil tapi nonaktif ("Tidak berlaku untuk PINJAM-SEWA"). CC_NAMES backend memuat kode lama + baru (nama di export). Kode "8820101024A" disimpan persis sesuai input user.
+
 
 
 

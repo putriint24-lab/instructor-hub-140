@@ -8,34 +8,34 @@ export const penugasanAktif = (form) => !["IKP-KKJ", "PINJAM-SEWA"].includes(for
 export const costAktif = (form) => form.jenis_diklat !== "PINJAM-SEWA";
 
 const GL_OPTIONS = [["6105300200", "Beban Jasdik"]];
-const CC_IKP = [["8220230", "ManajerUdiklat8213"], ["82201332", "MB PLKSN PMBJ8213"]];
+const CC_IKP = [["821300024I", "ManajerUdiklat8213"], ["821300064I", "MB PLKSN PMBJ8213"]];
 const CC_BIDANG = {
-  "Bidang PMP": [["82200110", "SRM PMP"], ["82200111", "Man Ren, Eva Pemb, & Kin"], ["82200112", "Man Ren dan Eva Pemb Anak Prshn"], ["82200113", "Man Lola Pemb, Ass, & Sert"], ["82200114", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan"]],
-  "Bidang EA2": [["82200130", "SRM Enabler Academy 2"], ["82200131", "Man Acd Leadership"], ["82200132", "Man Acd Bus Dev"], ["82200133", "Man Acd Ris & Kepth"], ["82200134", "Man Acd Legal & Reg"], ["82200135", "Man Acd Keu"]],
-  "Bidang P&K": [["82200140", "SRM Pngmbgn & Kmtrn"], ["82200141", "Man Lola Kmitrn & Rnt Psk"], ["82200142", "Man Pngmbgn Instr, Assr, & Kons"], ["82200143", "Man Pngmbgn Mat Dig"], ["82200144", "Man Pngmbgn Prajab & Purna"], ["82200145", "Man Pngmbngn Lab"]],
-  "Bidang OEA1": [["82200120", "SRM OEA 1"], ["82200121", "Man Acd Konstr & Manj Proyk"], ["82200122", "Man Acd Supply Chain"], ["82200123", "Man Acd Manj Kit"], ["82200124", "Man Acd Enrg Primer"]],
-  "Bidang OEA2": [["82200150", "SRM OEA 2"], ["82200151", "Man Acd Transm"], ["82200152", "Man Acd OpSis & Fasop"], ["82200153", "Man Acd Ren Sist & Aset Manj"]],
-  "Bidang OEA3": [["82200160", "SRM OEA 3"], ["82200161", "Man Acd Distr"], ["82200162", "Man Acd Niaga, Sar, & Penj"], ["82200163", "Man Acd Cust Exp dan YanGan"]],
-  "Bidang EA1": [["82200180", "SRM EA 1"], ["82200181", "Man Acd HC & GA"], ["82200182", "Man Acd Pnlt & Pngmbngn, HarList & Sert"], ["82200183", "Man Acd Corp Secrtry"], ["82200184", "Man Acd Dig & TI"], ["82200185", "Man Acd HSSE"]],
-  "Bidang SA": [["82200170", "SRM SA"], ["82200171", "Man Acd Smrt Grd & Dkrbn Sist Erg"], ["82200172", "Man Acd Erg Baru & Erg Strg Syst"], ["82200173", "Man Acd Erg Trbrkn"], ["82200174", "Man Acd Non Tech Sust"]],
+  "Bidang PMP": [["8820101024A", "SRM PMP"], ["820101054A", "Man Ren, Eva Pemb, & Kin"], ["820101044A", "Man Ren dan Eva Pemb Anak Prshn"], ["820101014A", "Man Lola Pemb, Ass, & Sert"], ["820101064A", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan", true]],
+  "Bidang EA2": [["820103064I", "SRM Enabler Academy 2"], ["820103024I", "Man Acd Leadership"], ["820103014I", "Man Acd Bus Dev"], ["820103054I", "Man Acd Ris & Kepth"], ["820103034I", "Man Acd Legal & Reg"], ["820103044I", "Man Acd Keu"]],
+  "Bidang P&K": [["820104064I", "SRM Pngmbgn & Kmtrn"], ["820104024I", "Man Lola Kmitrn & Rnt Psk"], ["820104054I", "Man Pngmbgn Instr, Assr, & Kons"], ["820104034I", "Man Pngmbgn Mat Dig"], ["820104014I", "Man Pngmbgn Prajab & Purna"], ["820104044I", "Man Pngmbngn Lab"]],
+  "Bidang OEA1": [["820102064I", "SRM OEA 1"], ["820102024I", "Man Acd Konstr & Manj Proyk"], ["820102034I", "Man Acd Supply Chain"], ["820102054I", "Man Acd Manj Kit"], ["820102044I", "Man Acd Enrg Primer"]],
+  "Bidang OEA2": [["820109044I", "SRM OEA 2"], ["820109034I", "Man Acd Transm"], ["820109014I", "Man Acd OpSis & Fasop"], ["820109024I", "Man Acd Ren Sist & Aset Manj"]],
+  "Bidang OEA3": [["820106044A", "SRM OEA 3"], ["820106034A", "Man Acd Distr"], ["820106014I", "Man Acd Niaga, Sar, & Penj"], ["820106024I", "Man Acd Cust Exp dan YanGan"]],
+  "Bidang EA1": [["820108064I", "SRM EA 1"], ["820100184I", "Man Acd HC & GA"], ["820108024I", "Man Acd Pnlt & Pngmbngn, HarList & Sert"], ["820108034I", "Man Acd Corp Secrtry"], ["820108044I", "Man Acd Dig & TI"], ["820108054I", "Man Acd HSSE"]],
+  "Bidang SA": [["820107054I", "SRM SA"], ["820107014I", "Man Acd Smrt Grd & Dkrbn Sist Erg"], ["820107024I", "Man Acd Erg Baru & Erg Strg Syst"], ["820107034I", "Man Acd Erg Trbrkn"], ["820107044I", "Man Acd Non Tech Sust"]],
 };
 const ccOptions = (form) => (form.jenis_diklat === "IKP-KKJ" ? CC_IKP : CC_BIDANG[form.sumber_anggaran] || []);
 
-function CodeSelect({ form, set, field, label, options, testid, emptyHint }) {
-  const value = form[field] || "";
+function CodeSelect({ form, set, field, label, options, testid, emptyHint, off }) {
+  const value = off ? "" : form[field] || "";
   const opts = value && !options.some(([k]) => k === value) ? [...options, [value, "kode lama"]] : options;
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs uppercase tracking-wider font-semibold">{label}</Label>
-      <Select key={`${value}-${opts.length}`} value={value || undefined} onValueChange={(v) => set(field, v)} disabled={!opts.length}>
+      <Label className={`text-xs uppercase tracking-wider font-semibold ${off ? "text-muted-foreground" : ""}`}>{label}</Label>
+      <Select key={`${value}-${opts.length}-${off}`} value={value || undefined} onValueChange={(v) => set(field, v)} disabled={off || !opts.length}>
         <SelectTrigger data-testid={testid}>
-          <SelectValue placeholder={opts.length ? `Pilih ${label.toLowerCase()}` : emptyHint} />
+          <SelectValue placeholder={off ? `Tidak berlaku untuk ${form.jenis_diklat}` : opts.length ? `Pilih ${label.toLowerCase()}` : emptyHint} />
         </SelectTrigger>
         <SelectContent>
-          {opts.map(([k, n]) => <SelectItem key={k} value={k} data-testid={`${testid}-${k}`}>{k} ({n})</SelectItem>)}
+          {opts.map(([k, n, dis]) => <SelectItem key={k} value={k} disabled={dis} data-testid={`${testid}-${k}`}>{k} ({n}){dis ? " · nonaktif" : ""}</SelectItem>)}
         </SelectContent>
       </Select>
-      {!value && opts.length > 0 && (
+      {!off && !value && opts.length > 0 && (
         <p className="text-xs text-amber-600" data-testid={`${testid}-warning`}>Belum diisi, dibutuhkan untuk input VIP</p>
       )}
     </div>
@@ -51,12 +51,11 @@ export function CostFields({ form, set }) {
   useEffect(() => {
     if (aktif && form.kode_cost_center && cc.length && !cc.some(([k]) => k === form.kode_cost_center)) set("kode_cost_center", "");
   }, [form.jenis_diklat, form.sumber_anggaran]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!aktif) return null;
   return (
     <>
-      <CodeSelect form={form} set={set} field="kode_cost_center" label="Kode Cost Center" options={cc}
+      <CodeSelect form={form} set={set} field="kode_cost_center" label="Kode Cost Center" options={cc} off={!aktif}
         testid="form-cost-center-input" emptyHint="Pilih Sumber Anggaran terlebih dahulu" />
-      <CodeSelect form={form} set={set} field="kode_gl_account" label="Kode GL Account" options={GL_OPTIONS}
+      <CodeSelect form={form} set={set} field="kode_gl_account" label="Kode GL Account" options={GL_OPTIONS} off={!aktif}
         testid="form-gl-account-input" emptyHint="-" />
     </>
   );
@@ -70,7 +69,7 @@ export function BidangSelect({ form, field, label, set }) {
   return (
     <div className="space-y-1.5">
       <Label className={`text-xs uppercase tracking-wider font-semibold ${aktif ? "" : "text-muted-foreground"}`}>{label}</Label>
-      <Select value={aktif ? value || undefined : undefined} onValueChange={(v) => set(field, v)} disabled={!aktif}>
+      <Select key={`${aktif}`} value={aktif ? value || undefined : undefined} onValueChange={(v) => set(field, v)} disabled={!aktif}>
         <SelectTrigger data-testid={testid}>
           <SelectValue placeholder={aktif ? `Pilih ${label.toLowerCase()}` : `Tidak berlaku untuk ${form.jenis_diklat}`} />
         </SelectTrigger>
