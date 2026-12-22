@@ -234,7 +234,7 @@ export default function Layout() {
           )}
         </nav>
         <div className="px-4 py-4 border-t border-white/10 text-xs text-white/50">
-          Pusdiklat UPDL Semarang · 2026
+          Pusdiklat UPDL Semarang · {new Date().getFullYear()}
         </div>
       </aside>
 

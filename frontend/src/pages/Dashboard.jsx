@@ -65,7 +65,7 @@ export default function Dashboard() {
     <div className="space-y-8" data-testid="dashboard-page">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Dashboard Rekap</h1>
-        <p className="text-muted-foreground mt-1">Ringkasan rencana pembelajaran Pusdiklat UPDL Semarang tahun 2026.</p>
+        <p className="text-muted-foreground mt-1">Ringkasan rencana pembelajaran Pusdiklat UPDL Semarang tahun {new Date().getFullYear()}.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">

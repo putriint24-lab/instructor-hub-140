@@ -11,6 +11,9 @@ import { CalendarRange, DoorOpen, BookOpen, Users, Clock, Search, FileDown } fro
 import { toast } from "sonner";
 import { JENIS_COLOR, STATUS_COLOR, formatTanggal } from "@/lib/constants";
 
+const YEAR = new Date().getFullYear();
+
+
 function firstDayOfMonth() {
   const d = new Date();
   return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
@@ -108,9 +111,9 @@ export default function Rekap() {
         <div className="flex flex-wrap gap-2 mt-4">
           <span className="text-xs text-muted-foreground self-center mr-1">Preset:</span>
           <Button size="sm" variant="outline" data-testid="preset-month" onClick={() => preset(firstDayOfMonth(), lastDayOfMonth())}>Bulan Ini</Button>
-          <Button size="sm" variant="outline" data-testid="preset-q1" onClick={() => preset("2026-01-01", "2026-03-31")}>Triwulan 1</Button>
-          <Button size="sm" variant="outline" data-testid="preset-q2" onClick={() => preset("2026-04-01", "2026-06-30")}>Triwulan 2</Button>
-          <Button size="sm" variant="outline" data-testid="preset-year" onClick={() => preset("2026-01-01", "2026-12-31")}>Setahun</Button>
+          <Button size="sm" variant="outline" data-testid="preset-q1" onClick={() => preset(`${YEAR}-01-01`, `${YEAR}-03-31`)}>Triwulan 1</Button>
+          <Button size="sm" variant="outline" data-testid="preset-q2" onClick={() => preset(`${YEAR}-04-01`, `${YEAR}-06-30`)}>Triwulan 2</Button>
+          <Button size="sm" variant="outline" data-testid="preset-year" onClick={() => preset(`${YEAR}-01-01`, `${YEAR}-12-31`)}>Setahun</Button>
         </div>
       </div>
 
