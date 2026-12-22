@@ -113,6 +113,8 @@ export default function Rekap() {
           <Button size="sm" variant="outline" data-testid="preset-month" onClick={() => preset(firstDayOfMonth(), lastDayOfMonth())}>Bulan Ini</Button>
           <Button size="sm" variant="outline" data-testid="preset-q1" onClick={() => preset(`${YEAR}-01-01`, `${YEAR}-03-31`)}>Triwulan 1</Button>
           <Button size="sm" variant="outline" data-testid="preset-q2" onClick={() => preset(`${YEAR}-04-01`, `${YEAR}-06-30`)}>Triwulan 2</Button>
+          <Button size="sm" variant="outline" data-testid="preset-q3" onClick={() => preset(`${YEAR}-07-01`, `${YEAR}-09-30`)}>Triwulan 3</Button>
+          <Button size="sm" variant="outline" data-testid="preset-q4" onClick={() => preset(`${YEAR}-10-01`, `${YEAR}-12-31`)}>Triwulan 4</Button>
           <Button size="sm" variant="outline" data-testid="preset-year" onClick={() => preset(`${YEAR}-01-01`, `${YEAR}-12-31`)}>Setahun</Button>
         </div>
       </div>
