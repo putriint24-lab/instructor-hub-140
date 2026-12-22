@@ -671,7 +671,7 @@ CC_NAMES = {
     "82200180": "SRM EA 1", "82200181": "Man Acd HC & GA", "82200182": "Man Acd Pnlt & Pngmbngn, HarList & Sert",
     "82200183": "Man Acd Corp Secrtry", "82200184": "Man Acd Dig & TI", "82200185": "Man Acd HSSE",
     "821300024I": "ManajerUdiklat8213", "821300064I": "MB PLKSN PMBJ8213",
-    "8820101024A": "SRM PMP", "820101054A": "Man Ren, Eva Pemb, & Kin", "820101044A": "Man Ren dan Eva Pemb Anak Prshn",
+    "820101024A": "SRM PMP", "820101054A": "Man Ren, Eva Pemb, & Kin", "820101044A": "Man Ren dan Eva Pemb Anak Prshn",
     "820101014A": "Man Lola Pemb, Ass, & Sert", "820101064A": "Man Manj Mutu & Sist Manj Trntgrs",
     "820103064I": "SRM Enabler Academy 2", "820103024I": "Man Acd Leadership", "820103014I": "Man Acd Bus Dev",
     "820103054I": "Man Acd Ris & Kepth", "820103034I": "Man Acd Legal & Reg", "820103044I": "Man Acd Keu",
@@ -686,6 +686,12 @@ CC_NAMES = {
     "820107054I": "SRM SA", "820107014I": "Man Acd Smrt Grd & Dkrbn Sist Erg", "820107024I": "Man Acd Erg Baru & Erg Strg Syst",
     "820107034I": "Man Acd Erg Trbrkn", "820107044I": "Man Acd Non Tech Sust",
 }
+_NEW_CC_BY_NAME = {n: k for k, n in CC_NAMES.items() if len(k) >= 10}
+OLD_CC_MAP = {k: _NEW_CC_BY_NAME[n] for k, n in CC_NAMES.items() if len(k) < 10 and n in _NEW_CC_BY_NAME and k != "82200115"}
+OLD_CC_MAP["8820101024A"] = "820101024A"
+
+
+OLD_CC_QUERY = {"kode_cost_center": {"$in": list(OLD_CC_MAP)}}
 
 def normalize_penugasan(body: TrainingCreate):
     if body.jenis_diklat in NO_COST_JENIS:
@@ -747,6 +753,21 @@ async def bulk_delete_trainings(body: BulkDeleteRequest, current=Depends(get_cur
     await db.honor_history.delete_many({"training_id": {"$in": body.ids}})
     await db.honor_instruktur_history.delete_many({"training_id": {"$in": body.ids}})
     return {"deleted": res.deleted_count}
+
+
+@api_router.get("/cost-center/old-count")
+async def old_cost_center_count(current=Depends(get_current_user)):
+    return {"count": await db.trainings.count_documents(OLD_CC_QUERY)}
+
+
+@api_router.post("/cost-center/migrate")
+async def migrate_old_cost_center(current=Depends(get_current_user)):
+    docs = await db.trainings.find(OLD_CC_QUERY, {"nm_judul": 1, "tgl_mulai": 1, "kode_cost_center": 1}).to_list(5000)
+    for d in docs:
+        old, new = d["kode_cost_center"], OLD_CC_MAP[d["kode_cost_center"]]
+        await db.trainings.update_one({"_id": d["_id"]}, {"$set": {"kode_cost_center": new}})
+        await log_activity(current, "Edit", d, [{"field": "Kode Cost Center", "from": old, "to": new}], detail="Ganti kode lama massal")
+    return {"updated": len(docs)}
 
 @api_router.get("/trainings/{tid}", response_model=Training)
 async def get_training(tid: str, current=Depends(get_current_user)):

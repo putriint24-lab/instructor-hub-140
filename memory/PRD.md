@@ -255,6 +255,8 @@ Aplikasi pengelolaan jadwal pembelajaran/diklat dengan fitur ala spreadsheet: CR
 - (2026-12-21) Jenis IKP-KKJ: input No. Surat Penugasan & Tanggal Surat Penugasan dinonaktifkan (placeholder "Tidak diperlukan untuk IKP-KKJ") dan dikosongkan saat pilih IKP-KKJ; backend normalize_penugasan juga mengosongkan keduanya untuk IKP-KKJ.
 - (2026-12-21) Badge kuning "Surat Penugasan belum diisi" di bawah judul pada Jadwal Pembelajaran (tidak di Pembayaran Honorarium) untuk jadwal selain IKP-KKJ yang No. Surat Penugasan-nya kosong (testid surat-penugasan-warning-{id}).
 - (2026-12-22) Kode Cost Center diganti ke daftar kode baru (IKP-KKJ: 821300024I/821300064I; per Sumber Anggaran sesuai daftar user, mis. OEA2 820109044I..). 82200115 (Man Manj Pengetahuan) tampil tapi nonaktif di Bidang PMP. PINJAM-SEWA: kedua field kode tampil tapi nonaktif ("Tidak berlaku untuk PINJAM-SEWA"). CC_NAMES backend memuat kode lama + baru (nama di export). Kode "8820101024A" disimpan persis sesuai input user.
+- (2026-12-22) Kode SRM PMP dikoreksi jadi "820101024A". Tombol "Ganti Kode Cost Center Lama (n)" di Jadwal Pembelajaran (CostCodeMigrate.jsx, hanya tampil bila ada kode lama) → konfirmasi → POST /api/cost-center/migrate mengganti kode lama ke kode baru dengan nama sama (OLD_CC_MAP di server.py, termasuk 8820101024A→820101024A; 82200115 tidak diubah), tiap perubahan tercatat di Riwayat (detail "Ganti kode lama massal"). GET /api/cost-center/old-count.
+
 
 
 

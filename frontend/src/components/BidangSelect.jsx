@@ -10,7 +10,7 @@ export const costAktif = (form) => form.jenis_diklat !== "PINJAM-SEWA";
 const GL_OPTIONS = [["6105300200", "Beban Jasdik"]];
 const CC_IKP = [["821300024I", "ManajerUdiklat8213"], ["821300064I", "MB PLKSN PMBJ8213"]];
 const CC_BIDANG = {
-  "Bidang PMP": [["8820101024A", "SRM PMP"], ["820101054A", "Man Ren, Eva Pemb, & Kin"], ["820101044A", "Man Ren dan Eva Pemb Anak Prshn"], ["820101014A", "Man Lola Pemb, Ass, & Sert"], ["820101064A", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan", true]],
+  "Bidang PMP": [["820101024A", "SRM PMP"], ["820101054A", "Man Ren, Eva Pemb, & Kin"], ["820101044A", "Man Ren dan Eva Pemb Anak Prshn"], ["820101014A", "Man Lola Pemb, Ass, & Sert"], ["820101064A", "Man Manj Mutu & Sist Manj Trntgrs"], ["82200115", "Man Manj Pengetahuan", true]],
   "Bidang EA2": [["820103064I", "SRM Enabler Academy 2"], ["820103024I", "Man Acd Leadership"], ["820103014I", "Man Acd Bus Dev"], ["820103054I", "Man Acd Ris & Kepth"], ["820103034I", "Man Acd Legal & Reg"], ["820103044I", "Man Acd Keu"]],
   "Bidang P&K": [["820104064I", "SRM Pngmbgn & Kmtrn"], ["820104024I", "Man Lola Kmitrn & Rnt Psk"], ["820104054I", "Man Pngmbgn Instr, Assr, & Kons"], ["820104034I", "Man Pngmbgn Mat Dig"], ["820104014I", "Man Pngmbgn Prajab & Purna"], ["820104044I", "Man Pngmbngn Lab"]],
   "Bidang OEA1": [["820102064I", "SRM OEA 1"], ["820102024I", "Man Acd Konstr & Manj Proyk"], ["820102034I", "Man Acd Supply Chain"], ["820102054I", "Man Acd Manj Kit"], ["820102044I", "Man Acd Enrg Primer"]],

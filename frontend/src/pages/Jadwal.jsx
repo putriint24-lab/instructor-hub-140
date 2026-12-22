@@ -26,6 +26,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CostCodeMigrate } from "@/components/CostCodeMigrate";
 import { Plus, Search, Pencil, Trash2, Users, Phone, IdCard, History, AlertTriangle, Upload, FileDown, Wallet, CheckCircle2, Clock, CalendarRange, DoorOpen, ArrowUp, ArrowDown, ArrowUpDown, Copy, FilterX } from "lucide-react";
 import { toast } from "sonner";
 import TrainingFormDialog from "@/components/TrainingFormDialog";
@@ -511,6 +512,7 @@ export default function Jadwal({ honorMode = false }) {
         )}
         {!honorMode && (
         <div className="flex flex-wrap gap-2">
+          <CostCodeMigrate onDone={load} refreshKey={rows.length} />
           <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={importJadwal} data-testid="import-jadwal-input" />
           <Button variant="outline" onClick={downloadTemplate} data-testid="template-jadwal-btn"
             className="gap-2 border-sky-300 text-sky-700 hover:bg-sky-50">
