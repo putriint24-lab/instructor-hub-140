@@ -17,7 +17,7 @@ export const RUANG_OPTIONS = [
   "HSSE 201", "HSSE 301", "EB 101", "EB 201", "LAB SCADA", "KELAS A", "KELAS B", "ONLINE ZOOM",
 ];
 
-export const METODE_LABEL = { SL: "Self Learning", DL: "Distance Learning", HL: "Hybrid Learning", ICT: "ICT Based Learning", IHT: "In House Training", BL: "Blended Learning" };
+export const METODE_LABEL = { SL: "Self Learning", DL: "Digital Learning", HL: "Hybrid Learning", ICT: "ICT Based Learning", IHT: "In House Training", BL: "Blended Learning" };
 
 export const JENIS_COLOR = {
   "IKP-KKJ": "bg-blue-100 text-blue-700 border-blue-200",
