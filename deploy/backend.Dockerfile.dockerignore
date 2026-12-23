@@ -1,0 +1,5 @@
+**
+!deploy/requirements-selfhost.txt
+!backend/server.py
+!backend/seed_data.json
+!backend/users_seed.json
